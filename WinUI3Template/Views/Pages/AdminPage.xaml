@@ -1,0 +1,129 @@
+<Page
+    x:Class="WinUI3Template.Views.Pages.AdminPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:WinUI3Template.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:WinUI3Template.ViewModels.Pages"
+    Loaded="Page_Loaded"
+    mc:Ignorable="d">
+
+    <Grid RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <controls:PageHeaderBar
+            Subtitle="Manajemen user, hak akses 152 menu, pengaturan toko &amp; backup"
+            Title="Administrator" />
+
+        <Grid Grid.Row="1" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <SelectorBar SelectionChanged="SelectorBar_SelectionChanged">
+                <SelectorBarItem IsSelected="True" Tag="0" Text="User &amp; Akses" Visibility="{x:Bind ViewModel.CanUsers, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="1" Text="Pengaturan Toko" Visibility="{x:Bind ViewModel.CanSettings, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="2" Text="Audit Log" Visibility="{x:Bind ViewModel.CanLogs, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="3" Text="Periode &amp; Backup" Visibility="{x:Bind ViewModel.CanMaintenance, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </SelectorBar>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind ViewModel.IsMaintenanceTab, Mode=OneWay}">
+                    <TextBox Width="120" PlaceholderText="YYYYMM" Text="{x:Bind ViewModel.KodePeriode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTipService.ToolTip="Kode Periode Tutup Bulan" />
+                    <Button Command="{x:Bind ViewModel.ClosePeriodCommand}" Content="Tutup Periode" ToolTipService.ToolTip="Jalankan Tutup Periode Bulanan" />
+                    <Button Command="{x:Bind ViewModel.RecalcKartuStokCommand}" ToolTipService.ToolTip="Rekalkulasi saldo Kartu Stok">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE895;" />
+                    </Button>
+                    <Button Command="{x:Bind ViewModel.RunBackupCommand}" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Buat backup database (.fdk)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE74E;" />
+                            <TextBlock FontSize="12" Text="Backup DB" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Button Click="AddUser_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Tambah user baru" Visibility="{x:Bind ViewModel.IsUsersTab, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE710;" />
+                        <TextBlock FontSize="12" Text="Tambah User" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{x:Bind ViewModel.LoadCommand}" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Muat ulang data">
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="15" Glyph="&#xE72C;" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Spacing="4">
+            <controls:ConnectionStatusBanner
+                ErrorDetail="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                ErrorKind="{x:Bind ViewModel.ErrorKind, Mode=OneWay}"
+                IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                LoadingText="Memuat data administrator..."
+                RetryClicked="Retry_Click" />
+            <InfoBar IsClosable="True" IsOpen="{x:Bind ViewModel.StatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Severity="Success" />
+        </StackPanel>
+
+        <!-- Form Pengaturan Toko -->
+        <Border
+            Grid.Row="3"
+            MaxWidth="520"
+            Padding="20"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Style="{StaticResource CardContainerStyle}"
+            Visibility="{x:Bind ViewModel.IsSettingsTab, Mode=OneWay}">
+            <StackPanel Spacing="12">
+                <TextBox Header="Nama Perusahaan / Toko" Text="{x:Bind ViewModel.NamaPerusahaan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Header="Alamat" Text="{x:Bind ViewModel.AlamatPerusahaan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Header="Telepon" Text="{x:Bind ViewModel.TelpPerusahaan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <ToggleSwitch Header="Auto-update harga jual saat pembelian" IsOn="{x:Bind ViewModel.UpdateHrgJual, Mode=TwoWay}" />
+                <Button Command="{x:Bind ViewModel.SaveSettingsCommand}" Content="Simpan Pengaturan" Style="{StaticResource AccentButtonStyle}" />
+            </StackPanel>
+        </Border>
+
+        <!-- List User / Log / Backup -->
+        <Border
+            Grid.Row="3"
+            Padding="12"
+            Style="{StaticResource CardContainerStyle}"
+            Visibility="{x:Bind ViewModel.IsListTab, Mode=OneWay}">
+            <ListView ItemsSource="{x:Bind ViewModel.Rows}" SelectionMode="None">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:AdminRowModel">
+                        <Grid Padding="6,8" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="140" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Col1}" />
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col2}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col3}" />
+                            <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col4}" TextTrimming="CharacterEllipsis" />
+                            <StackPanel Grid.Column="4" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="2" Visibility="{x:Bind ShowUserActions, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Button Click="EditUser_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Ubah user">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE70F;" />
+                                </Button>
+                                <Button Click="UserMenus_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Atur hak akses menu">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE8D7;" />
+                                </Button>
+                                <Button Click="DeleteUser_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Nonaktifkan user">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE74D;" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+    </Grid>
+</Page>

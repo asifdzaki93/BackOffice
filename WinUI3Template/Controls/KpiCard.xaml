@@ -1,0 +1,71 @@
+<UserControl
+    x:Class="WinUI3Template.Controls.KpiCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <Border Padding="16,14" Style="{StaticResource CardContainerStyle}">
+        <Grid>
+            <!-- Skeleton Loading -->
+            <StackPanel
+                Spacing="10"
+                Visibility="{x:Bind IsLoading, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border Width="110" Height="12" HorizontalAlignment="Left" Background="{ThemeResource CardSubtleBrush}" CornerRadius="4" />
+                <Border Width="150" Height="24" HorizontalAlignment="Left" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6" />
+                <ProgressBar IsIndeterminate="True" />
+            </StackPanel>
+
+            <!-- Konten KPI -->
+            <StackPanel
+                Spacing="6"
+                Visibility="{x:Bind IsLoading, Mode=OneWay, Converter={StaticResource BoolToInverseVisibilityConverter}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind Title, Mode=OneWay}"
+                        TextTrimming="CharacterEllipsis" />
+                    <Border
+                        Grid.Column="1"
+                        Padding="8,2"
+                        Background="{ThemeResource StatusSuccessBgBrush}"
+                        CornerRadius="10"
+                        Visibility="{x:Bind BadgeText, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}">
+                        <TextBlock
+                            FontSize="11"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource StatusSuccessFgBrush}"
+                            Text="{x:Bind BadgeText, Mode=OneWay}" />
+                    </Border>
+                </Grid>
+
+                <TextBlock
+                    FontSize="22"
+                    FontWeight="Bold"
+                    Text="{x:Bind ValueText, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
+
+                <ProgressBar
+                    Height="4"
+                    Maximum="100"
+                    Minimum="0"
+                    Value="{x:Bind ProgressValue, Mode=OneWay}"
+                    Visibility="{x:Bind ShowProgress, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                <TextBlock
+                    FontSize="11"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="{x:Bind FooterText, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    Visibility="{x:Bind FooterText, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using CommunityToolkit.Mvvm.DependencyInjection;
 #if !DISABLE_XAML_GENERATED_MAIN
 using Microsoft.Extensions.Configuration;
@@ -8,6 +8,10 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Serilog;
+
+using WinUI3Template.Core.Contracts.Services;
+using WinUI3Template.Core.Services;
+using WinUI3Template.Infrastructure.Api;
 
 namespace WinUI3Template;
 
@@ -148,13 +152,41 @@ public partial class App : Application
 
                 #endregion
 
+                #region API & Session Services
+
+                services.AddHttpClient("KasirApi");
+                services.AddSingleton<IKasirApiClient>(sp =>
+                {
+                    var factory = sp.GetRequiredService<IHttpClientFactory>();
+                    return new KasirApiClient(factory.CreateClient("KasirApi"));
+                });
+                services.AddSingleton<ISessionService, SessionService>();
+
+                #endregion
+
                 #region Views & ViewModels
 
                 // Main Window Pages
                 services.AddTransient<NavShellPageViewModel>();
                 services.AddTransient<NavShellPage>();
+                services.AddTransient<LoginPageViewModel>();
+                services.AddTransient<LoginPage>();
                 services.AddTransient<HomePageViewModel>();
                 services.AddTransient<HomePage>();
+                services.AddTransient<MasterPageViewModel>();
+                services.AddTransient<MasterPage>();
+                services.AddTransient<SalesPageViewModel>();
+                services.AddTransient<SalesPage>();
+                services.AddTransient<PurchasingPageViewModel>();
+                services.AddTransient<PurchasingPage>();
+                services.AddTransient<InventoryPageViewModel>();
+                services.AddTransient<InventoryPage>();
+                services.AddTransient<FinancePageViewModel>();
+                services.AddTransient<FinancePage>();
+                services.AddTransient<ReportsPageViewModel>();
+                services.AddTransient<ReportsPage>();
+                services.AddTransient<AdminPageViewModel>();
+                services.AddTransient<AdminPage>();
                 services.AddTransient<SettingsPageViewModel>();
                 services.AddTransient<SettingsPage>();
 
@@ -164,9 +196,20 @@ public partial class App : Application
         Ioc.Default.ConfigureServices(host.Services);
 
         // Configure exception handlers
-        UnhandledException += (sender, e) => HandleAppUnhandledException(e.Exception, true);
-        AppDomain.CurrentDomain.UnhandledException += (sender, e) => HandleAppUnhandledException(e.ExceptionObject as Exception, false);
-        TaskScheduler.UnobservedTaskException += (sender, e) => HandleAppUnhandledException(e.Exception, false);
+        UnhandledException += (sender, e) =>
+        {
+            var msg = ExceptionFormatter.FormatExcpetion(e.Exception);
+            _log.Error(e.Exception, $"UI UnhandledException: {msg}");
+            e.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (sender, e) =>
+            HandleAppUnhandledException(e.ExceptionObject as Exception, false);
+        TaskScheduler.UnobservedTaskException += (sender, e) =>
+        {
+            var msg = ExceptionFormatter.FormatExcpetion(e.Exception);
+            _log.Error(e.Exception, $"UnobservedTaskException: {msg}");
+            e.SetObserved();
+        };
 
         // Initialize core services
         Ioc.Default.GetRequiredService<IAppSettingsService>().Initialize();
@@ -247,7 +290,8 @@ public partial class App : Application
     {
         var exceptionString = ExceptionFormatter.FormatExcpetion(ex);
 
-        Debugger.Break();
+        if (Debugger.IsAttached)
+            Debugger.Break();
 
         // Log the error
         _log.Fatal(ex, $"An unhandled error occurred : {exceptionString}");
@@ -263,7 +307,6 @@ public partial class App : Application
                 $"{ex?.ToString()}{Environment.NewLine}"));
         }
 
-        // We are very likely in a bad and unrecoverable state, so ensure Dev Home crashes w/ the exception info.
         Environment.FailFast(exceptionString, ex);
     }
 

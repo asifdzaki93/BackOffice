@@ -1,33 +1,103 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Navigation;
+using WinUI3Template.Core.Contracts.Services;
 
 namespace WinUI3Template.ViewModels.Pages;
 
 public partial class NavShellPageViewModel : ObservableRecipient
 {
-    [ObservableProperty]
-    public partial bool IsBackEnabled { get; set; }
+    private readonly ISessionService _sessionService;
 
     [ObservableProperty]
-    public partial object? Selected { get; set; }
+    private bool _isBackEnabled;
+
+    [ObservableProperty]
+    private object? _selected;
+
+    [ObservableProperty]
+    private bool _isPaneVisible;
+
+    [ObservableProperty]
+    private string _userDisplay = string.Empty;
+
+    [ObservableProperty]
+    private bool _canViewMaster;
+
+    [ObservableProperty]
+    private bool _canViewSales;
+
+    [ObservableProperty]
+    private bool _canViewPurchasing;
+
+    [ObservableProperty]
+    private bool _canViewInventory;
+
+    [ObservableProperty]
+    private bool _canViewFinance;
+
+    [ObservableProperty]
+    private bool _canViewReports;
+
+    [ObservableProperty]
+    private bool _canViewAdmin;
 
     public INavigationService NavigationService { get; }
-
     public INavigationViewService NavigationViewService { get; }
 
-    public NavShellPageViewModel(INavigationService navigationService, INavigationViewService shellService)
+    public NavShellPageViewModel(
+        INavigationService navigationService,
+        INavigationViewService shellService,
+        ISessionService sessionService)
     {
         NavigationService = navigationService;
         NavigationViewService = shellService;
+        _sessionService = sessionService;
+
         NavigationService.Navigated += OnNavigated;
+        _sessionService.SessionChanged += (_, _) =>
+        {
+            var dq = App.MainWindow?.DispatcherQueue;
+            if (dq is not null && !dq.HasThreadAccess)
+            {
+                dq.TryEnqueue(SyncSessionState);
+            }
+            else
+            {
+                SyncSessionState();
+            }
+        };
+        SyncSessionState();
+    }
+
+    private void SyncSessionState()
+    {
+        IsPaneVisible = _sessionService.IsAuthenticated;
+        UserDisplay = _sessionService.CurrentUser is null
+            ? string.Empty
+            : $"{_sessionService.CurrentUser.NamaKaryawan} ({_sessionService.CurrentUser.UsrLevel})";
+
+        CanViewMaster = _sessionService.HasAnyMenuAccess(
+            "MN0066", "MN0067", "MN0068", "MN0069", "MN0070", "MN0071", "MN0072", "MN0073", "MN0074", "MN0075", "MN0076", "MN0077");
+        CanViewSales = _sessionService.HasAnyMenuAccess("MN0052", "MN0095", "MN0054", "MN0013");
+        CanViewPurchasing = _sessionService.HasAnyMenuAccess("MN0026", "MN0027", "MN0057", "MN0059", "MN0028", "MN0031", "MN0113");
+        CanViewInventory = _sessionService.HasAnyMenuAccess("MN0128", "MN0047", "MN0042", "MN0043", "MN0048", "MN0049");
+        CanViewFinance = _sessionService.HasAnyMenuAccess("MN0021", "MN0024", "MN0101");
+        CanViewReports = _sessionService.HasAnyMenuAccess(
+            "MN0126", "MN0139", "MN0086", "MN0085", "MN0090", "MN0091", "MN0123", "MN0124", "MN0121", "MN0120", "MN0122", "MN0125", "MN0129");
+        CanViewAdmin = _sessionService.HasAnyMenuAccess("MN0146", "MN0147", "MN0150", "MN0149", "MN0148", "MN0009");
+    }
+
+    [RelayCommand]
+    private void Logout()
+    {
+        _sessionService.ClearSession();
+        NavigationService.NavigateTo(typeof(LoginPageViewModel).FullName!, clearNavigation: true);
     }
 
     private void OnNavigated(object sender, NavigationEventArgs e)
     {
-        // Update the back button status
         IsBackEnabled = NavigationService.CanGoBack;
-
-        // Update the selected NavigationViewItem based on the page type
         var selectedItem = NavigationViewService.GetItem(e.SourcePageType);
         if (selectedItem != null)
         {

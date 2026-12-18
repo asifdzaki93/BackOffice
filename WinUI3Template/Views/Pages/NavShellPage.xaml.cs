@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.DependencyInjection;
+using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -57,5 +57,28 @@ public sealed partial class NavShellPage : Page
             Right = AppTitleBar.Margin.Right,
             Bottom = AppTitleBar.Margin.Bottom
         };
+    }
+
+    private void Logout_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        ViewModel.LogoutCommand.Execute(null);
+    }
+
+    private async void ChangePassword_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
+    {
+        var newPass = new PasswordBox { Header = "Kata Sandi Baru", PlaceholderText = "Minimal 4 karakter" };
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Ganti Kata Sandi",
+            Content = newPass,
+            PrimaryButtonText = "Simpan",
+            CloseButtonText = "Batal"
+        };
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(newPass.Password))
+        {
+            var api = Ioc.Default.GetRequiredService<WinUI3Template.Infrastructure.Api.IKasirApiClient>();
+            await api.ChangePasswordAsync(newPass.Password);
+        }
     }
 }

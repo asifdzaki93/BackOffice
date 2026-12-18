@@ -1,0 +1,107 @@
+<Page
+    x:Class="WinUI3Template.Views.Pages.InventoryPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:WinUI3Template.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:WinUI3Template.ViewModels.Pages"
+    Loaded="Page_Loaded"
+    mc:Ignorable="d">
+
+    <Grid RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <controls:PageHeaderBar
+            SearchPlaceholder="Cari / masukkan kode barang..."
+            SearchText="{x:Bind ViewModel.SearchOrCode, Mode=TwoWay}"
+            ShowSearch="True"
+            Subtitle="Stok gudang, kartu stok, opname, mutasi &amp; promo"
+            Title="Stok &amp; Inventori" />
+
+        <Grid Grid.Row="1" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <SelectorBar SelectionChanged="SelectorBar_SelectionChanged">
+                <SelectorBarItem IsSelected="True" Tag="0" Text="Stok Gudang" />
+                <SelectorBarItem Tag="1" Text="Kartu Stok" Visibility="{x:Bind ViewModel.CanKartuStok, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="2" Text="Mutasi Cabang" Visibility="{x:Bind ViewModel.CanBranchMut, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="3" Text="Promo" Visibility="{x:Bind ViewModel.CanPromo, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="4" Text="Voucher" Visibility="{x:Bind ViewModel.CanVoucher, Converter={StaticResource BoolToVisibilityConverter}}" />
+            </SelectorBar>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <TextBox
+                    Width="90"
+                    PlaceholderText="Gudang"
+                    Text="{x:Bind ViewModel.WarehouseCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                    ToolTipService.ToolTip="Kode Gudang" />
+                <Button Click="Opname_Click" ToolTipService.ToolTip="Stok Opname / Penyesuaian" Visibility="{x:Bind ViewModel.CanOpname, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE9D5;" />
+                        <TextBlock FontSize="12" Text="Opname" />
+                    </StackPanel>
+                </Button>
+                <Button Click="WarehouseMut_Click" ToolTipService.ToolTip="Mutasi Antar Gudang" Visibility="{x:Bind ViewModel.CanWarehouseMut, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8AB;" />
+                        <TextBlock FontSize="12" Text="Mutasi" />
+                    </StackPanel>
+                </Button>
+                <Button Click="Add_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Tambah data baru" Visibility="{x:Bind ViewModel.CanAddInTab, Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE710;" />
+                        <TextBlock FontSize="12" Text="Tambah" />
+                    </StackPanel>
+                </Button>
+                <Button Command="{x:Bind ViewModel.LoadCommand}" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Muat ulang data">
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="15" Glyph="&#xE72C;" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Spacing="4">
+            <controls:ConnectionStatusBanner
+                ErrorDetail="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                ErrorKind="{x:Bind ViewModel.ErrorKind, Mode=OneWay}"
+                IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                LoadingText="Memuat data inventori..."
+                RetryClicked="Retry_Click" />
+            <InfoBar IsClosable="True" IsOpen="{x:Bind ViewModel.StatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Severity="Success" />
+        </StackPanel>
+
+        <Border
+            Grid.Row="3"
+            Padding="12"
+            Style="{StaticResource CardContainerStyle}">
+            <ListView ItemsSource="{x:Bind ViewModel.Rows}" SelectionMode="None">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:InventoryRowModel">
+                        <Grid Padding="6,8" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="130" />
+                                <ColumnDefinition Width="180" />
+                                <ColumnDefinition Width="110" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Col1}" />
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col2}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col3}" />
+                            <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col4}" />
+                            <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind Col5}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+    </Grid>
+</Page>

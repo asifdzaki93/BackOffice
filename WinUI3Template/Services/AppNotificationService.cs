@@ -1,4 +1,4 @@
-﻿using System.Collections.Specialized;
+using System.Collections.Specialized;
 using System.Web;
 
 using Microsoft.Windows.AppNotifications;
@@ -16,9 +16,15 @@ internal class AppNotificationService(INavigationService navigationService) : IA
 
     public void Initialize()
     {
-        AppNotificationManager.Default.NotificationInvoked += OnNotificationInvoked;
-
-        AppNotificationManager.Default.Register();
+        try
+        {
+            AppNotificationManager.Default.NotificationInvoked += OnNotificationInvoked;
+            AppNotificationManager.Default.Register();
+        }
+        catch
+        {
+            // Abaikan kegagalan registrasi notifikasi pada mode unpackaged
+        }
     }
 
     // Handle notification invocations when your app is already running based on the notification arguments.
@@ -69,6 +75,13 @@ internal class AppNotificationService(INavigationService navigationService) : IA
 
     public void Unregister()
     {
-        AppNotificationManager.Default.Unregister();
+        try
+        {
+            AppNotificationManager.Default.Unregister();
+        }
+        catch
+        {
+            // Abaikan saat shutdown / finalizer
+        }
     }
 }

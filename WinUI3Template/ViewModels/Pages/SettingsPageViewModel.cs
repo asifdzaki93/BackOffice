@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
@@ -15,31 +15,31 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
     public Visibility LogonTaskExpanderVisibility = RuntimeHelper.IsMSIX ? Visibility.Collapsed : Visibility.Visible;
 
     [ObservableProperty]
-    public partial int LanguageIndex { get; set; }
+    private int _languageIndex;
 
     [ObservableProperty]
-    public partial bool ShowRestartTip { get; set; }
+    private bool _showRestartTip;
 
     [ObservableProperty]
-    public partial bool RunStartup { get; set; }
+    private bool _runStartup;
 
     [ObservableProperty]
-    public partial bool LogonTask { get; set; }
+    private bool _logonTask;
 
     [ObservableProperty]
-    public partial int ThemeIndex { get; set; }
+    private int _themeIndex;
 
     [ObservableProperty]
-    public partial int BackdropTypeIndex { get; set; }
+    private int _backdropTypeIndex;
 
     [ObservableProperty]
-    public partial string AppDisplayName { get; set; } = ConstantHelper.AppDisplayName;
+    private string _appDisplayName = ConstantHelper.AppDisplayName;
 
     [ObservableProperty]
-    public partial string Version { get; set; } = $"v{InfoHelper.GetVersion()}";
+    private string _version = $"v{InfoHelper.GetVersion()}";
 
     [ObservableProperty]
-    public partial string CopyRight { get; set; } = $"{InfoHelper.GetCopyright()}";
+    private string _copyRight = $"{InfoHelper.GetCopyright()}";
 
     #endregion
 

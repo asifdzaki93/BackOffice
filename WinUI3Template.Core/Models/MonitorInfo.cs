@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using Windows.Foundation;
@@ -30,7 +30,7 @@ internal class MonitorInfo
         });
         var dwData = new LPARAM();
         var hdc = new HDC();
-        bool ok = PInvoke.EnumDisplayMonitors(hdc, null, callback, dwData);
+        bool ok = PInvoke.EnumDisplayMonitors(hdc, (RECT*)null, callback, dwData);
         if (!ok)
         {
             Marshal.ThrowExceptionForHR(Marshal.GetLastWin32Error());
@@ -58,7 +58,7 @@ internal class MonitorInfo
         });
         var dwData = new LPARAM();
         var hdc = new HDC();
-        bool ok = PInvoke.EnumDisplayMonitors(hdc, null, callback, dwData);
+        bool ok = PInvoke.EnumDisplayMonitors(hdc, (RECT*)null, callback, dwData);
         if (!ok)
         {
             Marshal.ThrowExceptionForHR(Marshal.GetLastWin32Error());

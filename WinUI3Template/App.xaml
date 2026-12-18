@@ -1,17 +1,28 @@
-﻿<Application
+<Application
     x:Class="WinUI3Template.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:WinUI3Template.Converters">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <!--  Note: Don't include this in other resource dictionaries!  -->
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+                <!--  Theme Color Tokens  -->
+                <ResourceDictionary Source="/Styles/ThemeTokens.xaml" />
                 <!--  Control Styles  -->
                 <ResourceDictionary Source="/Styles/Controls.xaml" />
                 <!--  Values  -->
                 <ResourceDictionary Source="/Styles/Values.xaml" />
             </ResourceDictionary.MergedDictionaries>
+            <converters:BoolNegationConverter x:Key="BoolNegationConverter" />
+            <converters:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+            <converters:BoolToInverseVisibilityConverter x:Key="BoolToInverseVisibilityConverter" />
+            <converters:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
+            <converters:StringToBoolConverter x:Key="StringToBoolConverter" />
+            <converters:CurrencyConverter x:Key="CurrencyConverter" />
+            <converters:StatusBgBrushConverter x:Key="StatusBgBrushConverter" />
+            <converters:StatusFgBrushConverter x:Key="StatusFgBrushConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

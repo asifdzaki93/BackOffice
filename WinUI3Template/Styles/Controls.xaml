@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--  Grid  -->
     <Style x:Key="CardPanelStyle" TargetType="Grid">
@@ -74,6 +74,22 @@
     <Style x:Key="AppendTextBlockStyle" TargetType="TextBlock">
         <Setter Property="FontWeight" Value="SemiLight" />
         <Setter Property="FontSize" Value="13" />
+    </Style>
+
+    <!--  BackOffice Card & Pill Styles  -->
+    <Style x:Key="CardContainerStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource CardSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style x:Key="HeaderPillStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource CardSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="10,6" />
     </Style>
 
     <!--  Style (inc. the correct spacing) of a section header  -->

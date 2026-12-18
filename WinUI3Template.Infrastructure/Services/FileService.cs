@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Text.Json;
 using System.Threading;
@@ -91,15 +91,5 @@ public class FileService : IFileService
         }
 
         return Path.Combine(folderPath, fileName);
-    }
-
-    Task<T?> IFileService.ReadAsync<T>(string folderPath, string fileName, JsonSerializerOptions? jsonSerializerSettings) where T : default
-    {
-        throw new System.NotImplementedException();
-    }
-
-    Task<string?> IFileService.SaveAsync<T>(string folderPath, string fileName, T content, bool indent)
-    {
-        throw new System.NotImplementedException();
     }
 }

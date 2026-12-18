@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml.Controls;
 
@@ -50,5 +50,5 @@ public sealed partial class TrayMenuControl : UserControl
 public partial class TrayMenuControlViewModel : ObservableObject
 {
     [ObservableProperty]
-    public partial string TrayIconToolTip { get; set; } = ConstantHelper.AppDisplayName;
+    private string _trayIconToolTip = ConstantHelper.AppDisplayName;
 }

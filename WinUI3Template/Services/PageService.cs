@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 
 using Microsoft.UI.Xaml.Controls;
 
@@ -16,9 +16,16 @@ internal class PageService : IPageService
     public PageService()
     {
         // Main Window Pages
+        Configure<LoginPageViewModel, LoginPage>();
         Configure<HomePageViewModel, HomePage>();
+        Configure<MasterPageViewModel, MasterPage>();
+        Configure<SalesPageViewModel, SalesPage>();
+        Configure<PurchasingPageViewModel, PurchasingPage>();
+        Configure<InventoryPageViewModel, InventoryPage>();
+        Configure<FinancePageViewModel, FinancePage>();
+        Configure<ReportsPageViewModel, ReportsPage>();
+        Configure<AdminPageViewModel, AdminPage>();
         Configure<SettingsPageViewModel, SettingsPage>();
-        // TODO: Add pages here
 
         // Main Window Subpages
         // TODO: Add subpages here

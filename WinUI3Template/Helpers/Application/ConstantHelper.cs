@@ -1,10 +1,10 @@
-﻿namespace WinUI3Template.Helpers.Application;
+namespace WinUI3Template.Helpers.Application;
 
 public class ConstantHelper
 {
 #if DEBUG
-    public static readonly string AppDisplayName = "AppDisplayName".GetLocalizedString() + " (Debug)";
+    public static readonly string AppDisplayName = "SIMPOS BackOffice (Debug)";
 #else
-    public static readonly string AppDisplayName = "AppDisplayName".GetLocalizedString();
+    public static readonly string AppDisplayName = "SIMPOS BackOffice";
 #endif
 }

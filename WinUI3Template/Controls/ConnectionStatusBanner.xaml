@@ -1,0 +1,71 @@
+<UserControl
+    x:Class="WinUI3Template.Controls.ConnectionStatusBanner"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <StackPanel Spacing="6">
+        <!-- Indikator Loading -->
+        <StackPanel
+            Spacing="4"
+            Visibility="{x:Bind IsLoading, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <ProgressBar IsIndeterminate="True" />
+            <TextBlock
+                FontSize="11"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="{x:Bind LoadingText, Mode=OneWay}" />
+        </StackPanel>
+
+        <!-- Banner Gangguan Koneksi / Database -->
+        <Border
+            Padding="14,10"
+            Background="{ThemeResource StatusDangerBgBrush}"
+            BorderBrush="{ThemeResource StatusDangerFgBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Visibility="{x:Bind HasError, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <FontIcon
+                    VerticalAlignment="Center"
+                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                    FontSize="20"
+                    Foreground="{ThemeResource StatusDangerFgBrush}"
+                    Glyph="{x:Bind ErrorGlyph, Mode=OneWay}" />
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock
+                        FontSize="13"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource StatusDangerFgBrush}"
+                        Text="{x:Bind ErrorTitle, Mode=OneWay}" />
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="{x:Bind ErrorDetail, Mode=OneWay}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Button
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    Click="RetryButton_Click"
+                    Padding="10,6"
+                    ToolTipService.ToolTip="Coba muat ulang koneksi">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
+                        <TextBlock FontSize="12" Text="Coba Lagi" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>
+
