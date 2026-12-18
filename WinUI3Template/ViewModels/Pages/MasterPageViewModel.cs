@@ -9,6 +9,8 @@ using WinUI3Template.Infrastructure.Api.Models;
 
 namespace WinUI3Template.ViewModels.Pages;
 
+public sealed record FilterOption(string Kode, string Nama, string? ParentKode = null);
+
 public sealed record MasterRowModel(
     string Kode,
     string Nama,
@@ -25,8 +27,24 @@ public partial class MasterPageViewModel : ObservableRecipient
     private readonly ISessionService _sessionService;
 
     [ObservableProperty] private int _selectedTabIndex;
-    [ObservableProperty] private string _searchQuery = string.Empty;
-    [ObservableProperty] private string _selectedStockStatus = "all";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private string _searchQuery = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private string _selectedStockStatus = "all";
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private string _selectedDivisi = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private string _selectedKelompok = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private bool _includeInactive;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private string _selectedSortOption = "nama_asc";
     [ObservableProperty] private string _selectedRefEntity = "divisions";
     [ObservableProperty] private bool _isKaryawanMode = true;
     [ObservableProperty] private bool _isBusy;
@@ -59,6 +77,19 @@ public partial class MasterPageViewModel : ObservableRecipient
     [ObservableProperty]
     private IncrementalLoadingCollection<ItemDto>? _items;
     public ObservableCollection<MasterRowModel> Rows { get; } = [];
+    public ObservableCollection<FilterOption> Divisions { get; } = [new("", "Semua Divisi")];
+    public ObservableCollection<FilterOption> FilteredGroups { get; } = [new("", "Semua Kelompok")];
+    private readonly List<FilterOption> _allGroups = [];
+    private bool _filtersLoaded;
+    private bool _isResettingFilters;
+
+    public bool HasActiveFilters =>
+        !string.IsNullOrEmpty(SelectedDivisi) ||
+        !string.IsNullOrEmpty(SelectedKelompok) ||
+        SelectedStockStatus != "all" ||
+        IncludeInactive ||
+        SelectedSortOption != "nama_asc" ||
+        !string.IsNullOrWhiteSpace(SearchQuery);
 
     public bool CanItems => _sessionService.HasMenuAccess("MN0066");
     public bool CanSuppliers => _sessionService.HasMenuAccess("MN0067");
@@ -97,6 +128,91 @@ public partial class MasterPageViewModel : ObservableRecipient
     partial void OnIsKaryawanModeChanged(bool value)
     {
         if (IsEmployeesTab) _ = LoadAsync();
+    }
+
+    partial void OnSelectedDivisiChanged(string value)
+    {
+        RebuildFilteredGroups();
+    }
+
+    private void RebuildFilteredGroups()
+    {
+        var current = SelectedKelompok;
+        FilteredGroups.Clear();
+        FilteredGroups.Add(new("", "Semua Kelompok"));
+
+        var matches = string.IsNullOrEmpty(SelectedDivisi)
+            ? _allGroups
+            : _allGroups.Where(g => string.Equals(g.ParentKode, SelectedDivisi, StringComparison.OrdinalIgnoreCase));
+
+        foreach (var g in matches)
+            FilteredGroups.Add(g);
+
+        if (!string.IsNullOrEmpty(current) &&
+            !FilteredGroups.Any(g => string.Equals(g.Kode, current, StringComparison.OrdinalIgnoreCase)))
+        {
+            SelectedKelompok = string.Empty;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ResetFiltersAsync()
+    {
+        _isResettingFilters = true;
+        try
+        {
+            SearchQuery = string.Empty;
+            SelectedDivisi = string.Empty;
+            SelectedKelompok = string.Empty;
+            SelectedStockStatus = "all";
+            IncludeInactive = false;
+            SelectedSortOption = "nama_asc";
+        }
+        finally
+        {
+            _isResettingFilters = false;
+        }
+        CurrentPage = 1;
+        await LoadAsync();
+    }
+
+    private async Task EnsureFilterOptionsLoadedAsync()
+    {
+        if (_filtersLoaded) return;
+
+        var divTask = _apiClient.GetRowsAsync("/api/master/divisions");
+        var grpTask = _apiClient.GetRowsAsync("/api/master/groups");
+        await Task.WhenAll(divTask, grpTask);
+
+        if (divTask.Result.Success && divTask.Result.Data is not null)
+        {
+            Divisions.Clear();
+            Divisions.Add(new("", "Semua Divisi"));
+            foreach (var r in divTask.Result.Data)
+            {
+                var kode = r.GetString("KODE_DIVISI").Trim();
+                var nama = r.GetString("NAMA_DIVISI").Trim();
+                if (!string.IsNullOrEmpty(kode))
+                    Divisions.Add(new(kode, string.IsNullOrEmpty(nama) ? kode : nama));
+            }
+        }
+
+        if (grpTask.Result.Success && grpTask.Result.Data is not null)
+        {
+            _allGroups.Clear();
+            foreach (var r in grpTask.Result.Data)
+            {
+                var kode = r.GetString("KODE_KELOMPOK").Trim();
+                var nama = r.GetString("NAMA_KELOMPOK").Trim();
+                var div = r.GetString("KODE_DIVISI").Trim();
+                if (!string.IsNullOrEmpty(kode))
+                    _allGroups.Add(new(kode, string.IsNullOrEmpty(nama) ? kode : nama, div));
+            }
+            RebuildFilteredGroups();
+        }
+
+        if (divTask.Result.Success && grpTask.Result.Success)
+            _filtersLoaded = true;
     }
 
     public void OpenNewItemDetail()
@@ -205,13 +321,32 @@ public partial class MasterPageViewModel : ObservableRecipient
 
     private async Task LoadItemsAsync()
     {
+        if (_isResettingFilters) return;
+        await EnsureFilterOptionsLoadedAsync();
+
+        var (sortBy, sortDir) = SelectedSortOption switch
+        {
+            "nama_desc" => ((string?)null, "desc"),
+            "stok_asc" => ("stok", "asc"),
+            "stok_desc" => ("stok", "desc"),
+            "harga_asc" => ("harga", "asc"),
+            "harga_desc" => ("harga", "desc"),
+            "kode_asc" => ("kode", "asc"),
+            _ => ((string?)null, "asc")
+        };
+
         var collection = new IncrementalLoadingCollection<ItemDto>(async (page, limit) =>
         {
             var res = await _apiClient.GetItemsAsync(
                 query: SearchQuery,
                 page: page,
                 limit: limit,
-                stockStatus: SelectedStockStatus);
+                includeInactive: IncludeInactive,
+                divisi: string.IsNullOrWhiteSpace(SelectedDivisi) ? null : SelectedDivisi,
+                kelompok: string.IsNullOrWhiteSpace(SelectedKelompok) ? null : SelectedKelompok,
+                stockStatus: SelectedStockStatus,
+                sortBy: sortBy,
+                sortDir: sortDir);
 
             if (!res.Success || res.Data is null)
             {

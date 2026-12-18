@@ -75,6 +75,8 @@ public sealed class KasirApiClient : IKasirApiClient
         string? divisi = null,
         string? kelompok = null,
         string? stockStatus = null,
+        string? sortBy = null,
+        string? sortDir = null,
         CancellationToken ct = default)
     {
         var qs = new List<string>
@@ -87,6 +89,8 @@ public sealed class KasirApiClient : IKasirApiClient
         if (!string.IsNullOrWhiteSpace(divisi)) qs.Add($"divisi={Uri.EscapeDataString(divisi.Trim())}");
         if (!string.IsNullOrWhiteSpace(kelompok)) qs.Add($"kelompok={Uri.EscapeDataString(kelompok.Trim())}");
         if (!string.IsNullOrWhiteSpace(stockStatus)) qs.Add($"stockStatus={Uri.EscapeDataString(stockStatus.Trim())}");
+        if (!string.IsNullOrWhiteSpace(sortBy)) qs.Add($"sortBy={Uri.EscapeDataString(sortBy.Trim())}");
+        if (!string.IsNullOrWhiteSpace(sortDir)) qs.Add($"sortDir={Uri.EscapeDataString(sortDir.Trim())}");
 
         return SendAsync<List<ItemDto>>(HttpMethod.Get, $"/api/master/items?{string.Join("&", qs)}", null, ct);
     }

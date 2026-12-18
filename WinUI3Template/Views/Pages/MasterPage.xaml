@@ -46,19 +46,6 @@
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                 <ComboBox
-                    x:Name="StockFilterCombo"
-                    SelectedIndex="0"
-                    SelectionChanged="StockFilterCombo_SelectionChanged"
-                    ToolTipService.ToolTip="Filter status stok"
-                    Visibility="{x:Bind ViewModel.IsItemsTab, Mode=OneWay}">
-                    <ComboBoxItem Tag="all" Content="Semua Stok" />
-                    <ComboBoxItem Tag="low" Content="Stok Kritis" />
-                    <ComboBoxItem Tag="zero" Content="Stok Habis" />
-                    <ComboBoxItem Tag="over" Content="Over Stok" />
-                    <ComboBoxItem Tag="expiring" Content="Kadaluarsa" />
-                </ComboBox>
-
-                <ComboBox
                     x:Name="EmployeeModeCombo"
                     SelectedIndex="0"
                     SelectionChanged="EmployeeModeCombo_SelectionChanged"
@@ -109,6 +96,100 @@
                 RetryClicked="Retry_Click" />
             <InfoBar IsClosable="True" IsOpen="{x:Bind ViewModel.StatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Severity="Success" />
         </StackPanel>
+
+        <!-- Filter Bar Katalog Barang -->
+        <Grid Grid.Row="3" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsItemsTab, Mode=OneWay}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <FontIcon
+                Margin="4,0,2,0"
+                VerticalAlignment="Center"
+                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                FontSize="14"
+                Glyph="&#xE71C;"
+                Opacity="0.65"
+                ToolTipService.ToolTip="Filter &amp; urutkan barang" />
+
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8">
+                <ComboBox
+                    x:Name="DivisiFilterCombo"
+                    MinWidth="150"
+                    DisplayMemberPath="Nama"
+                    ItemsSource="{x:Bind ViewModel.Divisions}"
+                    SelectedValue="{x:Bind ViewModel.SelectedDivisi, Mode=TwoWay}"
+                    SelectedValuePath="Kode"
+                    SelectionChanged="ItemFilterCombo_SelectionChanged"
+                    ToolTipService.ToolTip="Filter berdasarkan divisi / kategori" />
+
+                <ComboBox
+                    x:Name="KelompokFilterCombo"
+                    MinWidth="150"
+                    DisplayMemberPath="Nama"
+                    ItemsSource="{x:Bind ViewModel.FilteredGroups}"
+                    SelectedValue="{x:Bind ViewModel.SelectedKelompok, Mode=TwoWay}"
+                    SelectedValuePath="Kode"
+                    SelectionChanged="ItemFilterCombo_SelectionChanged"
+                    ToolTipService.ToolTip="Filter berdasarkan kelompok barang" />
+
+                <ComboBox
+                    x:Name="StockFilterCombo"
+                    SelectedValue="{x:Bind ViewModel.SelectedStockStatus, Mode=TwoWay}"
+                    SelectedValuePath="Tag"
+                    SelectionChanged="ItemFilterCombo_SelectionChanged"
+                    ToolTipService.ToolTip="Filter status stok">
+                    <ComboBoxItem Tag="all" Content="Semua Stok" />
+                    <ComboBoxItem Tag="low" Content="Stok Kritis" />
+                    <ComboBoxItem Tag="zero" Content="Stok Habis" />
+                    <ComboBoxItem Tag="over" Content="Over Stok" />
+                    <ComboBoxItem Tag="expiring" Content="Kadaluarsa" />
+                </ComboBox>
+
+                <ComboBox
+                    x:Name="SortFilterCombo"
+                    SelectedValue="{x:Bind ViewModel.SelectedSortOption, Mode=TwoWay}"
+                    SelectedValuePath="Tag"
+                    SelectionChanged="ItemFilterCombo_SelectionChanged"
+                    ToolTipService.ToolTip="Urutkan daftar barang">
+                    <ComboBoxItem Tag="nama_asc" Content="Nama (A-Z)" />
+                    <ComboBoxItem Tag="nama_desc" Content="Nama (Z-A)" />
+                    <ComboBoxItem Tag="stok_asc" Content="Stok Terendah" />
+                    <ComboBoxItem Tag="stok_desc" Content="Stok Tertinggi" />
+                    <ComboBoxItem Tag="harga_asc" Content="Harga Termurah" />
+                    <ComboBoxItem Tag="harga_desc" Content="Harga Termahal" />
+                    <ComboBoxItem Tag="kode_asc" Content="Kode / SKU" />
+                </ComboBox>
+            </StackPanel>
+
+            <StackPanel
+                Grid.Column="2"
+                Orientation="Horizontal"
+                Spacing="6">
+                <ToggleButton
+                    Click="IncludeInactiveToggle_Click"
+                    IsChecked="{x:Bind ViewModel.IncludeInactive, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Tampilkan barang nonaktif">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE890;" />
+                        <TextBlock FontSize="12" Text="Nonaktif" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Button
+                    Command="{x:Bind ViewModel.ResetFiltersCommand}"
+                    Style="{StaticResource SubtleButtonStyle}"
+                    ToolTipService.ToolTip="Reset semua filter"
+                    Visibility="{x:Bind ViewModel.HasActiveFilters, Mode=OneWay}">
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE711;" />
+                </Button>
+            </StackPanel>
+        </Grid>
 
         <!-- Master-Detail Split untuk Tab Barang -->
         <Grid Grid.Row="4" ColumnSpacing="14" Visibility="{x:Bind ViewModel.IsItemsTab, Mode=OneWay}">

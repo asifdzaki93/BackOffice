@@ -26,6 +26,8 @@ public interface IKasirApiClient
         string? divisi = null,
         string? kelompok = null,
         string? stockStatus = null,
+        string? sortBy = null,
+        string? sortDir = null,
         CancellationToken ct = default);
 
     Task<ApiResponse<ItemDetailResponse>> GetItemDetailAsync(string kode, CancellationToken ct = default);
