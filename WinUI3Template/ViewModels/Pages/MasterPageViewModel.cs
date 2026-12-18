@@ -32,19 +32,19 @@ public partial class MasterPageViewModel : ObservableRecipient
     private string _searchQuery = string.Empty;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
-    private string _selectedStockStatus = "all";
+    private FilterOption? _selectedStockOption;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
-    private string _selectedDivisi = string.Empty;
+    private FilterOption? _selectedDivisiOption;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
-    private string _selectedKelompok = string.Empty;
+    private FilterOption? _selectedKelompokOption;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
     private bool _includeInactive;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
-    private string _selectedSortOption = "nama_asc";
+    private FilterOption? _selectedSortOptionItem;
     [ObservableProperty] private string _selectedRefEntity = "divisions";
     [ObservableProperty] private bool _isKaryawanMode = true;
     [ObservableProperty] private bool _isBusy;
@@ -79,16 +79,36 @@ public partial class MasterPageViewModel : ObservableRecipient
     public ObservableCollection<MasterRowModel> Rows { get; } = [];
     public ObservableCollection<FilterOption> Divisions { get; } = [new("", "Semua Divisi")];
     public ObservableCollection<FilterOption> FilteredGroups { get; } = [new("", "Semua Kelompok")];
+    public IReadOnlyList<FilterOption> StockOptions { get; } =
+    [
+        new("all", "Semua Stok"),
+        new("low", "Stok Kritis"),
+        new("zero", "Stok Habis"),
+        new("over", "Over Stok"),
+        new("expiring", "Kadaluarsa")
+    ];
+    public IReadOnlyList<FilterOption> SortOptions { get; } =
+    [
+        new("nama_asc", "Nama (A-Z)"),
+        new("nama_desc", "Nama (Z-A)"),
+        new("stok_asc", "Stok Terendah"),
+        new("stok_desc", "Stok Tertinggi"),
+        new("harga_asc", "Harga Termurah"),
+        new("harga_desc", "Harga Termahal"),
+        new("kode_asc", "Kode / SKU")
+    ];
+
     private readonly List<FilterOption> _allGroups = [];
+    private CancellationTokenSource? _itemsCts;
     private bool _filtersLoaded;
-    private bool _isResettingFilters;
+    private bool _isUpdatingFilters;
 
     public bool HasActiveFilters =>
-        !string.IsNullOrEmpty(SelectedDivisi) ||
-        !string.IsNullOrEmpty(SelectedKelompok) ||
-        SelectedStockStatus != "all" ||
+        !string.IsNullOrEmpty(SelectedDivisiOption?.Kode) ||
+        !string.IsNullOrEmpty(SelectedKelompokOption?.Kode) ||
+        (SelectedStockOption?.Kode ?? "all") != "all" ||
         IncludeInactive ||
-        SelectedSortOption != "nama_asc" ||
+        (SelectedSortOptionItem?.Kode ?? "nama_asc") != "nama_asc" ||
         !string.IsNullOrWhiteSpace(SearchQuery);
 
     public bool CanItems => _sessionService.HasMenuAccess("MN0066");
@@ -107,6 +127,13 @@ public partial class MasterPageViewModel : ObservableRecipient
         _apiClient = apiClient;
         _sessionService = sessionService;
         UserLabel = _sessionService.CurrentUser?.NamaKaryawan ?? "Admin";
+
+        _isUpdatingFilters = true;
+        SelectedDivisiOption = Divisions[0];
+        SelectedKelompokOption = FilteredGroups[0];
+        SelectedStockOption = StockOptions[0];
+        SelectedSortOptionItem = SortOptions[0];
+        _isUpdatingFilters = false;
     }
 
     partial void OnSelectedTabIndexChanged(int value)
@@ -130,50 +157,103 @@ public partial class MasterPageViewModel : ObservableRecipient
         if (IsEmployeesTab) _ = LoadAsync();
     }
 
-    partial void OnSelectedDivisiChanged(string value)
+    partial void OnSelectedDivisiOptionChanged(FilterOption? value)
     {
-        RebuildFilteredGroups();
+        if (_isUpdatingFilters || value is null) return;
+        _isUpdatingFilters = true;
+        try
+        {
+            RebuildFilteredGroups(value.Kode);
+        }
+        finally
+        {
+            _isUpdatingFilters = false;
+        }
+        _ = ReloadItemsFromFilterAsync();
     }
 
-    private void RebuildFilteredGroups()
+    partial void OnSelectedKelompokOptionChanged(FilterOption? value)
     {
-        var current = SelectedKelompok;
-        FilteredGroups.Clear();
-        FilteredGroups.Add(new("", "Semua Kelompok"));
+        if (_isUpdatingFilters || value is null) return;
+        _ = ReloadItemsFromFilterAsync();
+    }
 
-        var matches = string.IsNullOrEmpty(SelectedDivisi)
+    partial void OnSelectedStockOptionChanged(FilterOption? value)
+    {
+        if (_isUpdatingFilters || value is null) return;
+        _ = ReloadItemsFromFilterAsync();
+    }
+
+    partial void OnSelectedSortOptionItemChanged(FilterOption? value)
+    {
+        if (_isUpdatingFilters || value is null) return;
+        _ = ReloadItemsFromFilterAsync();
+    }
+
+    partial void OnIncludeInactiveChanged(bool value)
+    {
+        if (_isUpdatingFilters) return;
+        _ = ReloadItemsFromFilterAsync();
+    }
+
+    private void RebuildFilteredGroups(string? divisiKode = null)
+    {
+        var currentKode = SelectedKelompokOption?.Kode ?? string.Empty;
+        var activeDiv = divisiKode ?? SelectedDivisiOption?.Kode ?? string.Empty;
+
+        FilteredGroups.Clear();
+        var allOpt = new FilterOption("", "Semua Kelompok");
+        FilteredGroups.Add(allOpt);
+
+        var matches = string.IsNullOrEmpty(activeDiv)
             ? _allGroups
-            : _allGroups.Where(g => string.Equals(g.ParentKode, SelectedDivisi, StringComparison.OrdinalIgnoreCase));
+            : _allGroups.Where(g => string.Equals(g.ParentKode, activeDiv, StringComparison.OrdinalIgnoreCase));
 
         foreach (var g in matches)
             FilteredGroups.Add(g);
 
-        if (!string.IsNullOrEmpty(current) &&
-            !FilteredGroups.Any(g => string.Equals(g.Kode, current, StringComparison.OrdinalIgnoreCase)))
+        var kept = !string.IsNullOrEmpty(currentKode)
+            ? FilteredGroups.FirstOrDefault(g => string.Equals(g.Kode, currentKode, StringComparison.OrdinalIgnoreCase))
+            : null;
+        SelectedKelompokOption = kept ?? allOpt;
+    }
+
+    private async Task ReloadItemsFromFilterAsync()
+    {
+        if (!IsItemsTab) return;
+        CurrentPage = 1;
+        IsBusy = true;
+        ErrorKind = ApiErrorKind.None;
+        ErrorMessage = null;
+        try
         {
-            SelectedKelompok = string.Empty;
+            await LoadItemsAsync();
+        }
+        finally
+        {
+            IsBusy = false;
         }
     }
 
     [RelayCommand]
     private async Task ResetFiltersAsync()
     {
-        _isResettingFilters = true;
+        _isUpdatingFilters = true;
         try
         {
             SearchQuery = string.Empty;
-            SelectedDivisi = string.Empty;
-            SelectedKelompok = string.Empty;
-            SelectedStockStatus = "all";
+            SelectedDivisiOption = Divisions[0];
+            RebuildFilteredGroups(string.Empty);
+            SelectedKelompokOption = FilteredGroups[0];
+            SelectedStockOption = StockOptions[0];
             IncludeInactive = false;
-            SelectedSortOption = "nama_asc";
+            SelectedSortOptionItem = SortOptions[0];
         }
         finally
         {
-            _isResettingFilters = false;
+            _isUpdatingFilters = false;
         }
-        CurrentPage = 1;
-        await LoadAsync();
+        await ReloadItemsFromFilterAsync();
     }
 
     private async Task EnsureFilterOptionsLoadedAsync()
@@ -184,35 +264,46 @@ public partial class MasterPageViewModel : ObservableRecipient
         var grpTask = _apiClient.GetRowsAsync("/api/master/groups");
         await Task.WhenAll(divTask, grpTask);
 
-        if (divTask.Result.Success && divTask.Result.Data is not null)
+        _isUpdatingFilters = true;
+        try
         {
-            Divisions.Clear();
-            Divisions.Add(new("", "Semua Divisi"));
-            foreach (var r in divTask.Result.Data)
+            if (divTask.Result.Success && divTask.Result.Data is not null)
             {
-                var kode = r.GetString("KODE_DIVISI").Trim();
-                var nama = r.GetString("NAMA_DIVISI").Trim();
-                if (!string.IsNullOrEmpty(kode))
-                    Divisions.Add(new(kode, string.IsNullOrEmpty(nama) ? kode : nama));
+                var prevDiv = SelectedDivisiOption?.Kode ?? string.Empty;
+                Divisions.Clear();
+                var allDiv = new FilterOption("", "Semua Divisi");
+                Divisions.Add(allDiv);
+                foreach (var r in divTask.Result.Data)
+                {
+                    var kode = r.GetString("KODE_DIVISI").Trim();
+                    var nama = r.GetString("NAMA_DIVISI").Trim();
+                    if (!string.IsNullOrEmpty(kode))
+                        Divisions.Add(new(kode, string.IsNullOrEmpty(nama) ? kode : nama));
+                }
+                SelectedDivisiOption = Divisions.FirstOrDefault(d => string.Equals(d.Kode, prevDiv, StringComparison.OrdinalIgnoreCase)) ?? allDiv;
             }
-        }
 
-        if (grpTask.Result.Success && grpTask.Result.Data is not null)
+            if (grpTask.Result.Success && grpTask.Result.Data is not null)
+            {
+                _allGroups.Clear();
+                foreach (var r in grpTask.Result.Data)
+                {
+                    var kode = r.GetString("KODE_KELOMPOK").Trim();
+                    var nama = r.GetString("NAMA_KELOMPOK").Trim();
+                    var div = r.GetString("KODE_DIVISI").Trim();
+                    if (!string.IsNullOrEmpty(kode))
+                        _allGroups.Add(new(kode, string.IsNullOrEmpty(nama) ? kode : nama, div));
+                }
+                RebuildFilteredGroups();
+            }
+
+            if (divTask.Result.Success && grpTask.Result.Success)
+                _filtersLoaded = true;
+        }
+        finally
         {
-            _allGroups.Clear();
-            foreach (var r in grpTask.Result.Data)
-            {
-                var kode = r.GetString("KODE_KELOMPOK").Trim();
-                var nama = r.GetString("NAMA_KELOMPOK").Trim();
-                var div = r.GetString("KODE_DIVISI").Trim();
-                if (!string.IsNullOrEmpty(kode))
-                    _allGroups.Add(new(kode, string.IsNullOrEmpty(nama) ? kode : nama, div));
-            }
-            RebuildFilteredGroups();
+            _isUpdatingFilters = false;
         }
-
-        if (divTask.Result.Success && grpTask.Result.Success)
-            _filtersLoaded = true;
     }
 
     public void OpenNewItemDetail()
@@ -321,10 +412,21 @@ public partial class MasterPageViewModel : ObservableRecipient
 
     private async Task LoadItemsAsync()
     {
-        if (_isResettingFilters) return;
-        await EnsureFilterOptionsLoadedAsync();
+        _itemsCts?.Cancel();
+        _itemsCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _itemsCts = cts;
+        var ct = cts.Token;
 
-        var (sortBy, sortDir) = SelectedSortOption switch
+        await EnsureFilterOptionsLoadedAsync();
+        if (ct.IsCancellationRequested) return;
+
+        var divisiKode = SelectedDivisiOption?.Kode;
+        var kelompokKode = SelectedKelompokOption?.Kode;
+        var stockStatus = SelectedStockOption?.Kode ?? "all";
+        var sortKey = SelectedSortOptionItem?.Kode ?? "nama_asc";
+
+        var (sortBy, sortDir) = sortKey switch
         {
             "nama_desc" => ((string?)null, "desc"),
             "stok_asc" => ("stok", "asc"),
@@ -342,11 +444,15 @@ public partial class MasterPageViewModel : ObservableRecipient
                 page: page,
                 limit: limit,
                 includeInactive: IncludeInactive,
-                divisi: string.IsNullOrWhiteSpace(SelectedDivisi) ? null : SelectedDivisi,
-                kelompok: string.IsNullOrWhiteSpace(SelectedKelompok) ? null : SelectedKelompok,
-                stockStatus: SelectedStockStatus,
+                divisi: string.IsNullOrWhiteSpace(divisiKode) ? null : divisiKode,
+                kelompok: string.IsNullOrWhiteSpace(kelompokKode) ? null : kelompokKode,
+                stockStatus: stockStatus,
                 sortBy: sortBy,
-                sortDir: sortDir);
+                sortDir: sortDir,
+                ct: ct);
+
+            if (ct.IsCancellationRequested)
+                return ([], false);
 
             if (!res.Success || res.Data is null)
             {
@@ -363,8 +469,16 @@ public partial class MasterPageViewModel : ObservableRecipient
             return (res.Data, res.Meta?.HasMore == true);
         }, pageSize: 25);
 
-        await collection.LoadMoreItemsAsync(25);
-        Items = collection;
+        try
+        {
+            await collection.LoadMoreItemsAsync(25);
+            if (!ct.IsCancellationRequested)
+                Items = collection;
+        }
+        catch (OperationCanceledException)
+        {
+            // Diabaikan ketika pengguna mengganti filter sebelum pemuatan selesai.
+        }
     }
 
     private async Task LoadSuppliersAsync()

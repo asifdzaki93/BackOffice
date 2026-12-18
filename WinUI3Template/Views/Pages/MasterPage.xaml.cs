@@ -51,21 +51,6 @@ public sealed partial class MasterPage : Page
     private async void Retry_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.LoadCommand.ExecuteAsync(null);
 
-    private void ItemFilterCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!IsLoaded || ViewModel.IsBusy) return;
-        if (sender is ComboBox cb && cb.SelectedValue is null) return;
-        ViewModel.CurrentPage = 1;
-        _ = ViewModel.LoadCommand.ExecuteAsync(null);
-    }
-
-    private void IncludeInactiveToggle_Click(object sender, RoutedEventArgs e)
-    {
-        if (!IsLoaded || ViewModel.IsBusy) return;
-        ViewModel.CurrentPage = 1;
-        _ = ViewModel.LoadCommand.ExecuteAsync(null);
-    }
-
     private void EmployeeModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (EmployeeModeCombo.SelectedItem is ComboBoxItem item && item.Tag is string mode)

@@ -123,9 +123,7 @@
                     MinWidth="150"
                     DisplayMemberPath="Nama"
                     ItemsSource="{x:Bind ViewModel.Divisions}"
-                    SelectedValue="{x:Bind ViewModel.SelectedDivisi, Mode=TwoWay}"
-                    SelectedValuePath="Kode"
-                    SelectionChanged="ItemFilterCombo_SelectionChanged"
+                    SelectedItem="{x:Bind ViewModel.SelectedDivisiOption, Mode=TwoWay}"
                     ToolTipService.ToolTip="Filter berdasarkan divisi / kategori" />
 
                 <ComboBox
@@ -133,38 +131,24 @@
                     MinWidth="150"
                     DisplayMemberPath="Nama"
                     ItemsSource="{x:Bind ViewModel.FilteredGroups}"
-                    SelectedValue="{x:Bind ViewModel.SelectedKelompok, Mode=TwoWay}"
-                    SelectedValuePath="Kode"
-                    SelectionChanged="ItemFilterCombo_SelectionChanged"
+                    SelectedItem="{x:Bind ViewModel.SelectedKelompokOption, Mode=TwoWay}"
                     ToolTipService.ToolTip="Filter berdasarkan kelompok barang" />
 
                 <ComboBox
                     x:Name="StockFilterCombo"
-                    SelectedValue="{x:Bind ViewModel.SelectedStockStatus, Mode=TwoWay}"
-                    SelectedValuePath="Tag"
-                    SelectionChanged="ItemFilterCombo_SelectionChanged"
-                    ToolTipService.ToolTip="Filter status stok">
-                    <ComboBoxItem Tag="all" Content="Semua Stok" />
-                    <ComboBoxItem Tag="low" Content="Stok Kritis" />
-                    <ComboBoxItem Tag="zero" Content="Stok Habis" />
-                    <ComboBoxItem Tag="over" Content="Over Stok" />
-                    <ComboBoxItem Tag="expiring" Content="Kadaluarsa" />
-                </ComboBox>
+                    MinWidth="130"
+                    DisplayMemberPath="Nama"
+                    ItemsSource="{x:Bind ViewModel.StockOptions}"
+                    SelectedItem="{x:Bind ViewModel.SelectedStockOption, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Filter status stok" />
 
                 <ComboBox
                     x:Name="SortFilterCombo"
-                    SelectedValue="{x:Bind ViewModel.SelectedSortOption, Mode=TwoWay}"
-                    SelectedValuePath="Tag"
-                    SelectionChanged="ItemFilterCombo_SelectionChanged"
-                    ToolTipService.ToolTip="Urutkan daftar barang">
-                    <ComboBoxItem Tag="nama_asc" Content="Nama (A-Z)" />
-                    <ComboBoxItem Tag="nama_desc" Content="Nama (Z-A)" />
-                    <ComboBoxItem Tag="stok_asc" Content="Stok Terendah" />
-                    <ComboBoxItem Tag="stok_desc" Content="Stok Tertinggi" />
-                    <ComboBoxItem Tag="harga_asc" Content="Harga Termurah" />
-                    <ComboBoxItem Tag="harga_desc" Content="Harga Termahal" />
-                    <ComboBoxItem Tag="kode_asc" Content="Kode / SKU" />
-                </ComboBox>
+                    MinWidth="140"
+                    DisplayMemberPath="Nama"
+                    ItemsSource="{x:Bind ViewModel.SortOptions}"
+                    SelectedItem="{x:Bind ViewModel.SelectedSortOptionItem, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Urutkan daftar barang" />
             </StackPanel>
 
             <StackPanel
@@ -172,7 +156,6 @@
                 Orientation="Horizontal"
                 Spacing="6">
                 <ToggleButton
-                    Click="IncludeInactiveToggle_Click"
                     IsChecked="{x:Bind ViewModel.IncludeInactive, Mode=TwoWay}"
                     ToolTipService.ToolTip="Tampilkan barang nonaktif">
                     <StackPanel Orientation="Horizontal" Spacing="6">
