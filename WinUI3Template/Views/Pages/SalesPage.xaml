@@ -163,9 +163,14 @@
                     <StackPanel Grid.Row="1" Spacing="4">
                         <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.DetailNotrans, Mode=OneWay}" />
                         <TextBlock FontSize="13" FontWeight="Medium" Text="{x:Bind ViewModel.DetailPelanggan, Mode=OneWay}" />
-                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                            <Run Text="{x:Bind ViewModel.DetailTanggal, Mode=OneWay}" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                            <Run Text="Kasir: " />
+                            <Run Text="{x:Bind ViewModel.DetailKasir, Mode=OneWay}" />
                             <Run Text=" · " />
+                            <Run Text="{x:Bind ViewModel.DetailTanggal, Mode=OneWay}" />
+                        </TextBlock>
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                            <Run Text="Pembayaran: " />
                             <Run Text="{x:Bind ViewModel.DetailMetode, Mode=OneWay}" />
                         </TextBlock>
                     </StackPanel>
@@ -188,12 +193,34 @@
                         </ListView.ItemTemplate>
                     </ListView>
 
-                    <StackPanel Grid.Row="3" Spacing="10">
-                        <Grid Padding="0,6,0,0">
+                    <StackPanel Grid.Row="3" Spacing="6">
+                        <MenuFlyoutSeparator />
+                        <Grid>
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Subtotal" />
+                            <TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailSubtotal, Mode=OneWay}" />
+                        </Grid>
+                        <Grid>
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Diskon / Potongan" />
+                            <TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailDiskon, Mode=OneWay}" />
+                        </Grid>
+                        <Grid>
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Biaya Lain" />
+                            <TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailBiayaLain, Mode=OneWay}" />
+                        </Grid>
+                        <Grid Padding="0,4,0,0">
                             <TextBlock FontSize="14" FontWeight="SemiBold" Text="Total Belanja" />
                             <TextBlock HorizontalAlignment="Right" FontSize="15" FontWeight="Bold" Text="{x:Bind ViewModel.DetailTotal, Mode=OneWay}" />
                         </Grid>
+                        <Grid>
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Dibayar" />
+                            <TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailDibayar, Mode=OneWay}" />
+                        </Grid>
+                        <Grid>
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Kembalian" />
+                            <TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailKembali, Mode=OneWay}" />
+                        </Grid>
                         <Button
+                            Margin="0,6,0,0"
                             HorizontalAlignment="Stretch"
                             Click="PayDetail_Click"
                             Content="Bayar Cicilan"

@@ -49,13 +49,19 @@ public partial class SalesPageViewModel : ObservableRecipient
     [ObservableProperty] private string _kpiPiutangText = "Rp 0";
     [ObservableProperty] private string _kpiPiutangSub = "0 tagihan";
 
-    // Panel Detail Transaksi
+    // Panel Detail Transaksi (lengkap seperti struk)
     [ObservableProperty] private bool _isDetailOpen;
     [ObservableProperty] private string _detailNotrans = string.Empty;
     [ObservableProperty] private string _detailTanggal = string.Empty;
+    [ObservableProperty] private string _detailKasir = string.Empty;
     [ObservableProperty] private string _detailPelanggan = string.Empty;
     [ObservableProperty] private string _detailMetode = string.Empty;
+    [ObservableProperty] private string _detailSubtotal = "Rp 0";
+    [ObservableProperty] private string _detailDiskon = "Rp 0";
+    [ObservableProperty] private string _detailBiayaLain = "Rp 0";
     [ObservableProperty] private string _detailTotal = "Rp 0";
+    [ObservableProperty] private string _detailDibayar = "Rp 0";
+    [ObservableProperty] private string _detailKembali = "Rp 0";
     [ObservableProperty] private string _detailStatus = "Selesai";
     [ObservableProperty] private bool _detailCanPay;
     private SalesRowModel? _selectedRow;
@@ -67,7 +73,7 @@ public partial class SalesPageViewModel : ObservableRecipient
     public bool CanSalesHistory => _sessionService.HasMenuAccess("MN0052");
     public bool CanSalesReturns => _sessionService.HasMenuAccess("MN0095");
     public bool CanReceivables => _sessionService.HasAnyMenuAccess("MN0054", "MN0013");
-    public bool IsSalesHistoryTab => SelectedTabIndex == 0;
+    public bool IsSalesHistoryTab => SelectedTabIndex is 0 or 1;
 
     public SalesPageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
     {
@@ -115,17 +121,6 @@ public partial class SalesPageViewModel : ObservableRecipient
         var to = ToDate.ToString("yyyy-MM-dd");
         var qParam = string.IsNullOrWhiteSpace(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery.Trim())}";
 
-        decimal totalAll = 0, totalTunai = 0, totalNonTunai = 0, totalKredit = 0;
-        int cntAll = 0, cntTunai = 0, cntNonTunai = 0, cntKredit = 0;
-
-        var dashRes = await _apiClient.GetDashboardAsync(FromDate.Date, ToDate.Date);
-        if (dashRes.Success && dashRes.Data is not null)
-        {
-            KpiTotalText = $"Rp {dashRes.Data.OmzetHariIni.ToString("N0", IdCulture)}";
-            KpiTotalSub = $"{dashRes.Data.TotalTransaksiHariIni:N0} transaksi";
-            KpiPiutangText = $"Rp {dashRes.Data.TotalPiutang.ToString("N0", IdCulture)}";
-        }
-
         var collection = new IncrementalLoadingCollection<SalesRowModel>(async (page, limit) =>
         {
             var res = await _apiClient.GetRowsAsync($"/api/pos/sales?from={from}&to={to}&page={page}&limit={limit}{qParam}");
@@ -136,6 +131,19 @@ public partial class SalesPageViewModel : ObservableRecipient
                 return ([], false);
             }
 
+            if (page == 1 && res.Meta is not null)
+            {
+                KpiTotalText = $"Rp {res.Meta.TotalPenjualan.ToString("N0", IdCulture)}";
+                KpiTotalSub = $"{res.Meta.Total:N0} transaksi";
+                KpiTunaiText = $"Rp {res.Meta.TotalTunai.ToString("N0", IdCulture)}";
+                KpiTunaiSub = $"{res.Meta.CountTunai:N0} transaksi";
+                KpiNonTunaiText = $"Rp {res.Meta.TotalNonTunai.ToString("N0", IdCulture)}";
+                KpiNonTunaiSub = $"{res.Meta.CountNonTunai:N0} transaksi";
+                KpiPiutangText = $"Rp {res.Meta.TotalKredit.ToString("N0", IdCulture)}";
+                KpiPiutangSub = $"{res.Meta.CountKredit:N0} transaksi";
+                SubtitleText = $"Total {res.Meta.Total:N0} transaksi ({from} s/d {to})";
+            }
+
             var list = new List<SalesRowModel>(res.Data.Count);
             foreach (var r in res.Data)
             {
@@ -143,14 +151,13 @@ public partial class SalesPageViewModel : ObservableRecipient
                 var pelanggan = r.GetString("NAMA_PELANGGAN", r.GetString("KODE_PELANGGAN"));
                 var cara = r.GetCaraBayar();
                 var tot = r.GetTotalJual();
-                totalAll += tot; cntAll++;
-                if (cara.Contains("Tunai", StringComparison.OrdinalIgnoreCase)) { totalTunai += tot; cntTunai++; }
-                else if (cara.Contains("Kredit", StringComparison.OrdinalIgnoreCase)) { totalKredit += tot; cntKredit++; }
-                else { totalNonTunai += tot; cntNonTunai++; }
+                var jam = r.GetString("JAM_TRANS", "");
+                var tgl = r.GetString("TGL_TRANS").Split('T')[0];
+                var waktu = string.IsNullOrWhiteSpace(jam) ? tgl : $"{tgl} {jam[..Math.Min(5, jam.Length)]}";
 
                 list.Add(new SalesRowModel(
                     notrans,
-                    r.GetString("TGL_TRANS").Split('T')[0],
+                    waktu,
                     pelanggan,
                     cara,
                     $"Rp {tot.ToString("N0", IdCulture)}",
@@ -159,12 +166,6 @@ public partial class SalesPageViewModel : ObservableRecipient
                     r));
             }
 
-            KpiTunaiText = $"Rp {totalTunai.ToString("N0", IdCulture)}";
-            KpiTunaiSub = $"{cntTunai} transaksi (dimuat)";
-            KpiNonTunaiText = $"Rp {totalNonTunai.ToString("N0", IdCulture)}";
-            KpiNonTunaiSub = $"{cntNonTunai} transaksi (dimuat)";
-            KpiPiutangSub = $"{res.Meta?.Total ?? cntAll} total struk";
-            SubtitleText = $"Menampilkan bertahap ({res.Meta?.Total ?? list.Count} transaksi)";
             return (list, res.Meta?.HasMore == true);
         }, pageSize: 25);
 
@@ -174,28 +175,35 @@ public partial class SalesPageViewModel : ObservableRecipient
 
     private async Task LoadReturnsAsync()
     {
-        var res = await _apiClient.GetRowsAsync("/api/reports/returns/sales");
+        var from = FromDate.ToString("yyyy-MM-dd");
+        var to = ToDate.ToString("yyyy-MM-dd");
+        var res = await _apiClient.GetRowsAsync($"/api/reports/returns/sales?from={from}&to={to}");
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat retur penjualan."; return; }
 
         var list = new List<SalesRowModel>();
-        foreach (var r in res.Data.Take(50))
+        decimal sumRetur = 0m;
+        foreach (var r in res.Data)
         {
             var notrans = r.GetString("NOTRANS");
             var refNo = r.GetString("NOREF");
             if (!MatchesQuery(notrans, refNo)) continue;
 
+            var tot = r.GetTotalJual();
+            sumRetur += tot;
             list.Add(new SalesRowModel(
                 notrans,
                 r.GetString("TGL_TRANS").Split('T')[0],
                 $"Ref: {refNo}",
                 "Retur",
-                $"Rp {r.GetTotalJual().ToString("N0", IdCulture)}",
+                $"Rp {tot.ToString("N0", IdCulture)}",
                 "-",
                 false,
                 r));
         }
-        Rows = new IncrementalLoadingCollection<SalesRowModel>((_, _) => Task.FromResult<(IReadOnlyList<SalesRowModel>, bool)>((list, false)), 50);
-        await Rows.LoadMoreItemsAsync(50);
+        Rows = new IncrementalLoadingCollection<SalesRowModel>((_, _) => Task.FromResult<(IReadOnlyList<SalesRowModel>, bool)>((list, false)), 200);
+        await Rows.LoadMoreItemsAsync(200);
+        KpiTotalText = $"Rp {sumRetur.ToString("N0", IdCulture)}";
+        KpiTotalSub = $"{list.Count} retur";
         SubtitleText = $"Menampilkan {Rows.Count} retur penjualan";
     }
 
@@ -237,29 +245,91 @@ public partial class SalesPageViewModel : ObservableRecipient
         _selectedRow = row;
         DetailNotrans = row.Notrans;
         DetailTanggal = row.Tanggal;
+        DetailKasir = row.Raw.GetString("NAMA_KARYAWAN", "Kasir");
         DetailPelanggan = row.Pelanggan;
         DetailMetode = row.CaraBayar;
         DetailTotal = row.TotalText;
+        DetailSubtotal = row.TotalText;
+        DetailDiskon = "Rp 0";
+        DetailBiayaLain = "Rp 0";
+        DetailDibayar = row.TotalText;
+        DetailKembali = "Rp 0";
         DetailStatus = row.CanPay ? "Piutang" : row.CaraBayar == "Retur" ? "Retur" : "Selesai";
         DetailCanPay = row.CanPay;
         DetailItems.Clear();
         IsDetailOpen = true;
 
-        if (SelectedTabIndex == 0)
+        if (SelectedTabIndex is 0 or 1)
         {
             var res = await _apiClient.GetRowAsync($"/api/pos/sales/{Uri.EscapeDataString(row.Notrans)}");
-            if (res.Success && res.Data is not null && res.Data.Fields.TryGetValue("items", out var itemsEl) && itemsEl.ValueKind == JsonValueKind.Array)
+            if (res.Success && res.Data is not null)
             {
-                foreach (var it in itemsEl.EnumerateArray())
+                if (res.Data.Fields.TryGetValue("header", out var hdrEl) && hdrEl.ValueKind == JsonValueKind.Object)
                 {
-                    var nm = it.TryGetProperty("NAMA_BARANG", out var np) ? np.GetString()?.Trim() ?? "-" : "-";
-                    var qty = it.TryGetProperty("JML", out var qp) ? qp.GetDecimal() : 0m;
-                    var hrg = it.TryGetProperty("HRG_JUAL", out var hp) ? hp.GetDecimal() : 0m;
-                    var sub = it.TryGetProperty("SUBTOTAL", out var sp) ? sp.GetDecimal() : qty * hrg;
-                    DetailItems.Add(new DetailLineItem(nm, $"{qty:N0} x Rp {hrg.ToString("N0", IdCulture)}", $"Rp {sub.ToString("N0", IdCulture)}"));
+                    var kasir = GetJsonStr(hdrEl, "NAMA_KARYAWAN");
+                    if (!string.IsNullOrWhiteSpace(kasir)) DetailKasir = kasir;
+                    var jam = GetJsonStr(hdrEl, "JAM_TRANS");
+                    var tgl = GetJsonStr(hdrEl, "TGL_TRANS").Split('T')[0];
+                    DetailTanggal = string.IsNullOrWhiteSpace(jam) ? tgl : $"{tgl} {jam}";
+                    DetailMetode = GetJsonStr(hdrEl, "CARA_BAYAR");
+                    if (string.IsNullOrWhiteSpace(DetailMetode)) DetailMetode = row.CaraBayar;
+
+                    decimal total = GetJsonDec(hdrEl, "TOTAL_TRANS");
+                    decimal pot = GetJsonDec(hdrEl, "POTONGAN") + GetJsonDec(hdrEl, "DISKON");
+                    decimal biaya = GetJsonDec(hdrEl, "BIAYA_LAIN");
+                    decimal dibayar = GetJsonDec(hdrEl, "DIBAYAR");
+                    if (dibayar == 0) dibayar = GetJsonDec(hdrEl, "JML_BAYAR");
+                    decimal subtotal = total + pot - biaya;
+                    decimal kembali = Math.Max(0, dibayar - total);
+
+                    DetailSubtotal = $"Rp {subtotal.ToString("N0", IdCulture)}";
+                    DetailDiskon = pot > 0 ? $"-Rp {pot.ToString("N0", IdCulture)}" : "Rp 0";
+                    DetailBiayaLain = $"Rp {biaya.ToString("N0", IdCulture)}";
+                    DetailTotal = $"Rp {total.ToString("N0", IdCulture)}";
+                    DetailDibayar = $"Rp {dibayar.ToString("N0", IdCulture)}";
+                    DetailKembali = $"Rp {kembali.ToString("N0", IdCulture)}";
+                }
+
+                JsonElement listEl = default;
+                bool hasList = (res.Data.Fields.TryGetValue("details", out listEl) || res.Data.Fields.TryGetValue("items", out listEl))
+                    && listEl.ValueKind == JsonValueKind.Array;
+
+                if (hasList)
+                {
+                    foreach (var it in listEl.EnumerateArray())
+                    {
+                        var nm = GetJsonStr(it, "NAMA_BARANG");
+                        var sat = GetJsonStr(it, "SATUAN_JUAL");
+                        if (string.IsNullOrWhiteSpace(sat)) sat = GetJsonStr(it, "SATUAN");
+                        decimal qty = GetJsonDec(it, "QTY");
+                        if (qty == 0) qty = GetJsonDec(it, "QTY_JUAL");
+                        decimal hrg = GetJsonDec(it, "HRG_JUAL");
+                        decimal sub = GetJsonDec(it, "SUBTOTAL");
+                        if (sub == 0) sub = qty * hrg;
+                        DetailItems.Add(new DetailLineItem(
+                            string.IsNullOrWhiteSpace(nm) ? "-" : nm,
+                            $"{qty:N0} {sat} x Rp {hrg.ToString("N0", IdCulture)}",
+                            $"Rp {sub.ToString("N0", IdCulture)}"));
+                    }
                 }
             }
         }
+    }
+
+    private static string GetJsonStr(JsonElement obj, string prop)
+    {
+        if (obj.TryGetProperty(prop, out var el) && el.ValueKind != JsonValueKind.Null && el.ValueKind != JsonValueKind.Undefined)
+            return el.ValueKind == JsonValueKind.String ? (el.GetString()?.Trim() ?? string.Empty) : el.ToString();
+        return string.Empty;
+    }
+
+    private static decimal GetJsonDec(JsonElement obj, string prop)
+    {
+        if (!obj.TryGetProperty(prop, out var el) || el.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined)
+            return 0m;
+        if (el.ValueKind == JsonValueKind.Number && el.TryGetDecimal(out var d))
+            return d;
+        return decimal.TryParse(el.ToString(), out var parsed) ? parsed : 0m;
     }
 
     public SalesRowModel? GetSelectedRow() => _selectedRow;

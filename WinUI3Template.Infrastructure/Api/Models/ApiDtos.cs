@@ -31,6 +31,21 @@ public sealed class PagedMeta
     public int Limit { get; set; }
     public int TotalPages { get; set; }
     public bool HasMore { get; set; }
+
+    // Summary fields for Sales
+    public decimal TotalPenjualan { get; set; }
+    public decimal TotalTunai { get; set; }
+    public int CountTunai { get; set; }
+    public decimal TotalNonTunai { get; set; }
+    public int CountNonTunai { get; set; }
+    public decimal TotalKredit { get; set; }
+    public int CountKredit { get; set; }
+
+    // Summary fields for Purchasing
+    public int PoCount { get; set; }
+    public int ReceivedCount { get; set; }
+    public decimal TotalBeli { get; set; }
+    public decimal TotalHutang { get; set; }
 }
 
 // ==================== AUTH & APP ====================

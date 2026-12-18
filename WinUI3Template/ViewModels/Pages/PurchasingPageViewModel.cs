@@ -28,6 +28,8 @@ public partial class PurchasingPageViewModel : ObservableRecipient
     private readonly ISessionService _sessionService;
 
     [ObservableProperty] private int _selectedTabIndex;
+    [ObservableProperty] private DateTimeOffset _fromDate = DateTimeOffset.Now.AddDays(-29);
+    [ObservableProperty] private DateTimeOffset _toDate = DateTimeOffset.Now;
     [ObservableProperty] private string _searchQuery = string.Empty;
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private ApiErrorKind _errorKind = ApiErrorKind.None;
@@ -62,6 +64,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
     public bool CanReturns => _sessionService.HasMenuAccess("MN0031");
     public bool CanGiro => _sessionService.HasMenuAccess("MN0113");
     public bool CanAddInCurrentTab => SelectedTabIndex is 0 or 2 or 3;
+    public bool IsDateFilterVisible => SelectedTabIndex is 0 or 2;
 
     public PurchasingPageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
     {
@@ -74,6 +77,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
     {
         IsDetailOpen = false;
         OnPropertyChanged(nameof(CanAddInCurrentTab));
+        OnPropertyChanged(nameof(IsDateFilterVisible));
         _ = LoadAsync();
     }
 
@@ -106,18 +110,27 @@ public partial class PurchasingPageViewModel : ObservableRecipient
 
     private async Task LoadReceiptsAsync()
     {
+        var from = FromDate.ToString("yyyy-MM-dd");
+        var to = ToDate.ToString("yyyy-MM-dd");
         var qParam = string.IsNullOrWhiteSpace(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery.Trim())}";
-        int poCount = 0, recCount = 0;
-        decimal sumTotal = 0m;
 
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>(async (page, limit) =>
         {
-            var res = await _apiClient.GetRowsAsync($"/api/purchasing/receipts?page={page}&limit={limit}{qParam}");
+            var res = await _apiClient.GetRowsAsync($"/api/purchasing/receipts?from={from}&to={to}&page={page}&limit={limit}{qParam}");
             if (!res.Success || res.Data is null)
             {
                 ErrorKind = res.ErrorKind;
                 ErrorMessage = res.Error ?? "Gagal memuat pembelian.";
                 return ([], false);
+            }
+
+            if (page == 1 && res.Meta is not null)
+            {
+                KpiPoCount = $"{res.Meta.PoCount:N0} PO";
+                KpiReceivedCount = $"{res.Meta.ReceivedCount:N0} Transaksi";
+                KpiTotalBeli = $"Rp {res.Meta.TotalBeli.ToString("N0", IdCulture)}";
+                KpiTotalHutang = $"Rp {res.Meta.TotalHutang.ToString("N0", IdCulture)}";
+                SubtitleText = $"Total {res.Meta.Total:N0} transaksi ({from} s/d {to})";
             }
 
             var list = new List<PurchasingRowModel>(res.Data.Count);
@@ -128,8 +141,6 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 var statusBeli = r.GetInt("STATUS_BELI");
                 var tot = r.GetDecimal("TOTAL_TRANS");
                 if (tot == 0) tot = r.GetDecimal("JML_BAYAR");
-                sumTotal += tot;
-                if (statusBeli == 0) poCount++; else recCount++;
 
                 list.Add(new PurchasingRowModel(
                     no,
@@ -143,10 +154,6 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                     r));
             }
 
-            KpiPoCount = $"{poCount} PO";
-            KpiReceivedCount = $"{recCount} Transaksi";
-            KpiTotalBeli = $"Rp {sumTotal.ToString("N0", IdCulture)}";
-            SubtitleText = $"Menampilkan bertahap ({res.Meta?.Total ?? list.Count} data)";
             return (list, res.Meta?.HasMore == true);
         }, pageSize: 25);
 
@@ -189,7 +196,9 @@ public partial class PurchasingPageViewModel : ObservableRecipient
 
     private async Task LoadReturnsAsync()
     {
-        var res = await _apiClient.GetRowsAsync("/api/reports/returns/purchases");
+        var from = FromDate.ToString("yyyy-MM-dd");
+        var to = ToDate.ToString("yyyy-MM-dd");
+        var res = await _apiClient.GetRowsAsync($"/api/reports/returns/purchases?from={from}&to={to}");
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat retur pembelian."; return; }
 
         var list = new List<PurchasingRowModel>();
@@ -264,10 +273,13 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 foreach (var it in itemsEl.EnumerateArray())
                 {
                     var nm = it.TryGetProperty("NAMA_BARANG", out var np) ? np.GetString()?.Trim() ?? "-" : "-";
-                    var qty = it.TryGetProperty("JML", out var qp) ? qp.GetDecimal() : 0m;
-                    var hrg = it.TryGetProperty("HRG_BELI", out var hp) ? hp.GetDecimal() : 0m;
-                    var sub = it.TryGetProperty("SUBTOTAL", out var sp) ? sp.GetDecimal() : qty * hrg;
-                    DetailItems.Add(new DetailLineItem(nm, $"{qty:N0} x Rp {hrg.ToString("N0", IdCulture)}", $"Rp {sub.ToString("N0", IdCulture)}"));
+                    var sat = it.TryGetProperty("SATUAN_BELI", out var sbp) ? sbp.GetString()?.Trim() ?? "PCS"
+                        : (it.TryGetProperty("SATUAN", out var sp2) ? sp2.GetString()?.Trim() ?? "PCS" : "PCS");
+                    var qty = it.TryGetProperty("QTY", out var qp) && qp.ValueKind == JsonValueKind.Number ? qp.GetDecimal()
+                        : (it.TryGetProperty("QTY_BELI", out var qbp) && qbp.ValueKind == JsonValueKind.Number ? qbp.GetDecimal() : 0m);
+                    var hrg = it.TryGetProperty("HRG_BELI", out var hp) && hp.ValueKind == JsonValueKind.Number ? hp.GetDecimal() : 0m;
+                    var sub = it.TryGetProperty("SUBTOTAL", out var sp) && sp.ValueKind == JsonValueKind.Number ? sp.GetDecimal() : qty * hrg;
+                    DetailItems.Add(new DetailLineItem(nm, $"{qty:N0} {sat} x Rp {hrg.ToString("N0", IdCulture)}", $"Rp {sub.ToString("N0", IdCulture)}"));
                 }
             }
         }

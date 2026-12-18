@@ -82,7 +82,10 @@
             Grid.Row="3"
             Padding="12"
             Style="{StaticResource CardContainerStyle}">
-            <ListView ItemsSource="{x:Bind ViewModel.Rows}" SelectionMode="None">
+            <ListView
+                IncrementalLoadingThreshold="2"
+                ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+                SelectionMode="None">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:InventoryRowModel">
                         <Grid Padding="6,8" ColumnSpacing="8">

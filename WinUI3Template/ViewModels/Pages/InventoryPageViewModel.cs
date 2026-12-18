@@ -1,8 +1,10 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinUI3Template.Core.Contracts.Services;
+using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 
@@ -23,7 +25,7 @@ public partial class InventoryPageViewModel : ObservableRecipient
     private string _searchOrCode = string.Empty;
 
     [ObservableProperty]
-    private string _warehouseCode = "GD01";
+    private string _warehouseCode = string.Empty;
 
     [ObservableProperty]
     private bool _isBusy;
@@ -37,7 +39,8 @@ public partial class InventoryPageViewModel : ObservableRecipient
     [ObservableProperty]
     private string? _errorMessage;
 
-    public ObservableCollection<InventoryRowModel> Rows { get; } = [];
+    [ObservableProperty]
+    private IncrementalLoadingCollection<InventoryRowModel>? _rows;
 
     public bool CanKartuStok => _sessionService.HasMenuAccess("MN0128");
     public bool CanOpname => _sessionService.HasMenuAccess("MN0047");
@@ -70,7 +73,6 @@ public partial class InventoryPageViewModel : ObservableRecipient
 
         try
         {
-            Rows.Clear();
             switch (SelectedTabIndex)
             {
                 case 0: await LoadGudangStockAsync(); break;
@@ -88,93 +90,133 @@ public partial class InventoryPageViewModel : ObservableRecipient
 
     private async Task LoadGudangStockAsync()
     {
-        var qs = string.IsNullOrWhiteSpace(WarehouseCode) ? "" : $"?gudang={Uri.EscapeDataString(WarehouseCode.Trim())}";
-        var res = await _apiClient.GetRowsAsync($"/api/inventory/gudang-stock{qs}");
-        if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat stok gudang."; return; }
+        var gParam = string.IsNullOrWhiteSpace(WarehouseCode) ? "" : $"&gudang={Uri.EscapeDataString(WarehouseCode.Trim())}";
+        var qParam = string.IsNullOrWhiteSpace(SearchOrCode) ? "" : $"&q={Uri.EscapeDataString(SearchOrCode.Trim())}";
 
-        foreach (var r in res.Data)
+        var collection = new IncrementalLoadingCollection<InventoryRowModel>(async (page, limit) =>
         {
-            var kode = r.GetString("KODE_BARANG");
-            var nama = r.GetString("NAMA_BARANG", kode);
-            if (!Matches(kode, nama)) continue;
+            var res = await _apiClient.GetRowsAsync($"/api/inventory/gudang-stock?page={page}&limit={limit}{gParam}{qParam}");
+            if (!res.Success || res.Data is null)
+            {
+                ErrorKind = res.ErrorKind;
+                ErrorMessage = res.Error ?? "Gagal memuat stok gudang.";
+                return ([], false);
+            }
 
-            Rows.Add(new InventoryRowModel(
-                kode,
-                nama,
-                r.GetString("KODE_GUDANG"),
-                r.GetDecimal("STOK_AKHIR").ToString("N2", IdCulture),
-                r.GetString("SATUAN")));
-        }
+            var list = new List<InventoryRowModel>(res.Data.Count);
+            foreach (var r in res.Data)
+            {
+                var kode = r.GetString("KODE_BARANG");
+                var nama = r.GetString("NAMA_BARANG", kode);
+                list.Add(new InventoryRowModel(
+                    kode,
+                    nama,
+                    r.GetString("KODE_GUDANG", "UTAMA"),
+                    r.GetDecimal("STOK_AKHIR").ToString("N2", IdCulture),
+                    r.GetString("SATUAN", "PCS")));
+            }
+            return (list, res.Meta?.HasMore == true);
+        }, pageSize: 25);
+
+        await collection.LoadMoreItemsAsync(25);
+        Rows = collection;
     }
 
     private async Task LoadKartuStokAsync()
     {
         if (string.IsNullOrWhiteSpace(SearchOrCode))
         {
+            Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>(([], false)), 25);
             StatusMessage = "Masukkan kode barang lalu tekan Enter untuk melihat Kartu Stok.";
             return;
         }
 
-        var res = await _apiClient.GetRowsAsync($"/api/inventory/kartu-stok/{Uri.EscapeDataString(SearchOrCode.Trim())}?limit=100");
-        if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat kartu stok."; return; }
-
-        foreach (var r in res.Data)
+        var kode = Uri.EscapeDataString(SearchOrCode.Trim());
+        var collection = new IncrementalLoadingCollection<InventoryRowModel>(async (page, limit) =>
         {
-            Rows.Add(new InventoryRowModel(
-                r.GetString("TGL_TRANS").Split('T')[0],
-                r.GetString("NO_TRANS"),
-                r.GetString("JENIS_TRANS"),
-                $"M: {r.GetDecimal("MASUK")} | K: {r.GetDecimal("KELUAR")}",
-                $"Saldo: {r.GetDecimal("STOK_AKHIR")}"));
-        }
+            var res = await _apiClient.GetRowsAsync($"/api/inventory/kartu-stok/{kode}?page={page}&limit={limit}");
+            if (!res.Success || res.Data is null)
+            {
+                ErrorKind = res.ErrorKind;
+                ErrorMessage = res.Error ?? "Gagal memuat kartu stok.";
+                return ([], false);
+            }
+
+            var list = new List<InventoryRowModel>(res.Data.Count);
+            foreach (var r in res.Data)
+            {
+                list.Add(new InventoryRowModel(
+                    r.GetString("TGL_TRANS").Split('T')[0],
+                    r.GetString("NO_TRANS"),
+                    r.GetString("JENIS_TRANS"),
+                    $"M: {r.GetDecimal("MASUK"):N0} | K: {r.GetDecimal("KELUAR"):N0}",
+                    $"Saldo: {r.GetDecimal("STOK_AKHIR"):N0}"));
+            }
+            return (list, res.Meta?.HasMore == true);
+        }, pageSize: 25);
+
+        await collection.LoadMoreItemsAsync(25);
+        Rows = collection;
     }
 
     private async Task LoadBranchMutationsAsync()
     {
         var res = await _apiClient.GetRowsAsync("/api/inventory/branch-mutations");
-        if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat mutasi cabang."; return; }
+        if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat mutasi cabang."; return; }
 
+        var list = new List<InventoryRowModel>();
         foreach (var r in res.Data)
         {
-            Rows.Add(new InventoryRowModel(
+            list.Add(new InventoryRowModel(
                 r.GetString("NOTRANS"),
                 r.GetString("TGL_TRANS").Split('T')[0],
                 r.GetString("JENIS"),
                 $"{r.GetString("CABANG_ASAL")} -> {r.GetString("CABANG_TUJUAN")}",
                 r.GetString("CATATAN")));
         }
+        Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
+        await Rows.LoadMoreItemsAsync(100);
     }
 
     private async Task LoadPromosAsync()
     {
-        var res = await _apiClient.GetRowsAsync("/api/inventory/promos");
-        if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat daftar promo."; return; }
+        var res = await _apiClient.GetRowAsync("/api/inventory/promos");
+        if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat daftar promo."; return; }
 
-        foreach (var r in res.Data)
+        var list = new List<InventoryRowModel>();
+        if (res.Data.Fields.TryGetValue("diskonJumlah", out var dj) && dj.ValueKind == JsonValueKind.Array)
         {
-            Rows.Add(new InventoryRowModel(
-                r.GetString("KODE_BARANG"),
-                r.GetString("JENIS_DISKON"),
-                $"{r.GetString("OPERATOR")} {r.GetDecimal("JUMLAH")}",
-                $"{r.GetString("DARI_TGL").Split('T')[0]} s/d {r.GetString("SAMPAI_TGL").Split('T')[0]}",
-                r.GetInt("STATUS") == 1 ? "Aktif" : "Nonaktif"));
+            foreach (var item in dj.EnumerateArray())
+            {
+                var kb = item.TryGetProperty("KODE_BARANG", out var p1) ? p1.GetString()?.Trim() ?? "-" : "-";
+                var jns = item.TryGetProperty("JENIS_DISKON", out var p2) ? p2.GetString()?.Trim() ?? "Diskon Qty" : "Diskon Qty";
+                var op = item.TryGetProperty("OPERATOR", out var p3) ? p3.GetString()?.Trim() ?? ">=" : ">=";
+                var jml = item.TryGetProperty("JUMLAH", out var p4) ? p4.ToString() : "0";
+                var st = item.TryGetProperty("STATUS", out var p5) && p5.TryGetInt32(out var s) && s == 1 ? "Aktif" : "Nonaktif";
+                list.Add(new InventoryRowModel(kb, jns, $"{op} {jml}", "Diskon Jumlah", st));
+            }
         }
+        Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
+        await Rows.LoadMoreItemsAsync(100);
     }
 
     private async Task LoadVouchersAsync()
     {
         var res = await _apiClient.GetRowsAsync("/api/inventory/vouchers");
-        if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat daftar voucher."; return; }
+        if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat daftar voucher."; return; }
 
+        var list = new List<InventoryRowModel>();
         foreach (var r in res.Data)
         {
-            Rows.Add(new InventoryRowModel(
+            list.Add(new InventoryRowModel(
                 r.GetString("KODE_VOUCHER"),
                 $"Rp {r.GetDecimal("NILAI").ToString("N0", IdCulture)}",
                 $"Kuota: {r.GetInt("JML")}",
                 $"{r.GetString("TGL_MULAI").Split('T')[0]} s/d {r.GetString("TGL_AKHIR").Split('T')[0]}",
                 r.GetInt("STATUS") == 1 ? "Aktif" : "Nonaktif"));
         }
+        Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
+        await Rows.LoadMoreItemsAsync(100);
     }
 
     private bool Matches(string a, string b)
