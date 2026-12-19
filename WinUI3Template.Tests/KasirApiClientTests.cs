@@ -172,4 +172,23 @@ public sealed class KasirApiClientTests
         var pctsAsc = WinUI3Template.Infrastructure.Helpers.NaturalSortHelper.Sort(pcts, x => x, descending: false);
         Assert.Equal(new[] { "3,4%", "44,8%", "100,0%" }, pctsAsc);
     }
+
+    [Fact]
+    public void ItemPricingCalculator_MatchesKasirExeFormulas()
+    {
+        // Verified against live DATA.FDB row: HRG_BELI=4195, HRG_JUAL=5000.02, MARGIN=19.19%
+        Assert.Equal(19.19m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.ComputeMarkupPercent(4195m, 5000.02m));
+        Assert.Equal(805.02m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.ComputeProfit(4195m, 5000.02m));
+        Assert.Equal(12500m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.ComputeSellingPriceFromMarkup(10000m, 25m));
+        Assert.Equal(13000m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.ComputeSellingPriceFromProfit(10000m, 3000m));
+
+        // LEVELHRG = HRG_JUAL - (HRG_JUAL * MARGIN_N / 100)
+        Assert.Equal(11250m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.ComputeLevelPrice(12500m, 10m));
+        Assert.Equal(10m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.ComputeLevelDiscountPercent(12500m, 11250m));
+
+        // Zero / invalid guards
+        Assert.Equal(0m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.ComputeMarkupPercent(0m, 5000m));
+        Assert.Equal(0m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.ComputeLevelDiscountPercent(0m, 1000m));
+        Assert.Equal(0m, WinUI3Template.Infrastructure.Helpers.ItemPricingCalculator.SafeDecimal(double.NaN));
+    }
 }

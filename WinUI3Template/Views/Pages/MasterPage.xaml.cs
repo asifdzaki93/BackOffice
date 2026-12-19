@@ -1,9 +1,10 @@
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Windows.Storage.Pickers;
+using Microsoft.UI.Xaml.Input;
 using WinUI3Template.Infrastructure.Api.Models;
 using WinUI3Template.ViewModels.Pages;
+using WinUI3Template.Views.Dialogs;
 
 namespace WinUI3Template.Views.Pages;
 
@@ -15,6 +16,7 @@ public sealed partial class MasterPage : Page
     {
         ViewModel = Ioc.Default.GetRequiredService<MasterPageViewModel>();
         InitializeComponent();
+        SyncContextualComboVisibility();
     }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
@@ -27,6 +29,7 @@ public sealed partial class MasterPage : Page
                 if (firstVisible is not null)
                     MasterSelector.SelectedItem = firstVisible;
             }
+            SyncContextualComboVisibility();
             await ViewModel.LoadCommand.ExecuteAsync(null);
         }
         catch (Exception ex)
@@ -35,11 +38,20 @@ public sealed partial class MasterPage : Page
         }
     }
 
+    private void SyncContextualComboVisibility()
+    {
+        EmployeeModeCombo.Visibility = ViewModel.IsEmployeesTab ? Visibility.Visible : Visibility.Collapsed;
+        RefEntityCombo.Visibility = ViewModel.IsReferencesTab ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void MasterSelector_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {
         if (!IsLoaded) return;
         if (sender.SelectedItem?.Tag is string tag && int.TryParse(tag, out var idx))
+        {
             ViewModel.SelectedTabIndex = idx;
+            SyncContextualComboVisibility();
+        }
     }
 
     private void Header_SearchSubmitted(object? sender, EventArgs e)
@@ -63,17 +75,28 @@ public sealed partial class MasterPage : Page
             ViewModel.SelectedRefEntity = entity;
     }
 
+    private void PrintPdfShortcut_Click(object sender, RoutedEventArgs e) =>
+        ViewModel.NavigateToPdfReportsCommand.Execute(null);
+
     private void ItemsList_ItemClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is ItemDto item)
-            ViewModel.OpenEditItemDetail(item);
+            ViewModel.SelectItemForPreview(item);
     }
 
-    private async void AddButton_Click(object sender, RoutedEventArgs e)
+    private async void ItemsList_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
+    {
+        if (ViewModel.SelectedItem is not null)
+            await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
+    }
+
+    private async void AddButton_Click(object sender, RoutedEventArgs e) => await TriggerAddAsync();
+
+    private async Task TriggerAddAsync()
     {
         switch (ViewModel.SelectedTabIndex)
         {
-            case 0: ViewModel.OpenNewItemDetail(); break;
+            case 0: await OpenItemEditorAsync(null); break;
             case 1: await ShowSupplierDialogAsync(null); break;
             case 2: await ShowCustomerDialogAsync(null); break;
             case 3:
@@ -84,92 +107,215 @@ public sealed partial class MasterPage : Page
         }
     }
 
-    private async void PricingDetail_Click(object sender, RoutedEventArgs e)
+    private async Task OpenItemEditorAsync(string? kode)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.EditKode)) return;
-
-        var lv1 = new NumberBox { Header = "Harga Level 1", Value = ViewModel.EditHrgJual };
-        var lv2 = new NumberBox { Header = "Harga Level 2", Value = 0 };
-        var t1Min = new NumberBox { Header = "Grosir 1 Min Qty", Value = 0 };
-        var t1Max = new NumberBox { Header = "Grosir 1 Max Qty", Value = 0 };
-        var t1Hrg = new NumberBox { Header = "Harga Grosir 1", Value = 0 };
-        var unitKode = new TextBox { Header = "Tambah Satuan (mis. DUS)", PlaceholderText = "Kode satuan" };
-        var unitKonv = new NumberBox { Header = "Isi Konversi", Value = 1, Minimum = 1 };
-        var unitHrg = new NumberBox { Header = "Harga Per Satuan", Value = 0 };
-
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(lv1);
-        panel.Children.Add(lv2);
-        panel.Children.Add(t1Min);
-        panel.Children.Add(t1Max);
-        panel.Children.Add(t1Hrg);
-        panel.Children.Add(new MenuFlyoutSeparator());
-        panel.Children.Add(unitKode);
-        panel.Children.Add(unitKonv);
-        panel.Children.Add(unitHrg);
-
-        var dialog = new ContentDialog
+        string? promoKodeToOpen = null;
+        var dialog = new ItemEditorDialog { XamlRoot = XamlRoot };
+        dialog.OpenPromoRequested = k =>
         {
-            XamlRoot = XamlRoot,
-            Title = $"Harga & Satuan: {ViewModel.EditNama}",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
-            PrimaryButtonText = "Simpan",
-            CloseButtonText = "Batal"
+            promoKodeToOpen = k;
+            dialog.Hide();
         };
+        await dialog.InitializeAsync(kode);
+        await dialog.ShowAsync();
 
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
-        {
-            await ViewModel.SaveItemPricingAsync(ViewModel.EditKode, new ItemPricingRequest
-            {
-                LevelHrg1 = (decimal)lv1.Value,
-                LevelHrg2 = (decimal)lv2.Value,
-                HrgTingkat1Min = (decimal)t1Min.Value,
-                HrgTingkat1Max = (decimal)t1Max.Value,
-                HrgTingkat1 = (decimal)t1Hrg.Value
-            });
+        if (dialog.ViewModel.SavedAtLeastOnce)
+            await ViewModel.ReloadAfterEditorAsync(dialog.ViewModel.LastSavedKode);
 
-            if (!string.IsNullOrWhiteSpace(unitKode.Text))
-            {
-                await ViewModel.AddItemUnitAsync(ViewModel.EditKode, new UnitConversionRequest
-                {
-                    KodeSatuan = unitKode.Text.Trim(),
-                    JmlKonversi = (int)unitKonv.Value,
-                    HrgPersatuan = (decimal)unitHrg.Value
-                });
-            }
-        }
+        if (!string.IsNullOrWhiteSpace(promoKodeToOpen))
+            await ShowPromoDialogAsync(promoKodeToOpen);
     }
 
-    private async void UploadImageDetail_Click(object sender, RoutedEventArgs e)
+    private async void EditPreview_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.EditKode)) return;
-
-        var picker = new FileOpenPicker();
-        picker.FileTypeFilter.Add(".jpg");
-        picker.FileTypeFilter.Add(".jpeg");
-        picker.FileTypeFilter.Add(".png");
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
-
-        var file = await picker.PickSingleFileAsync();
-        if (file is not null)
-            await ViewModel.UploadItemImageAsync(ViewModel.EditKode, file.Path);
+        if (ViewModel.SelectedItem is not null)
+            await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
     }
 
-    private async void DeleteDetail_Click(object sender, RoutedEventArgs e)
+    private async void PromoPreview_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.EditKode)) return;
+        if (ViewModel.SelectedItem is not null)
+            await ShowPromoDialogAsync(ViewModel.SelectedItem.KodeBarang);
+    }
+
+    private async void BarcodePreview_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedItem is not null)
+            await ShowBarcodeDialogAsync(ViewModel.SelectedItem);
+    }
+
+    private async void DeletePreview_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedItem is not null)
+            await ConfirmDeleteItemAsync(ViewModel.SelectedItem);
+    }
+
+    private async Task ConfirmDeleteItemAsync(ItemDto item)
+    {
         var confirm = new ContentDialog
         {
             XamlRoot = XamlRoot,
             Title = "Hapus Produk",
-            Content = $"Hapus atau nonaktifkan {ViewModel.EditNama} ({ViewModel.EditKode})?",
+            Content = $"Hapus atau nonaktifkan {item.NamaBarang} ({item.KodeBarang})?\n\nJika sudah memiliki transaksi, produk akan dinonaktifkan agar riwayat tetap aman.",
             PrimaryButtonText = "Hapus",
             CloseButtonText = "Batal"
         };
         if (await confirm.ShowAsync() == ContentDialogResult.Primary)
-            await ViewModel.DeleteItemAsync(ViewModel.EditKode);
+            await ViewModel.DeleteItemAsync(item.KodeBarang);
     }
 
+    private async Task ShowPromoDialogAsync(string kode)
+    {
+        var detail = await ViewModel.GetItemDetailAsync(kode);
+        var listPanel = new StackPanel { Spacing = 6 };
+        if (detail.Success && detail.Data is not null && detail.Data.ActivePromos.Count > 0)
+        {
+            foreach (var p in detail.Data.ActivePromos)
+            {
+                var op = p.TryGetValue("OPERATOR", out var ov) ? ov?.ToString() : ">=";
+                var jml = p.TryGetValue("JUMLAH", out var jv) ? jv?.ToString() : "0";
+                var jns = p.TryGetValue("JENIS_DISKON", out var dv) ? dv?.ToString() : "";
+                var pct = p.TryGetValue("POTONGAN_PERSEN", out var pv) ? pv?.ToString() : "0";
+                var rp = p.TryGetValue("POTONGAN_RP", out var rv) ? rv?.ToString() : "0";
+                listPanel.Children.Add(new TextBlock
+                {
+                    FontSize = 12,
+                    Text = $"• Qty {op} {jml} → {jns} (Pct: {pct}%, Rp: {rp})"
+                });
+            }
+        }
+        else
+        {
+            listPanel.Children.Add(new TextBlock { FontSize = 12, Text = "Belum ada promo qty aktif untuk barang ini." });
+        }
+
+        var opCombo = new ComboBox { Header = "Operator", SelectedIndex = 0, ItemsSource = new[] { ">=", ">", "=" } };
+        var qtyBox = new NumberBox { Header = "Minimal Qty", Minimum = 1, Value = 12 };
+        var jnsCombo = new ComboBox { Header = "Jenis Diskon", SelectedIndex = 0, ItemsSource = new[] { "Persentase", "Rupiah", "Harga Satuan" } };
+        var valBox = new NumberBox { Header = "Nilai (% / Rp)", Minimum = 0, Value = 5 };
+        var startPicker = new DatePicker { Header = "Dari Tanggal", Date = DateTimeOffset.Now };
+        var endPicker = new DatePicker { Header = "Sampai Tanggal", Date = DateTimeOffset.Now.AddDays(30) };
+
+        var body = new StackPanel { Spacing = 8, MinWidth = 380 };
+        body.Children.Add(new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Promo Qty Terdaftar" });
+        body.Children.Add(listPanel);
+        body.Children.Add(new MenuFlyoutSeparator());
+        body.Children.Add(new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Tambah Promo Qty Baru" });
+        body.Children.Add(opCombo);
+        body.Children.Add(qtyBox);
+        body.Children.Add(jnsCombo);
+        body.Children.Add(valBox);
+        body.Children.Add(startPicker);
+        body.Children.Add(endPicker);
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = $"Promo Barang — {kode}",
+            Content = new ScrollViewer { Content = body, MaxHeight = 460 },
+            PrimaryButtonText = "Simpan Promo",
+            CloseButtonText = "Tutup"
+        };
+
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        {
+            var jns = jnsCombo.SelectedItem?.ToString() ?? "Persentase";
+            var val = double.IsNaN(valBox.Value) ? 0m : (decimal)valBox.Value;
+            var res = await ViewModel.SavePromoQtyAsync(new PromoQtyRequest
+            {
+                KodeBarang = kode,
+                Operator = opCombo.SelectedItem?.ToString() ?? ">=",
+                Jumlah = double.IsNaN(qtyBox.Value) ? 1m : (decimal)qtyBox.Value,
+                JenisDiskon = jns,
+                PotonganPersen = jns == "Persentase" ? val.ToString("0.##") : "0",
+                PotonganRp = jns == "Rupiah" ? val : 0m,
+                HargaSatuan = jns == "Harga Satuan" ? val : 0m,
+                DariTgl = startPicker.Date.Date,
+                SampaiTgl = endPicker.Date.Date
+            });
+            if (res.Success) ViewModel.StatusMessage = $"Promo qty untuk {kode} tersimpan.";
+            else ViewModel.ErrorMessage = res.Error ?? "Gagal menyimpan promo.";
+        }
+    }
+
+    private async Task ShowBarcodeDialogAsync(ItemDto item)
+    {
+        var copiesBox = new NumberBox { Header = "Jumlah Label", Minimum = 1, Maximum = 500, Value = 1 };
+        var previewText = new StackPanel
+        {
+            Spacing = 4,
+            Children =
+            {
+                new TextBlock { Text = item.NamaBarang, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = $"PLU: {item.KodeBarang}", FontSize = 12 },
+                new TextBlock { Text = $"EAN/Barcode2: {(string.IsNullOrWhiteSpace(item.Barcode2) ? item.Barcode : item.Barcode2)}", FontSize = 12 },
+                new TextBlock { Text = item.HrgJualText, FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.Bold },
+                copiesBox
+            }
+        };
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Pratinjau Label Barcode",
+            Content = previewText,
+            PrimaryButtonText = "Siapkan Payload",
+            SecondaryButtonText = "Buka Cetak PDF",
+            CloseButtonText = "Tutup"
+        };
+
+        var result = await dialog.ShowAsync();
+        if (result == ContentDialogResult.Primary)
+        {
+            int copies = Math.Max(1, (int)Math.Round(double.IsNaN(copiesBox.Value) ? 1 : copiesBox.Value));
+            var res = await ViewModel.GetBarcodePayloadAsync(item.KodeBarang, copies);
+            if (res.Success) ViewModel.StatusMessage = $"Payload barcode {copies} label untuk {item.KodeBarang} siap dicetak.";
+            else ViewModel.ErrorMessage = res.Error ?? "Gagal menyiapkan payload barcode.";
+        }
+        else if (result == ContentDialogResult.Secondary)
+        {
+            ViewModel.NavigateToPdfReportsCommand.Execute(null);
+        }
+    }
+
+    // Keyboard Accelerators
+    private async void AddAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        await TriggerAddAsync();
+    }
+
+    private async void EditAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (ViewModel.IsItemsTab && ViewModel.SelectedItem is not null)
+        {
+            args.Handled = true;
+            await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
+        }
+    }
+
+    private async void RefreshAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        await ViewModel.LoadCommand.ExecuteAsync(null);
+    }
+
+    private void SearchAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        HeaderBar.Focus(FocusState.Programmatic);
+    }
+
+    private async void DeleteAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        if (ViewModel.IsItemsTab && ViewModel.SelectedItem is not null)
+        {
+            args.Handled = true;
+            await ConfirmDeleteItemAsync(ViewModel.SelectedItem);
+        }
+    }
+
+    // CRUD Entitas Lain
     private async void EditGeneric_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not MasterRowModel row) return;
@@ -192,6 +338,8 @@ public sealed partial class MasterPage : Page
         {
             1 => $"/api/master/suppliers/{Uri.EscapeDataString(row.Kode)}",
             2 => $"/api/master/customers/{Uri.EscapeDataString(row.Kode)}",
+            4 when ViewModel.SelectedRefEntity is "divisions" or "groups" or "units" or "racks"
+                => $"/api/master/{ViewModel.SelectedRefEntity}/{Uri.EscapeDataString(row.Kode)}",
             _ => null
         };
         if (endpoint is null) return;

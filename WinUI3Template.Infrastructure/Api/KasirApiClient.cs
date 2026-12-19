@@ -74,6 +74,8 @@ public sealed class KasirApiClient : IKasirApiClient
         bool includeInactive = false,
         string? divisi = null,
         string? kelompok = null,
+        string? jenis = null,
+        string? konsinyasi = null,
         string? stockStatus = null,
         string? sortBy = null,
         string? sortDir = null,
@@ -88,11 +90,43 @@ public sealed class KasirApiClient : IKasirApiClient
         if (!string.IsNullOrWhiteSpace(query)) qs.Add($"q={Uri.EscapeDataString(query.Trim())}");
         if (!string.IsNullOrWhiteSpace(divisi)) qs.Add($"divisi={Uri.EscapeDataString(divisi.Trim())}");
         if (!string.IsNullOrWhiteSpace(kelompok)) qs.Add($"kelompok={Uri.EscapeDataString(kelompok.Trim())}");
+        if (!string.IsNullOrWhiteSpace(jenis)) qs.Add($"jenis={Uri.EscapeDataString(jenis.Trim())}");
+        if (!string.IsNullOrWhiteSpace(konsinyasi)) qs.Add($"konsinyasi={Uri.EscapeDataString(konsinyasi.Trim())}");
         if (!string.IsNullOrWhiteSpace(stockStatus)) qs.Add($"stockStatus={Uri.EscapeDataString(stockStatus.Trim())}");
         if (!string.IsNullOrWhiteSpace(sortBy)) qs.Add($"sortBy={Uri.EscapeDataString(sortBy.Trim())}");
         if (!string.IsNullOrWhiteSpace(sortDir)) qs.Add($"sortDir={Uri.EscapeDataString(sortDir.Trim())}");
 
         return SendAsync<List<ItemDto>>(HttpMethod.Get, $"/api/master/items?{string.Join("&", qs)}", null, ct);
+    }
+
+    public Task<ApiResponse<ItemsSummaryDto>> GetItemsSummaryAsync(
+        string? query = null,
+        bool includeInactive = false,
+        string? divisi = null,
+        string? kelompok = null,
+        string? jenis = null,
+        string? konsinyasi = null,
+        string? stockStatus = null,
+        CancellationToken ct = default)
+    {
+        var qs = new List<string> { $"includeInactive={includeInactive.ToString().ToLowerInvariant()}" };
+        if (!string.IsNullOrWhiteSpace(query)) qs.Add($"q={Uri.EscapeDataString(query.Trim())}");
+        if (!string.IsNullOrWhiteSpace(divisi)) qs.Add($"divisi={Uri.EscapeDataString(divisi.Trim())}");
+        if (!string.IsNullOrWhiteSpace(kelompok)) qs.Add($"kelompok={Uri.EscapeDataString(kelompok.Trim())}");
+        if (!string.IsNullOrWhiteSpace(jenis)) qs.Add($"jenis={Uri.EscapeDataString(jenis.Trim())}");
+        if (!string.IsNullOrWhiteSpace(konsinyasi)) qs.Add($"konsinyasi={Uri.EscapeDataString(konsinyasi.Trim())}");
+        if (!string.IsNullOrWhiteSpace(stockStatus)) qs.Add($"stockStatus={Uri.EscapeDataString(stockStatus.Trim())}");
+
+        return SendAsync<ItemsSummaryDto>(HttpMethod.Get, $"/api/master/items/summary?{string.Join("&", qs)}", null, ct);
+    }
+
+    public Task<ApiResponse<NextPluDto>> GetNextPluAsync(string? divisi = null, string? kelompok = null, CancellationToken ct = default)
+    {
+        var qs = new List<string>();
+        if (!string.IsNullOrWhiteSpace(divisi)) qs.Add($"divisi={Uri.EscapeDataString(divisi.Trim())}");
+        if (!string.IsNullOrWhiteSpace(kelompok)) qs.Add($"kelompok={Uri.EscapeDataString(kelompok.Trim())}");
+        var ep = qs.Count == 0 ? "/api/master/items/next-plu" : $"/api/master/items/next-plu?{string.Join("&", qs)}";
+        return SendAsync<NextPluDto>(HttpMethod.Get, ep, null, ct);
     }
 
     public Task<ApiResponse<ItemDetailResponse>> GetItemDetailAsync(string kode, CancellationToken ct = default) =>
@@ -110,8 +144,14 @@ public sealed class KasirApiClient : IKasirApiClient
     public Task<ApiResponse<object>> AddItemUnitAsync(string kode, UnitConversionRequest request, CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Post, $"/api/master/items/{Uri.EscapeDataString(kode)}/units", request, ct);
 
+    public Task<ApiResponse<object>> DeleteItemUnitAsync(string kode, string satuan, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Delete, $"/api/master/items/{Uri.EscapeDataString(kode)}/units/{Uri.EscapeDataString(satuan)}", null, ct);
+
     public Task<ApiResponse<object>> UpdateItemBundleAsync(string kode, List<BundleComponentRequest> components, CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Put, $"/api/master/items/{Uri.EscapeDataString(kode)}/bundle", components, ct);
+
+    public Task<ApiResponse<object>> DeleteItemImageAsync(string kode, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Delete, $"/api/master/items/{Uri.EscapeDataString(kode)}/image", null, ct);
 
     public async Task<ApiResponse<object>> UploadItemImageAsync(string kode, string filePath, CancellationToken ct = default)
     {

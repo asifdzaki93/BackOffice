@@ -25,18 +25,33 @@ public interface IKasirApiClient
         bool includeInactive = false,
         string? divisi = null,
         string? kelompok = null,
+        string? jenis = null,
+        string? konsinyasi = null,
         string? stockStatus = null,
         string? sortBy = null,
         string? sortDir = null,
         CancellationToken ct = default);
 
+    Task<ApiResponse<ItemsSummaryDto>> GetItemsSummaryAsync(
+        string? query = null,
+        bool includeInactive = false,
+        string? divisi = null,
+        string? kelompok = null,
+        string? jenis = null,
+        string? konsinyasi = null,
+        string? stockStatus = null,
+        CancellationToken ct = default);
+
+    Task<ApiResponse<NextPluDto>> GetNextPluAsync(string? divisi = null, string? kelompok = null, CancellationToken ct = default);
     Task<ApiResponse<ItemDetailResponse>> GetItemDetailAsync(string kode, CancellationToken ct = default);
     Task<ApiResponse<object>> UpsertItemAsync(UpsertItemRequest request, CancellationToken ct = default);
     Task<ApiResponse<object>> DeleteItemAsync(string kode, CancellationToken ct = default);
     Task<ApiResponse<object>> UpdateItemPricingAsync(string kode, ItemPricingRequest request, CancellationToken ct = default);
     Task<ApiResponse<object>> AddItemUnitAsync(string kode, UnitConversionRequest request, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteItemUnitAsync(string kode, string satuan, CancellationToken ct = default);
     Task<ApiResponse<object>> UpdateItemBundleAsync(string kode, List<BundleComponentRequest> components, CancellationToken ct = default);
     Task<ApiResponse<object>> UploadItemImageAsync(string kode, string filePath, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteItemImageAsync(string kode, CancellationToken ct = default);
     string GetItemImageUrl(string kode);
 
     Task<ApiResponse<List<DataRowItem>>> GetRowsAsync(string endpoint, CancellationToken ct = default);

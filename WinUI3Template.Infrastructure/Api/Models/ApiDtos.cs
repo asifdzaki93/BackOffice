@@ -183,11 +183,16 @@ public sealed class DashboardSummaryDto
 
 public sealed class ItemDto
 {
+    private static readonly System.Globalization.CultureInfo IdCulture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
+
     [JsonPropertyName("BID")]
     public int Bid { get; set; }
 
     [JsonPropertyName("KODE_BARANG")]
     public string KodeBarang { get; set; } = string.Empty;
+
+    [JsonPropertyName("KODE_CARI")]
+    public string? KodeCari { get; set; }
 
     [JsonPropertyName("BARCODE")]
     public string? Barcode { get; set; }
@@ -216,11 +221,32 @@ public sealed class ItemDto
     [JsonPropertyName("KODE_RAK")]
     public string? KodeRak { get; set; }
 
+    [JsonPropertyName("JENIS")]
+    public string? Jenis { get; set; } = "Barang";
+
+    [JsonPropertyName("THN_PRODUKSI")]
+    public string? ThnProduksi { get; set; }
+
     [JsonPropertyName("STOK_MIN")]
     public decimal StokMin { get; set; }
 
     [JsonPropertyName("STOK_MAKS")]
     public decimal StokMaks { get; set; }
+
+    [JsonPropertyName("JML_REORDER")]
+    public decimal JmlReorder { get; set; }
+
+    [JsonPropertyName("STOK_AWAL")]
+    public decimal StokAwal { get; set; }
+
+    [JsonPropertyName("STOK_MASUK")]
+    public decimal StokMasuk { get; set; }
+
+    [JsonPropertyName("STOK_KELUAR")]
+    public decimal StokKeluar { get; set; }
+
+    [JsonPropertyName("STOK_OPNAME")]
+    public decimal StokOpname { get; set; }
 
     [JsonPropertyName("STOK_AKHIR")]
     public decimal StokAkhir { get; set; }
@@ -228,8 +254,50 @@ public sealed class ItemDto
     [JsonPropertyName("HRG_BELI")]
     public decimal HrgBeli { get; set; }
 
+    [JsonPropertyName("MARGIN")]
+    public decimal Margin { get; set; }
+
     [JsonPropertyName("HRG_JUAL")]
     public decimal HrgJual { get; set; }
+
+    [JsonPropertyName("HPP")]
+    public decimal Hpp { get; set; }
+
+    [JsonPropertyName("HRGTINGKAT1")]
+    public decimal HrgTingkat1 { get; set; }
+
+    [JsonPropertyName("NILAI_STOK")]
+    public decimal NilaiStok { get; set; }
+
+    [JsonPropertyName("CEKFISIK")]
+    public int CekFisik { get; set; }
+
+    [JsonPropertyName("DPT_VOUCHER")]
+    public int DptVoucher { get; set; }
+
+    [JsonPropertyName("STPOIN")]
+    public int StPoin { get; set; }
+
+    [JsonPropertyName("POIN")]
+    public int Poin { get; set; }
+
+    [JsonPropertyName("POIN_PENUKARAN")]
+    public int PoinPenukaran { get; set; }
+
+    [JsonPropertyName("KOMISI")]
+    public int Komisi { get; set; }
+
+    [JsonPropertyName("KONSINYASI")]
+    public int Konsinyasi { get; set; }
+
+    [JsonPropertyName("KETERANGAN")]
+    public string? Keterangan { get; set; }
+
+    [JsonPropertyName("TGL_BELI_AKHIR")]
+    public DateTime? TglBeliAkhir { get; set; }
+
+    [JsonPropertyName("TGL_JUAL_AKHIR")]
+    public DateTime? TglJualAkhir { get; set; }
 
     [JsonPropertyName("AKTIF")]
     public int Aktif { get; set; } = 1;
@@ -241,8 +309,14 @@ public sealed class ItemDto
     public DateTime? ExpDate { get; set; }
 
     public string StatusText => Aktif == 1 ? "Aktif" : "Nonaktif";
-    public string StokText => StokAkhir.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"));
-    public string HrgJualText => $"Rp {HrgJual.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("id-ID"))}";
+    public string JenisText => string.IsNullOrWhiteSpace(Jenis) ? "Barang" : Jenis;
+    public string StokText => StokAkhir.ToString("N0", IdCulture);
+    public string HrgBeliText => $"Rp {HrgBeli.ToString("N0", IdCulture)}";
+    public string HrgJualText => $"Rp {HrgJual.ToString("N0", IdCulture)}";
+    public string HppText => $"Rp {(Hpp > 0 ? Hpp : HrgBeli).ToString("N0", IdCulture)}";
+    public string NilaiStokText => $"Rp {NilaiStok.ToString("N0", IdCulture)}";
+    public string MarginText => $"{Margin.ToString("N1", IdCulture)}%";
+    public string LabaText => $"Rp {(HrgJual - HrgBeli).ToString("N0", IdCulture)}";
 }
 
 public sealed class ItemDetailResponse
@@ -250,11 +324,13 @@ public sealed class ItemDetailResponse
     public JsonElement Item { get; set; }
     public List<Dictionary<string, object?>> KonversiSatuan { get; set; } = [];
     public List<Dictionary<string, object?>> BundleComponents { get; set; } = [];
+    public List<Dictionary<string, object?>> ActivePromos { get; set; } = [];
 }
 
 public sealed class UpsertItemRequest
 {
     public string KodeBarang { get; set; } = string.Empty;
+    public string? KodeCari { get; set; }
     public string? NamaBarang { get; set; }
     public string? Alias { get; set; }
     public string? Barcode { get; set; }
@@ -264,16 +340,34 @@ public sealed class UpsertItemRequest
     public string? Kelompok { get; set; }
     public string? Pemasok { get; set; }
     public string? KodeRak { get; set; }
+    public string? Jenis { get; set; } = "Barang";
+    public string? ThnProduksi { get; set; }
+    public decimal JmlReorder { get; set; }
     public decimal HrgBeli { get; set; }
+    public decimal? Margin { get; set; }
     public decimal HrgJual { get; set; }
+    public decimal? Hpp { get; set; }
     public decimal StokMin { get; set; }
     public decimal StokMaks { get; set; }
     public string? Exp { get; set; }
+    public string? Keterangan { get; set; }
+    public int CekFisik { get; set; }
+    public int DptVoucher { get; set; } = 1;
+    public int StPoin { get; set; }
+    public int Poin { get; set; }
+    public int PoinPenukaran { get; set; }
+    public int Komisi { get; set; }
+    public int Konsinyasi { get; set; }
     public int Aktif { get; set; } = 1;
 }
 
 public sealed class ItemPricingRequest
 {
+    public decimal Margin1 { get; set; }
+    public decimal Margin2 { get; set; }
+    public decimal Margin3 { get; set; }
+    public decimal Margin4 { get; set; }
+    public decimal Margin5 { get; set; }
     public decimal LevelHrg1 { get; set; }
     public decimal LevelHrg2 { get; set; }
     public decimal LevelHrg3 { get; set; }
@@ -288,6 +382,33 @@ public sealed class ItemPricingRequest
     public decimal HrgTingkat3Min { get; set; }
     public decimal HrgTingkat3Max { get; set; }
     public decimal HrgTingkat3 { get; set; }
+    public decimal HrgTingkat4Min { get; set; }
+    public decimal HrgTingkat4Max { get; set; }
+    public decimal HrgTingkat4 { get; set; }
+    public decimal HrgTingkat5Min { get; set; }
+    public decimal HrgTingkat5Max { get; set; }
+    public decimal HrgTingkat5 { get; set; }
+}
+
+public sealed class NextPluDto
+{
+    public string KodeBarang { get; set; } = string.Empty;
+    public string KodeCari { get; set; } = string.Empty;
+    public string Barcode { get; set; } = string.Empty;
+    public string Divisi { get; set; } = string.Empty;
+    public string Kelompok { get; set; } = string.Empty;
+}
+
+public sealed class ItemsSummaryDto
+{
+    public int TotalSku { get; set; }
+    public int TotalAktif { get; set; }
+    public int LowStockCount { get; set; }
+    public int ZeroStockCount { get; set; }
+    public int KonsinyasiCount { get; set; }
+    public decimal TotalAssetHpp { get; set; }
+    public decimal TotalAssetBeli { get; set; }
+    public decimal TotalAssetPositiveHpp { get; set; }
 }
 
 public sealed class UnitConversionRequest
