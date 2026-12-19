@@ -22,7 +22,13 @@ public sealed record ReportTableRow(
     bool ShowCol5 = true,
     bool ShowCol6 = true,
     bool ShowStatus = false,
-    string RawKey = "");
+    string RawKey = "",
+    string Col7 = "",
+    bool ShowCol7 = false,
+    bool Col3Right = false)
+{
+    public bool ShowCol3Left => !Col3Right;
+}
 
 public sealed record ProductTransactionItem(
     string Notrans,
@@ -122,6 +128,8 @@ public partial class ReportsPageViewModel : ObservableRecipient
     [ObservableProperty] private string _detailBarcode = string.Empty;
     [ObservableProperty] private string _detailNama = string.Empty;
     [ObservableProperty] private string _detailMetaLine = string.Empty;
+    [ObservableProperty] private string _detailHrgBeli = "Rp 0";
+    [ObservableProperty] private string _detailHrgJual = "Rp 0";
     [ObservableProperty] private string _detailQtyJual = "0";
     [ObservableProperty] private string _detailQtyRetur = "0";
     [ObservableProperty] private string _detailQtyBersih = "0";
@@ -179,10 +187,13 @@ public partial class ReportsPageViewModel : ObservableRecipient
     [ObservableProperty] private string _col4Header = "Nilai 1";
     [ObservableProperty] private string _col5Header = "Nilai 2";
     [ObservableProperty] private string _col6Header = "Nilai 3";
+    [ObservableProperty] private string _col7Header = "Laba";
     [ObservableProperty] private string _statusHeader = "Status";
     [ObservableProperty] private bool _showCol5 = true;
     [ObservableProperty] private bool _showCol6 = true;
+    [ObservableProperty] private bool _showCol7;
     [ObservableProperty] private bool _showStatusCol;
+    [ObservableProperty] private bool _isCol3RightAligned;
     [ObservableProperty] private string _tableFooterText = string.Empty;
     [ObservableProperty] private string _tableBadgeText = "Memuat bertahap · CSV lengkap";
     [ObservableProperty] private bool _isEmpty;
@@ -334,14 +345,16 @@ public partial class ReportsPageViewModel : ObservableRecipient
         DetailKode = kode;
         DetailNama = row.Col2;
         DetailBarcode = string.Empty;
-        DetailMetaLine = row.Col3;
+        DetailMetaLine = string.Empty;
+        DetailHrgBeli = row.Col3;
+        DetailHrgJual = row.Col4;
         DetailQtyJual = "0";
         DetailQtyRetur = "0";
-        DetailQtyBersih = row.Col4;
+        DetailQtyBersih = row.Col5;
         DetailDiskon = "Rp 0";
-        DetailOmzet = row.Col5;
+        DetailOmzet = row.Col6;
         DetailHpp = "Rp 0";
-        DetailLaba = row.Col6;
+        DetailLaba = row.Col7;
         DetailMargin = "-";
         DetailTxFooter = string.Empty;
         ProductDetailError = null;
@@ -373,10 +386,14 @@ public partial class ReportsPageViewModel : ObservableRecipient
                 var sat = GetJsonStr(sumEl, "satuan");
                 decimal stok = GetJsonDec(sumEl, "stokAkhir");
                 DetailBarcode = barcode;
-                DetailMetaLine = string.IsNullOrWhiteSpace(barcode)
-                    ? $"{divisi} · Stok {Num(stok)} {sat}".Trim()
-                    : $"{divisi} · {barcode} · Stok {Num(stok)} {sat}".Trim();
+                bool showBarcode = !string.IsNullOrWhiteSpace(barcode)
+                    && !string.Equals(barcode, kode, StringComparison.OrdinalIgnoreCase);
+                DetailMetaLine = showBarcode
+                    ? $"{divisi} · {barcode} · Stok {Num(stok)} {sat}".Trim()
+                    : $"{divisi} · Stok {Num(stok)} {sat}".Trim();
 
+                DetailHrgBeli = Rp(GetJsonDec(sumEl, "hrgBeli"));
+                DetailHrgJual = Rp(GetJsonDec(sumEl, "hrgJual"));
                 DetailQtyJual = $"{Num(GetJsonDec(sumEl, "qtyJual"))} {sat}".Trim();
                 DetailQtyRetur = $"{Num(GetJsonDec(sumEl, "qtyRetur"))} {sat}".Trim();
                 DetailQtyBersih = $"{Num(GetJsonDec(sumEl, "qtyBersih"))} {sat}".Trim();
@@ -514,7 +531,8 @@ public partial class ReportsPageViewModel : ObservableRecipient
         else
         {
             SortColumn = columnKey;
-            SortDescending = columnKey is "col4" or "col5" or "col6";
+            SortDescending = columnKey is "col4" or "col5" or "col6" or "col7"
+                || (IsProductSalesReport && columnKey == "col3");
         }
         _forceServerRefresh = false;
         try
@@ -775,7 +793,8 @@ public partial class ReportsPageViewModel : ObservableRecipient
                 SetHeaders("Bank / Kanal", "Jenis", "Transaksi", "Biaya Admin", "Total Nilai", "Porsi", "", true, true, false);
                 break;
             case "sales-by-product":
-                SetHeaders("SKU", "Nama Produk", "Divisi", "Qty Bersih", "Omzet Bersih", "Laba (Margin)", "Status", true, true, true);
+                SetHeaders("SKU", "Nama Produk", "Hrg Beli", "Hrg Jual", "Qty", "Omzet Bersih", "Status", true, true, true,
+                    col7: "Laba (Margin)", show7: true, col3Right: true);
                 break;
             case "top-items":
                 SetHeaders("Rank / SKU", "Nama Barang", "Divisi", "Qty Terjual", "Omzet Bersih", "Laba Kotor", "", true, true, false);
@@ -804,7 +823,10 @@ public partial class ReportsPageViewModel : ObservableRecipient
         }
     }
 
-    private void SetHeaders(string c1, string c2, string c3, string c4, string c5, string c6, string st, bool show5, bool show6, bool showSt)
+    private void SetHeaders(
+        string c1, string c2, string c3, string c4, string c5, string c6, string st,
+        bool show5, bool show6, bool showSt,
+        string col7 = "", bool show7 = false, bool col3Right = false)
     {
         Col1Header = c1;
         Col2Header = c2;
@@ -812,10 +834,13 @@ public partial class ReportsPageViewModel : ObservableRecipient
         Col4Header = c4;
         Col5Header = c5;
         Col6Header = c6;
+        Col7Header = col7;
         StatusHeader = st;
         ShowCol5 = show5;
         ShowCol6 = show6;
+        ShowCol7 = show7;
         ShowStatusCol = showSt;
+        IsCol3RightAligned = col3Right;
     }
 
     private static string Rp(decimal value) => $"Rp {Math.Round(value, 0).ToString("N0", IdCulture)}";
@@ -880,13 +905,16 @@ public partial class ReportsPageViewModel : ObservableRecipient
         "sales-by-product" => new(
             r.GetString("KODE_BARANG"),
             r.GetString("NAMA_BARANG"),
-            r.GetString("NAMA_DIVISI"),
+            Rp(r.GetDecimal("HRG_BELI")),
+            Rp(r.GetDecimal("HRG_JUAL")),
             $"{Num(r.GetDecimal("QTY_BERSIH"))} {r.GetString("SATUAN", "")}".Trim(),
             Rp(r.GetDecimal("OMZET_BERSIH")),
-            $"{Rp(r.GetDecimal("LABA_KOTOR"))} ({Pct(r.GetDecimal("MARGIN_PERSEN"))})",
             r.GetString("STATUS", "Terjual"),
             ShowCol5: true, ShowCol6: true, ShowStatus: true,
-            RawKey: r.GetString("KODE_BARANG")),
+            RawKey: r.GetString("KODE_BARANG"),
+            Col7: $"{Rp(r.GetDecimal("LABA_KOTOR"))} ({Pct(r.GetDecimal("MARGIN_PERSEN"))})",
+            ShowCol7: true,
+            Col3Right: true),
 
         "top-items" => new(
             $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",

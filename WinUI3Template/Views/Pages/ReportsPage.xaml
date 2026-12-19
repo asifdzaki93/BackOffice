@@ -335,12 +335,13 @@
                         Padding="10,6"
                         Background="{ThemeResource CardSubtleBrush}"
                         CornerRadius="6">
-                        <Grid ColumnSpacing="10">
+                        <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="125" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="125" />
                                 <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="105" />
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
@@ -362,6 +363,7 @@
                             <controls:SortableColumnHeader
                                 Grid.Column="2"
                                 ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                AlignRight="{x:Bind ViewModel.IsCol3RightAligned, Mode=OneWay}"
                                 ColumnKey="col3"
                                 Command="{x:Bind ViewModel.SortByCommand}"
                                 IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
@@ -376,7 +378,7 @@
                                 Text="{x:Bind ViewModel.Col4Header, Mode=OneWay}" />
                             <controls:SortableColumnHeader
                                 Grid.Column="4"
-                                Width="105"
+                                Width="95"
                                 ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
                                 AlignRight="True"
                                 ColumnKey="col5"
@@ -386,7 +388,7 @@
                                 Visibility="{x:Bind ViewModel.ShowCol5, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                             <controls:SortableColumnHeader
                                 Grid.Column="5"
-                                Width="145"
+                                Width="118"
                                 ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
                                 AlignRight="True"
                                 ColumnKey="col6"
@@ -396,7 +398,17 @@
                                 Visibility="{x:Bind ViewModel.ShowCol6, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                             <controls:SortableColumnHeader
                                 Grid.Column="6"
-                                Width="80"
+                                Width="138"
+                                ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                AlignRight="True"
+                                ColumnKey="col7"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.Col7Header, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.ShowCol7, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <controls:SortableColumnHeader
+                                Grid.Column="7"
+                                Width="76"
                                 ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
                                 AlignCenter="True"
                                 ColumnKey="status"
@@ -438,32 +450,49 @@
                                         Padding="10,8"
                                         BorderBrush="{ThemeResource CardBorderBrush}"
                                         BorderThickness="0,0,0,1">
-                                        <Grid ColumnSpacing="10">
+                                        <Grid ColumnSpacing="8">
                                             <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="125" />
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="125" />
                                                 <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="105" />
+                                                <ColumnDefinition Width="100" />
+                                                <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Col1}" TextTrimming="CharacterEllipsis" />
                                             <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Col2}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Col3}" TextTrimming="CharacterEllipsis" />
+                                            <Grid Grid.Column="2" VerticalAlignment="Center">
+                                                <TextBlock
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{x:Bind Col3}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    Visibility="{x:Bind ShowCol3Left, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                <TextBlock
+                                                    HorizontalAlignment="Right"
+                                                    FontSize="12"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{x:Bind Col3}"
+                                                    TextAlignment="Right"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    Visibility="{x:Bind Col3Right, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            </Grid>
                                             <TextBlock Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="{x:Bind Col4}" TextAlignment="Right" />
                                             <TextBlock
                                                 Grid.Column="4"
-                                                Width="105"
+                                                Width="95"
                                                 VerticalAlignment="Center"
                                                 FontSize="12"
+                                                FontWeight="SemiBold"
                                                 Text="{x:Bind Col5}"
                                                 TextAlignment="Right"
                                                 TextTrimming="CharacterEllipsis"
                                                 Visibility="{x:Bind ShowCol5, Converter={StaticResource BoolToVisibilityConverter}}" />
                                             <TextBlock
                                                 Grid.Column="5"
-                                                Width="145"
+                                                Width="118"
                                                 VerticalAlignment="Center"
                                                 FontSize="12"
                                                 FontWeight="SemiBold"
@@ -471,9 +500,19 @@
                                                 TextAlignment="Right"
                                                 TextTrimming="CharacterEllipsis"
                                                 Visibility="{x:Bind ShowCol6, Converter={StaticResource BoolToVisibilityConverter}}" />
-                                            <Border
+                                            <TextBlock
                                                 Grid.Column="6"
-                                                Width="80"
+                                                Width="138"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Text="{x:Bind Col7}"
+                                                TextAlignment="Right"
+                                                TextTrimming="CharacterEllipsis"
+                                                Visibility="{x:Bind ShowCol7, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <Border
+                                                Grid.Column="7"
+                                                Width="76"
                                                 Padding="8,3"
                                                 VerticalAlignment="Center"
                                                 Background="{x:Bind StatusText, Converter={StaticResource StatusBgBrushConverter}}"
@@ -562,29 +601,38 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
 
                             <Grid Grid.Row="0" Grid.Column="0">
+                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Hrg Beli" />
+                                <TextBlock HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="{x:Bind ViewModel.DetailHrgBeli, Mode=OneWay}" />
+                            </Grid>
+                            <Grid Grid.Row="0" Grid.Column="1">
+                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Hrg Jual" />
+                                <TextBlock HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="{x:Bind ViewModel.DetailHrgJual, Mode=OneWay}" />
+                            </Grid>
+                            <Grid Grid.Row="1" Grid.Column="0">
                                 <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Qty Jual" />
                                 <TextBlock HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="{x:Bind ViewModel.DetailQtyJual, Mode=OneWay}" />
                             </Grid>
-                            <Grid Grid.Row="0" Grid.Column="1">
+                            <Grid Grid.Row="1" Grid.Column="1">
                                 <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Qty Retur" />
                                 <TextBlock HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="{x:Bind ViewModel.DetailQtyRetur, Mode=OneWay}" />
                             </Grid>
-                            <Grid Grid.Row="1" Grid.Column="0">
+                            <Grid Grid.Row="2" Grid.Column="0">
                                 <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Diskon" />
                                 <TextBlock HorizontalAlignment="Right" FontSize="11" Text="{x:Bind ViewModel.DetailDiskon, Mode=OneWay}" />
                             </Grid>
-                            <Grid Grid.Row="1" Grid.Column="1">
+                            <Grid Grid.Row="2" Grid.Column="1">
                                 <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="HPP" />
                                 <TextBlock HorizontalAlignment="Right" FontSize="11" Text="{x:Bind ViewModel.DetailHpp, Mode=OneWay}" />
                             </Grid>
-                            <Grid Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,2,0,0">
+                            <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,2,0,0">
                                 <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Omzet Bersih" />
                                 <TextBlock HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="{x:Bind ViewModel.DetailOmzet, Mode=OneWay}" />
                             </Grid>
-                            <Grid Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2">
+                            <Grid Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2">
                                 <TextBlock FontSize="12" FontWeight="SemiBold" Text="Laba Kotor" />
                                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="6">
                                     <TextBlock FontSize="12" FontWeight="Bold" Text="{x:Bind ViewModel.DetailLaba, Mode=OneWay}" />
