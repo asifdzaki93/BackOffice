@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinUI3Template.Controls;
 using WinUI3Template.Core.Contracts.Services;
+using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 
@@ -73,7 +74,8 @@ public partial class ReportsPageViewModel : ObservableRecipient
     ];
 
     public ObservableCollection<FilterOption> Divisions { get; } = [new("", "Semua Divisi")];
-    public ObservableCollection<ReportTableRow> Rows { get; } = [];
+    [ObservableProperty]
+    private IncrementalLoadingCollection<ReportTableRow>? _rows;
     public ObservableCollection<DivisionRankItem> Breakdowns { get; } = [];
 
     [ObservableProperty]
@@ -140,6 +142,7 @@ public partial class ReportsPageViewModel : ObservableRecipient
     [ObservableProperty] private bool _showCol6 = true;
     [ObservableProperty] private bool _showStatusCol;
     [ObservableProperty] private string _tableFooterText = string.Empty;
+    [ObservableProperty] private string _tableBadgeText = "Memuat bertahap · CSV lengkap";
     [ObservableProperty] private bool _isEmpty;
 
     public string SelectedReportKey => SelectedReportOption?.Kode ?? "profit-loss";
@@ -206,7 +209,7 @@ public partial class ReportsPageViewModel : ObservableRecipient
         if (IsDeadStockDaysVisible) _ = LoadAsync();
     }
 
-    private string BuildEndpoint(string key, bool asCsv)
+    private string BuildEndpoint(string key, int page, int limit, bool asCsv)
     {
         var from = FromDate.ToString("yyyy-MM-dd");
         var to = ToDate.ToString("yyyy-MM-dd");
@@ -214,7 +217,7 @@ public partial class ReportsPageViewModel : ObservableRecipient
         var divQs = string.IsNullOrWhiteSpace(div) ? "" : $"&divisi={Uri.EscapeDataString(div)}";
         var days = SelectedDeadStockDaysOption?.Kode ?? "30";
 
-        var tail = asCsv ? "format=csv" : "limit=100";
+        var tail = asCsv ? "format=csv" : $"page={page}&limit={limit}";
 
         return key switch
         {
@@ -286,94 +289,113 @@ public partial class ReportsPageViewModel : ObservableRecipient
             if (IsDivisionFilterVisible && !_divisionsLoaded)
                 await EnsureDivisionsLoadedAsync(ct);
 
-            var endpoint = BuildEndpoint(key, asCsv: false);
-            var res = await _apiClient.GetRowsAsync(endpoint, ct);
-            if (ct.IsCancellationRequested) return;
+            bool firstPageFailed = false;
 
-            Rows.Clear();
-            Breakdowns.Clear();
-
-            if (!res.Success || res.Data is null)
+            var collection = new IncrementalLoadingCollection<ReportTableRow>(async (page, limit) =>
             {
-                ErrorKind = res.ErrorKind;
-                ErrorMessage = res.Error ?? "Gagal memuat data laporan.";
-                HasChart = false;
-                HasBreakdowns = false;
-                ChartPoints = [];
-                IsEmpty = true;
-                TableFooterText = "Gagal memuat data.";
-                return;
-            }
+                var endpoint = BuildEndpoint(key, page, limit, asCsv: false);
+                var res = await _apiClient.GetRowsAsync(endpoint, ct);
+                if (ct.IsCancellationRequested)
+                    return ([], false);
 
-            foreach (var r in res.Data)
-                Rows.Add(MapRowForReport(key, r));
-
-            IsEmpty = Rows.Count == 0;
-
-            var meta = res.Meta;
-            if (meta is not null)
-            {
-                ReportSubtitle = string.IsNullOrWhiteSpace(meta.Subtitle)
-                    ? (SelectedReportOption?.Nama ?? "Laporan & Analisis")
-                    : meta.Subtitle;
-
-                Kpi1Title = meta.Kpi1Title ?? "Metrik 1";
-                Kpi1Value = meta.Kpi1Value ?? "-";
-                Kpi1Sub = meta.Kpi1Sub ?? string.Empty;
-
-                Kpi2Title = meta.Kpi2Title ?? "Metrik 2";
-                Kpi2Value = meta.Kpi2Value ?? "-";
-                Kpi2Sub = meta.Kpi2Sub ?? string.Empty;
-
-                Kpi3Title = meta.Kpi3Title ?? "Metrik 3";
-                Kpi3Value = meta.Kpi3Value ?? "-";
-                Kpi3Sub = meta.Kpi3Sub ?? string.Empty;
-                Kpi3Progress = meta.Kpi3Progress;
-                ShowKpi3Progress = meta.ShowKpi3Progress;
-
-                Kpi4Title = meta.Kpi4Title ?? "Metrik 4";
-                Kpi4Value = meta.Kpi4Value ?? "-";
-                Kpi4Sub = meta.Kpi4Sub ?? string.Empty;
-
-                var pts = meta.ChartPoints?.Select(p => new ComboPointItem(p.Label, p.BarValue, p.LineValue)).ToList() ?? [];
-                HasChart = pts.Count > 0;
-                ChartTitle = meta.ChartTitle ?? "Visualisasi Grafik";
-                ChartSubtitle = meta.ChartSubtitle ?? string.Empty;
-                PrimarySeriesLabel = meta.PrimarySeriesLabel ?? "Omzet";
-                SecondarySeriesLabel = meta.SecondarySeriesLabel ?? "Laba";
-                ShowLineSeries = meta.ShowLineSeries;
-                IsCurrencyChart = meta.IsCurrencyChart;
-                ChartPoints = pts;
-
-                BreakdownTitle = meta.BreakdownTitle ?? "Ringkasan Komposisi";
-                Footnote = meta.Footnote ?? string.Empty;
-                if (meta.Breakdowns is not null)
+                if (!res.Success || res.Data is null)
                 {
-                    foreach (var b in meta.Breakdowns)
+                    if (page == 1)
                     {
-                        Breakdowns.Add(new DivisionRankItem(
-                            b.Name,
-                            b.Subtitle,
-                            b.AmountText,
-                            b.PercentText,
-                            b.ProgressPercent));
+                        firstPageFailed = true;
+                        ErrorKind = res.ErrorKind;
+                        ErrorMessage = res.Error ?? "Gagal memuat data laporan.";
+                        HasChart = false;
+                        HasBreakdowns = false;
+                        Breakdowns.Clear();
+                        ChartPoints = [];
+                        IsEmpty = true;
+                        TableBadgeText = "Gagal memuat";
+                        TableFooterText = "Gagal memuat data.";
+                    }
+                    return ([], false);
+                }
+
+                var batch = res.Data.Select(r => MapRowForReport(key, r)).ToList();
+                var meta = res.Meta;
+                int total = meta?.Total > 0 ? meta.Total : ((page - 1) * limit + batch.Count);
+                int loaded = Math.Min(total, (page - 1) * limit + batch.Count);
+                bool hasMore = meta?.HasMore == true && batch.Count > 0;
+
+                if (page == 1)
+                {
+                    Breakdowns.Clear();
+                    IsEmpty = batch.Count == 0;
+
+                    if (meta is not null)
+                    {
+                        ReportSubtitle = string.IsNullOrWhiteSpace(meta.Subtitle)
+                            ? (SelectedReportOption?.Nama ?? "Laporan & Analisis")
+                            : meta.Subtitle;
+
+                        Kpi1Title = meta.Kpi1Title ?? "Metrik 1";
+                        Kpi1Value = meta.Kpi1Value ?? "-";
+                        Kpi1Sub = meta.Kpi1Sub ?? string.Empty;
+
+                        Kpi2Title = meta.Kpi2Title ?? "Metrik 2";
+                        Kpi2Value = meta.Kpi2Value ?? "-";
+                        Kpi2Sub = meta.Kpi2Sub ?? string.Empty;
+
+                        Kpi3Title = meta.Kpi3Title ?? "Metrik 3";
+                        Kpi3Value = meta.Kpi3Value ?? "-";
+                        Kpi3Sub = meta.Kpi3Sub ?? string.Empty;
+                        Kpi3Progress = meta.Kpi3Progress;
+                        ShowKpi3Progress = meta.ShowKpi3Progress;
+
+                        Kpi4Title = meta.Kpi4Title ?? "Metrik 4";
+                        Kpi4Value = meta.Kpi4Value ?? "-";
+                        Kpi4Sub = meta.Kpi4Sub ?? string.Empty;
+
+                        var pts = meta.ChartPoints?.Select(p => new ComboPointItem(p.Label, p.BarValue, p.LineValue)).ToList() ?? [];
+                        HasChart = pts.Count > 0;
+                        ChartTitle = meta.ChartTitle ?? "Visualisasi Grafik";
+                        ChartSubtitle = meta.ChartSubtitle ?? string.Empty;
+                        PrimarySeriesLabel = meta.PrimarySeriesLabel ?? "Omzet";
+                        SecondarySeriesLabel = meta.SecondarySeriesLabel ?? "Laba";
+                        ShowLineSeries = meta.ShowLineSeries;
+                        IsCurrencyChart = meta.IsCurrencyChart;
+                        ChartPoints = pts;
+
+                        BreakdownTitle = meta.BreakdownTitle ?? "Ringkasan Komposisi";
+                        Footnote = meta.Footnote ?? string.Empty;
+                        if (meta.Breakdowns is not null)
+                        {
+                            foreach (var b in meta.Breakdowns)
+                            {
+                                Breakdowns.Add(new DivisionRankItem(
+                                    b.Name,
+                                    b.Subtitle,
+                                    b.AmountText,
+                                    b.PercentText,
+                                    b.ProgressPercent));
+                            }
+                        }
+                        HasBreakdowns = Breakdowns.Count > 0;
+                    }
+                    else
+                    {
+                        HasChart = false;
+                        HasBreakdowns = false;
+                        ChartPoints = [];
                     }
                 }
-                HasBreakdowns = Breakdowns.Count > 0;
 
-                int total = meta.Total > 0 ? meta.Total : Rows.Count;
-                int shown = meta.Displayed > 0 ? meta.Displayed : Rows.Count;
-                TableFooterText = total > shown
-                    ? $"Menampilkan {shown:N0} dari {total:N0} baris teratas · Klik Export CSV untuk mengunduh semua data lengkap."
-                    : $"Menampilkan {total:N0} baris data lengkap.";
-            }
-            else
-            {
-                HasChart = false;
-                HasBreakdowns = false;
-                ChartPoints = [];
-                TableFooterText = $"Menampilkan {Rows.Count:N0} baris.";
-            }
+                TableBadgeText = total > 0 ? $"{loaded:N0} / {total:N0} baris · CSV lengkap" : "0 baris";
+                TableFooterText = hasMore
+                    ? $"Menampilkan {loaded:N0} dari {total:N0} baris · Scroll ke bawah untuk memuat data berikutnya."
+                    : $"Menampilkan seluruh {total:N0} baris data lengkap.";
+
+                return (batch, hasMore);
+            }, pageSize: 50);
+
+            await collection.LoadMoreItemsAsync(50);
+            if (!ct.IsCancellationRequested)
+                Rows = firstPageFailed ? null : collection;
         }
         catch (OperationCanceledException)
         {
@@ -395,7 +417,7 @@ public partial class ReportsPageViewModel : ObservableRecipient
     {
         try
         {
-            return await _apiClient.DownloadCsvAsync(BuildEndpoint(SelectedReportKey, asCsv: true));
+            return await _apiClient.DownloadCsvAsync(BuildEndpoint(SelectedReportKey, 1, 50, asCsv: true));
         }
         catch (Exception ex)
         {

@@ -297,7 +297,7 @@
                             VerticalAlignment="Center"
                             FontSize="11"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="Maks. 100 baris di layar · CSV lengkap" />
+                            Text="{x:Bind ViewModel.TableBadgeText, Mode=OneWay}" />
                     </Grid>
 
                     <!-- Header Kolom (Tetap di atas saat isi tabel di-scroll) -->
@@ -364,6 +364,8 @@
                             Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
 
                         <ListView
+                            IncrementalLoadingThreshold="2"
+                            IncrementalLoadingTrigger="Edge"
                             ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
                             ScrollViewer.VerticalScrollBarVisibility="Auto"
                             SelectionMode="None">

@@ -214,7 +214,7 @@ public partial class SalesPageViewModel : ObservableRecipient
 
         decimal totalSaldo = 0;
         var list = new List<SalesRowModel>();
-        foreach (var r in res.Data.Take(100))
+        foreach (var r in res.Data)
         {
             var notrans = r.GetString("NOTRANS");
             var pelanggan = r.GetString("NAMA_PELANGGAN", r.GetString("KODE_PELANGGAN"));
@@ -233,11 +233,16 @@ public partial class SalesPageViewModel : ObservableRecipient
                 r));
         }
 
-        Rows = new IncrementalLoadingCollection<SalesRowModel>((_, _) => Task.FromResult<(IReadOnlyList<SalesRowModel>, bool)>((list, false)), 100);
-        await Rows.LoadMoreItemsAsync(100);
+        var collection = new IncrementalLoadingCollection<SalesRowModel>((page, limit) =>
+        {
+            var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
+            return Task.FromResult<(IReadOnlyList<SalesRowModel>, bool)>((slice, page * limit < list.Count));
+        }, pageSize: 50);
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
         KpiPiutangText = $"Rp {totalSaldo.ToString("N0", IdCulture)}";
-        KpiPiutangSub = $"{Rows.Count} tagihan";
-        SubtitleText = $"Menampilkan {Rows.Count} piutang pelanggan";
+        KpiPiutangSub = $"{list.Count:N0} tagihan";
+        SubtitleText = $"Menampilkan bertahap ({list.Count:N0} piutang pelanggan)";
     }
 
     public async Task OpenDetailAsync(SalesRowModel row)

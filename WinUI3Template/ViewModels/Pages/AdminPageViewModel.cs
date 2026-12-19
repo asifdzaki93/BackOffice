@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinUI3Template.Core.Contracts.Services;
+using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 
@@ -44,7 +45,8 @@ public partial class AdminPageViewModel : ObservableRecipient
     [ObservableProperty]
     private string? _errorMessage;
 
-    public ObservableCollection<AdminRowModel> Rows { get; } = [];
+    [ObservableProperty]
+    private IncrementalLoadingCollection<AdminRowModel>? _rows;
 
     public bool CanUsers => _sessionService.HasMenuAccess("MN0146");
     public bool CanSettings => _sessionService.HasMenuAccess("MN0147");
@@ -83,7 +85,6 @@ public partial class AdminPageViewModel : ObservableRecipient
 
         try
         {
-            Rows.Clear();
             switch (SelectedTabIndex)
             {
                 case 0: await LoadUsersAsync(); break;
@@ -103,16 +104,21 @@ public partial class AdminPageViewModel : ObservableRecipient
         var res = await _apiClient.GetRowsAsync("/api/admin/users");
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat daftar user."; return; }
 
-        foreach (var r in res.Data)
+        var list = res.Data.Select(r => new AdminRowModel(
+            r.GetString("USR_ID"),
+            r.GetString("NAMA_KARYAWAN"),
+            r.GetString("USR_LEVEL"),
+            r.GetInt("AKTIF") == 1 ? "Aktif" : "Nonaktif",
+            true,
+            r)).ToList();
+
+        var collection = new IncrementalLoadingCollection<AdminRowModel>((page, limit) =>
         {
-            Rows.Add(new AdminRowModel(
-                r.GetString("USR_ID"),
-                r.GetString("NAMA_KARYAWAN"),
-                r.GetString("USR_LEVEL"),
-                r.GetInt("AKTIF") == 1 ? "Aktif" : "Nonaktif",
-                true,
-                r));
-        }
+            var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
+            return Task.FromResult<(IReadOnlyList<AdminRowModel>, bool)>((slice, page * limit < list.Count));
+        }, pageSize: 50);
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
     }
 
     private async Task LoadSettingsAsync()
@@ -128,17 +134,30 @@ public partial class AdminPageViewModel : ObservableRecipient
 
     private async Task LoadLogsAsync()
     {
-        var res = await _apiClient.GetRowsAsync("/api/admin/logs?limit=100");
-        if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat riwayat aktivitas."; return; }
-
-        foreach (var r in res.Data)
+        var collection = new IncrementalLoadingCollection<AdminRowModel>(async (page, limit) =>
         {
-            Rows.Add(new AdminRowModel(
-                r.GetString("TGL").Split('T')[0],
-                r.GetString("USR_ID"),
-                r.GetString("MODUL"),
-                r.GetString("KETERANGAN")));
-        }
+            var res = await _apiClient.GetRowsAsync($"/api/admin/logs?page={page}&limit={limit}");
+            if (!res.Success || res.Data is null)
+            {
+                if (page == 1)
+                {
+                    ErrorKind = res.ErrorKind;
+                    ErrorMessage = res.Error ?? "Gagal memuat riwayat aktivitas.";
+                }
+                return ([], false);
+            }
+
+            var batch = res.Data.Select(r => new AdminRowModel(
+                r.GetString("TGL", r.GetString("WAKTU", "-")).Split('T')[0],
+                r.GetString("USR_ID", r.GetString("IDUSER", "-")),
+                r.GetString("MODUL", r.GetString("NOREF", "-")),
+                r.GetString("KETERANGAN", r.GetString("ACTIVITY", "-")))).ToList();
+
+            return (batch, res.Meta?.HasMore == true && batch.Count > 0);
+        }, pageSize: 50);
+
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
     }
 
     private async Task LoadBackupsAsync()
@@ -146,16 +165,21 @@ public partial class AdminPageViewModel : ObservableRecipient
         var res = await _apiClient.GetRowsAsync("/api/admin/backups");
         if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat daftar backup."; return; }
 
-        foreach (var r in res.Data)
+        var list = res.Data.Select(r => new AdminRowModel(
+            r.GetString("fileName", r.GetString("NAME")),
+            r.GetString("sizeFormatted", r.GetString("SIZE")),
+            r.GetString("createdAt", "-"),
+            "Backup",
+            false,
+            r)).ToList();
+
+        var collection = new IncrementalLoadingCollection<AdminRowModel>((page, limit) =>
         {
-            Rows.Add(new AdminRowModel(
-                r.GetString("fileName", r.GetString("NAME")),
-                r.GetString("sizeFormatted", r.GetString("SIZE")),
-                r.GetString("createdAt", "-"),
-                "Backup",
-                false,
-                r));
-        }
+            var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
+            return Task.FromResult<(IReadOnlyList<AdminRowModel>, bool)>((slice, page * limit < list.Count));
+        }, pageSize: 50);
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
     }
 
     [RelayCommand]

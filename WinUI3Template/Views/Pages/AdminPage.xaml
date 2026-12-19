@@ -94,7 +94,11 @@
             Padding="12"
             Style="{StaticResource CardContainerStyle}"
             Visibility="{x:Bind ViewModel.IsListTab, Mode=OneWay}">
-            <ListView ItemsSource="{x:Bind ViewModel.Rows}" SelectionMode="None">
+            <ListView
+                IncrementalLoadingThreshold="2"
+                IncrementalLoadingTrigger="Edge"
+                ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+                SelectionMode="None">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="vm:AdminRowModel">
                         <Grid Padding="6,8" ColumnSpacing="8">

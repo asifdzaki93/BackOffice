@@ -168,7 +168,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
 
         decimal sumSaldo = 0m;
         var list = new List<PurchasingRowModel>();
-        foreach (var r in res.Data.Take(100))
+        foreach (var r in res.Data)
         {
             var no = r.GetString("NOTRANS");
             var sup = r.GetString("NAMA_PEMASOK", r.GetString("KODE_PEMASOK"));
@@ -188,10 +188,15 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 r));
         }
 
-        Rows = new IncrementalLoadingCollection<PurchasingRowModel>((_, _) => Task.FromResult<(IReadOnlyList<PurchasingRowModel>, bool)>((list, false)), 100);
-        await Rows.LoadMoreItemsAsync(100);
+        var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
+        {
+            var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
+            return Task.FromResult<(IReadOnlyList<PurchasingRowModel>, bool)>((slice, page * limit < list.Count));
+        }, pageSize: 50);
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
         KpiTotalHutang = $"Rp {sumSaldo.ToString("N0", IdCulture)}";
-        SubtitleText = $"Menampilkan {Rows.Count} tagihan hutang";
+        SubtitleText = $"Menampilkan bertahap ({list.Count:N0} tagihan hutang)";
     }
 
     private async Task LoadReturnsAsync()
@@ -202,7 +207,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat retur pembelian."; return; }
 
         var list = new List<PurchasingRowModel>();
-        foreach (var r in res.Data.Take(100))
+        foreach (var r in res.Data)
         {
             var no = r.GetString("NOTRANS");
             var refNo = r.GetString("NOREF");
@@ -219,9 +224,14 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 false,
                 r));
         }
-        Rows = new IncrementalLoadingCollection<PurchasingRowModel>((_, _) => Task.FromResult<(IReadOnlyList<PurchasingRowModel>, bool)>((list, false)), 100);
-        await Rows.LoadMoreItemsAsync(100);
-        SubtitleText = $"Menampilkan {Rows.Count} retur pembelian";
+        var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
+        {
+            var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
+            return Task.FromResult<(IReadOnlyList<PurchasingRowModel>, bool)>((slice, page * limit < list.Count));
+        }, pageSize: 50);
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
+        SubtitleText = $"Menampilkan bertahap ({list.Count:N0} retur pembelian)";
     }
 
     private async Task LoadGirosAsync()
@@ -230,7 +240,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat data giro."; return; }
 
         var list = new List<PurchasingRowModel>();
-        foreach (var r in res.Data.Take(100))
+        foreach (var r in res.Data)
         {
             var no = r.GetString("NO_BG");
             var refNo = r.GetString("NOREF");
@@ -247,9 +257,14 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 false,
                 r));
         }
-        Rows = new IncrementalLoadingCollection<PurchasingRowModel>((_, _) => Task.FromResult<(IReadOnlyList<PurchasingRowModel>, bool)>((list, false)), 100);
-        await Rows.LoadMoreItemsAsync(100);
-        SubtitleText = $"Menampilkan {Rows.Count} bilyet giro";
+        var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
+        {
+            var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
+            return Task.FromResult<(IReadOnlyList<PurchasingRowModel>, bool)>((slice, page * limit < list.Count));
+        }, pageSize: 50);
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
+        SubtitleText = $"Menampilkan bertahap ({list.Count:N0} bilyet giro)";
     }
 
     public async Task OpenDetailAsync(PurchasingRowModel row)
