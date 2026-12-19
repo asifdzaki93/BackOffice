@@ -40,6 +40,9 @@ public partial class NavShellPageViewModel : ObservableRecipient
     private bool _canViewReports;
 
     [ObservableProperty]
+    private bool _canViewPdfReports;
+
+    [ObservableProperty]
     private bool _canViewAdmin;
 
     public INavigationService NavigationService { get; }
@@ -84,7 +87,8 @@ public partial class NavShellPageViewModel : ObservableRecipient
         CanViewInventory = _sessionService.HasAnyMenuAccess("MN0128", "MN0047", "MN0042", "MN0043", "MN0048", "MN0049");
         CanViewFinance = _sessionService.HasAnyMenuAccess("MN0021", "MN0024", "MN0101");
         CanViewReports = _sessionService.HasAnyMenuAccess(
-            "MN0126", "MN0139", "MN0086", "MN0085", "MN0090", "MN0091", "MN0123", "MN0124", "MN0121", "MN0120", "MN0122", "MN0125", "MN0129");
+            "MN0126", "MN0139", "MN0086", "MN0085", "MN0090", "MN0091", "MN0089", "MN0123", "MN0124", "MN0121", "MN0120", "MN0122", "MN0125", "MN0129");
+        CanViewPdfReports = CanViewReports || CanViewSales;
         CanViewAdmin = _sessionService.HasAnyMenuAccess("MN0146", "MN0147", "MN0150", "MN0149", "MN0148", "MN0009");
     }
 

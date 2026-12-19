@@ -185,6 +185,8 @@ public partial class App : Application
                 services.AddTransient<FinancePage>();
                 services.AddTransient<ReportsPageViewModel>();
                 services.AddTransient<ReportsPage>();
+                services.AddTransient<PdfReportsPageViewModel>();
+                services.AddTransient<PdfReportsPage>();
                 services.AddTransient<AdminPageViewModel>();
                 services.AddTransient<AdminPage>();
                 services.AddTransient<SettingsPageViewModel>();

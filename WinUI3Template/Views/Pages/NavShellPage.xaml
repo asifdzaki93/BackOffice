@@ -77,6 +77,11 @@
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE9D2;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Content="Cetak PDF" helpers:NavigationHelper.NavigateTo="WinUI3Template.ViewModels.Pages.PdfReportsPageViewModel" ToolTipService.ToolTip="Generator &amp; pratinjau laporan PDF siap cetak" Visibility="{x:Bind ViewModel.CanViewPdfReports, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE749;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Admin" helpers:NavigationHelper.NavigateTo="WinUI3Template.ViewModels.Pages.AdminPageViewModel" ToolTipService.ToolTip="User, hak akses, pengaturan &amp; backup" Visibility="{x:Bind ViewModel.CanViewAdmin, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <NavigationViewItem.Icon>
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE713;" />

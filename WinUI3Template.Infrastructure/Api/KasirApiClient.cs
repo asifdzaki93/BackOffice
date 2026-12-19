@@ -172,6 +172,88 @@ public sealed class KasirApiClient : IKasirApiClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    public async Task<ApiResponse<byte[]>> DownloadBytesAsync(string endpoint, CancellationToken ct = default)
+    {
+        try
+        {
+            using var req = CreateRequest(HttpMethod.Get, endpoint);
+            using var resp = await _http.SendAsync(req, HttpCompletionOption.ResponseContentRead, ct);
+            if (resp.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                UnauthorizedOccurred?.Invoke(this, EventArgs.Empty);
+                return new ApiResponse<byte[]>
+                {
+                    Success = false,
+                    ErrorKind = ApiErrorKind.Unauthorized,
+                    Error = "Sesi login telah berakhir. Silakan masuk kembali."
+                };
+            }
+
+            if (resp.StatusCode == HttpStatusCode.Forbidden)
+            {
+                var errTxt = await resp.Content.ReadAsStringAsync(ct);
+                return new ApiResponse<byte[]>
+                {
+                    Success = false,
+                    ErrorKind = ApiErrorKind.ServerError,
+                    Error = string.IsNullOrWhiteSpace(errTxt) ? "Akses ditolak untuk laporan ini." : errTxt
+                };
+            }
+
+            if (!resp.IsSuccessStatusCode)
+            {
+                var errTxt = await resp.Content.ReadAsStringAsync(ct);
+                return new ApiResponse<byte[]>
+                {
+                    Success = false,
+                    ErrorKind = ApiErrorKind.ServerError,
+                    Error = $"Gagal membuat dokumen PDF (HTTP {(int)resp.StatusCode}): {errTxt}"
+                };
+            }
+
+            var bytes = await resp.Content.ReadAsByteArrayAsync(ct);
+            return new ApiResponse<byte[]>
+            {
+                Success = true,
+                Data = bytes
+            };
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (TaskCanceledException)
+        {
+            return new ApiResponse<byte[]>
+            {
+                Success = false,
+                ErrorKind = ApiErrorKind.ApiUnreachable,
+                Error = "Pembuatan PDF melebihi batas waktu. Coba persempit rentang tanggal atau filter."
+            };
+        }
+        catch (HttpRequestException ex)
+        {
+            bool offline = !NetworkInterface.GetIsNetworkAvailable();
+            return new ApiResponse<byte[]>
+            {
+                Success = false,
+                ErrorKind = offline ? ApiErrorKind.NetworkOffline : ApiErrorKind.ApiUnreachable,
+                Error = offline
+                    ? "Tidak ada koneksi jaringan / internet."
+                    : $"Server API ({_baseUrl}) tidak terhubung: {ex.Message}"
+            };
+        }
+        catch (Exception ex)
+        {
+            return new ApiResponse<byte[]>
+            {
+                Success = false,
+                ErrorKind = ApiErrorKind.ServerError,
+                Error = ex.Message
+            };
+        }
+    }
+
     private HttpRequestMessage CreateRequest(HttpMethod method, string endpoint)
     {
         var url = endpoint.StartsWith("http", StringComparison.OrdinalIgnoreCase)

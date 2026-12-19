@@ -1,0 +1,228 @@
+using System.Diagnostics;
+using CommunityToolkit.Mvvm.DependencyInjection;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Data.Pdf;
+using Windows.Storage.Pickers;
+using Windows.Storage.Streams;
+using Windows.System;
+using WinUI3Template.ViewModels.Pages;
+
+namespace WinUI3Template.Views.Pages;
+
+public sealed partial class PdfReportsPage : Page
+{
+    private PdfDocument? _pdfDoc;
+    private InMemoryRandomAccessStream? _pdfStream;
+    private CancellationTokenSource? _renderCts;
+
+    public PdfReportsPageViewModel ViewModel { get; }
+
+    public PdfReportsPage()
+    {
+        ViewModel = Ioc.Default.GetRequiredService<PdfReportsPageViewModel>();
+        InitializeComponent();
+
+        ViewModel.PdfBytesChanged += OnPdfBytesChanged;
+        ViewModel.ViewerStateChanged += OnViewerStateChanged;
+        ViewModel.FitWidthRequested += OnFitWidthRequested;
+    }
+
+    private async void Page_Loaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ViewModel.EnsureFiltersLoadedAsync();
+            if (!ViewModel.HasPdf)
+                await ViewModel.GeneratePdfCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private void Page_Unloaded(object sender, RoutedEventArgs e)
+    {
+        _renderCts?.Cancel();
+        _renderCts?.Dispose();
+        _renderCts = null;
+        DisposePdfResources();
+    }
+
+    private void DisposePdfResources()
+    {
+        _pdfDoc = null;
+        _pdfStream?.Dispose();
+        _pdfStream = null;
+        PdfPageImage.Source = null;
+    }
+
+    private async void OnPdfBytesChanged(object? sender, byte[]? bytes)
+    {
+        DisposePdfResources();
+        if (bytes is null || bytes.Length == 0)
+        {
+            ViewModel.SetPageCount(0);
+            return;
+        }
+
+        try
+        {
+            var stream = new InMemoryRandomAccessStream();
+            using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
+            {
+                writer.WriteBytes(bytes);
+                await writer.StoreAsync();
+                await writer.FlushAsync();
+                writer.DetachStream();
+            }
+            stream.Seek(0);
+
+            _pdfStream = stream;
+            _pdfDoc = await PdfDocument.LoadFromStreamAsync(stream);
+            ViewModel.SetPageCount((int)_pdfDoc.PageCount);
+
+            await RenderCurrentPageAsync();
+            PdfScrollViewer.ChangeView(0, 0, null, disableAnimation: true);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = $"Gagal merender pratinjau PDF: {ex.Message}";
+            DisposePdfResources();
+            ViewModel.SetPageCount(0);
+        }
+    }
+
+    private async void OnViewerStateChanged(object? sender, EventArgs e)
+    {
+        await RenderCurrentPageAsync();
+        PdfScrollViewer.ChangeView(null, 0, null, disableAnimation: true);
+    }
+
+    private async void OnFitWidthRequested(object? sender, EventArgs e)
+    {
+        if (_pdfDoc is null || _pdfDoc.PageCount == 0) return;
+        double available = Math.Max(320, PdfScrollViewer.ViewportWidth - 48);
+        using var page = _pdfDoc.GetPage((uint)Math.Clamp(ViewModel.CurrentPageNumber - 1, 0, (int)_pdfDoc.PageCount - 1));
+        if (page.Size.Width > 0)
+        {
+            int pct = (int)Math.Clamp(Math.Round(available / (page.Size.Width * 1.3333) * 100.0), 50, 250);
+            ViewModel.ZoomPercent = pct;
+            await RenderCurrentPageAsync();
+        }
+    }
+
+    private async Task RenderCurrentPageAsync()
+    {
+        if (_pdfDoc is null || _pdfDoc.PageCount == 0) return;
+
+        _renderCts?.Cancel();
+        _renderCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _renderCts = cts;
+        var ct = cts.Token;
+
+        try
+        {
+            uint idx = (uint)Math.Clamp(ViewModel.CurrentPageNumber - 1, 0, (int)_pdfDoc.PageCount - 1);
+            using var page = _pdfDoc.GetPage(idx);
+
+            double scale = ViewModel.ZoomPercent / 100.0;
+            // Base A4 display width at 100% (~96 DPI vs 72 pt PDF unit = 1.333x)
+            double displayWidth = Math.Round(page.Size.Width * 1.3333 * scale);
+            double displayHeight = Math.Round(page.Size.Height * 1.3333 * scale);
+
+            // Rasterize at sharper resolution (1.5x supersampling capped for RAM safety)
+            uint renderWidth = (uint)Math.Clamp(Math.Round(displayWidth * 1.5), 400, 2600);
+            var options = new PdfPageRenderOptions { DestinationWidth = renderWidth };
+
+            using var pageStream = new InMemoryRandomAccessStream();
+            await page.RenderToStreamAsync(pageStream, options);
+            if (ct.IsCancellationRequested) return;
+
+            pageStream.Seek(0);
+            var bitmap = new BitmapImage();
+            await bitmap.SetSourceAsync(pageStream);
+            if (ct.IsCancellationRequested) return;
+
+            PdfPageImage.Width = displayWidth;
+            PdfPageImage.Height = displayHeight;
+            PdfPageImage.Source = bitmap;
+        }
+        catch (OperationCanceledException)
+        {
+            // Render halaman lama dibatalkan karena navigasi/zoom berubah.
+        }
+        catch (Exception ex)
+        {
+            if (!ct.IsCancellationRequested)
+                ViewModel.ErrorMessage = $"Gagal merender halaman PDF: {ex.Message}";
+        }
+    }
+
+    private async void Retry_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.GeneratePdfCommand.ExecuteAsync(null);
+
+    private async void Search_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            await ViewModel.GeneratePdfCommand.ExecuteAsync(null);
+        }
+    }
+
+    private void PageBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            if (int.TryParse(PageBox.Text?.Trim(), out var target))
+                ViewModel.JumpToPage(target);
+            else
+                PageBox.Text = ViewModel.PageInputText;
+        }
+    }
+
+    private async void SavePdf_Click(object sender, RoutedEventArgs e)
+    {
+        var bytes = ViewModel.CurrentPdfBytes;
+        if (bytes is null || bytes.Length == 0) return;
+
+        var picker = new FileSavePicker();
+        picker.FileTypeChoices.Add("Dokumen PDF", [".pdf"]);
+        picker.SuggestedFileName = Path.GetFileNameWithoutExtension(ViewModel.CurrentFileName);
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
+
+        var file = await picker.PickSaveFileAsync();
+        if (file is not null)
+        {
+            await File.WriteAllBytesAsync(file.Path, bytes);
+            ViewModel.StatusMessage = $"Berhasil menyimpan {file.Name}.";
+        }
+    }
+
+    private void PrintPdf_Click(object sender, RoutedEventArgs e)
+    {
+        var bytes = ViewModel.CurrentPdfBytes;
+        if (bytes is null || bytes.Length == 0) return;
+
+        try
+        {
+            var tempDir = Path.Combine(Path.GetTempPath(), "SIMPOS_PDF");
+            Directory.CreateDirectory(tempDir);
+            var tempPath = Path.Combine(tempDir, ViewModel.CurrentFileName);
+            File.WriteAllBytes(tempPath, bytes);
+
+            Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
+            ViewModel.StatusMessage = "Dokumen dibuka di penampil PDF Windows — silakan tekan Ctrl+P untuk mencetak.";
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = $"Gagal membuka dokumen untuk cetak: {ex.Message}";
+        }
+    }
+}

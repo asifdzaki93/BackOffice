@@ -1,0 +1,342 @@
+<Page
+    x:Class="WinUI3Template.Views.Pages.PdfReportsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:WinUI3Template.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:WinUI3Template.ViewModels.Pages"
+    Loaded="Page_Loaded"
+    Unloaded="Page_Unloaded"
+    mc:Ignorable="d">
+
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="240" />
+        </Grid.RowDefinitions>
+
+        <controls:PageHeaderBar
+            Grid.Row="0"
+            Subtitle="{x:Bind ViewModel.SubtitleText, Mode=OneWay}"
+            Title="Cetak PDF"
+            UserLabel="{x:Bind ViewModel.UserLabel, Mode=OneWay}" />
+
+        <!-- Filter Bar 2 Baris Kompak -->
+        <StackPanel Grid.Row="1" Spacing="6">
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <ComboBox
+                    MinWidth="245"
+                    ItemsSource="{x:Bind ViewModel.ReportOptions, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedReportOption, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Pilih jenis laporan PDF">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="6"
+                    Visibility="{x:Bind ViewModel.IsDateFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ComboBox
+                        MinWidth="105"
+                        ItemsSource="{x:Bind ViewModel.PeriodOptions, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedPeriodOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Preset periode tanggal">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <CalendarDatePicker Date="{x:Bind ViewModel.FromDate, Mode=TwoWay}" ToolTipService.ToolTip="Dari tanggal" />
+                    <CalendarDatePicker Date="{x:Bind ViewModel.ToDate, Mode=TwoWay}" ToolTipService.ToolTip="Sampai tanggal" />
+                </StackPanel>
+
+                <!-- Tombol Aksi Utama -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <Button
+                        Click="SavePdf_Click"
+                        IsEnabled="{x:Bind ViewModel.CanExportOrPrint, Mode=OneWay}"
+                        ToolTipService.ToolTip="Simpan file PDF ke komputer">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE74E;" />
+                    </Button>
+                    <Button
+                        Click="PrintPdf_Click"
+                        IsEnabled="{x:Bind ViewModel.CanExportOrPrint, Mode=OneWay}"
+                        ToolTipService.ToolTip="Buka di penampil PDF Windows untuk mencetak">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE749;" />
+                    </Button>
+                    <Button
+                        Command="{x:Bind ViewModel.GeneratePdfCommand}"
+                        Style="{StaticResource AccentButtonStyle}"
+                        ToolTipService.ToolTip="Hasilkan &amp; tampilkan pratinjau PDF (A4 Portrait)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xEA90;" />
+                            <TextBlock FontSize="12" Text="Buat PDF" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- Baris Filter Kontekstual -->
+            <StackPanel
+                Orientation="Horizontal"
+                Spacing="8"
+                Visibility="{x:Bind ViewModel.ShowSecondaryFilterRow, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <FontIcon
+                    VerticalAlignment="Center"
+                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                    FontSize="13"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Glyph="&#xE71C;"
+                    ToolTipService.ToolTip="Filter Divisi, Kelompok &amp; Pencarian" />
+
+                <ComboBox
+                    MinWidth="150"
+                    MaxWidth="200"
+                    ItemsSource="{x:Bind ViewModel.Divisions, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedDivisionOption, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Filter berdasarkan divisi"
+                    Visibility="{x:Bind ViewModel.IsDivisionFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <ComboBox
+                    MinWidth="175"
+                    MaxWidth="230"
+                    ItemsSource="{x:Bind ViewModel.Groups, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedGroupOption, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Filter berdasarkan kelompok / kategori barang"
+                    Visibility="{x:Bind ViewModel.IsGroupFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <ComboBox
+                    MinWidth="110"
+                    ItemsSource="{x:Bind ViewModel.DeadStockDayOptions, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedDeadStockDaysOption, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Ambang hari tidak terjual"
+                    Visibility="{x:Bind ViewModel.IsDeadStockDaysVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    Visibility="{x:Bind ViewModel.IsSearchFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBox
+                        Width="215"
+                        KeyDown="Search_KeyDown"
+                        PlaceholderText="Cari invoice / pelanggan / SKU..."
+                        Text="{x:Bind ViewModel.SearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        ToolTipService.ToolTip="Filter berdasarkan nomor invoice, nama pelanggan, SKU, nama barang, atau barcode" />
+                    <Button
+                        Command="{x:Bind ViewModel.ClearSearchCommand}"
+                        Padding="6"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="Hapus kata kunci"
+                        Visibility="{x:Bind ViewModel.HasSearchQuery, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE711;" />
+                    </Button>
+                </StackPanel>
+
+                <ToggleButton
+                    IsChecked="{x:Bind ViewModel.IncludeZeroSales, Mode=TwoWay}"
+                    Padding="7,6"
+                    ToolTipService.ToolTip="Sertakan produk aktif 0 terjual"
+                    Visibility="{x:Bind ViewModel.IsProductSalesReport, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE890;" />
+                </ToggleButton>
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Status & Error Banner -->
+        <StackPanel Grid.Row="2" Spacing="4">
+            <controls:ConnectionStatusBanner
+                ErrorDetail="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                ErrorKind="{x:Bind ViewModel.ErrorKind, Mode=OneWay}"
+                IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                LoadingText="Menyusun dokumen PDF A4 Portrait..."
+                RetryClicked="Retry_Click" />
+            <InfoBar
+                IsClosable="True"
+                IsOpen="{x:Bind ViewModel.StatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}"
+                Severity="Success" />
+        </StackPanel>
+
+        <!-- Toolbar Viewer PDF -->
+        <Border
+            Grid.Row="3"
+            Padding="10,6"
+            Style="{StaticResource CardContainerStyle}"
+            Visibility="{x:Bind ViewModel.HasPdf, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid ColumnSpacing="10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Navigasi Halaman -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button
+                        Command="{x:Bind ViewModel.PrevPageCommand}"
+                        IsEnabled="{x:Bind ViewModel.CanPrevPage, Mode=OneWay}"
+                        Padding="6"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="Halaman sebelumnya">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE76B;" />
+                    </Button>
+                    <TextBox
+                        x:Name="PageBox"
+                        Width="50"
+                        KeyDown="PageBox_KeyDown"
+                        Text="{x:Bind ViewModel.PageInputText, Mode=OneWay}"
+                        TextAlignment="Center"
+                        ToolTipService.ToolTip="Ketik nomor halaman lalu tekan Enter" />
+                    <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                        <Run Text="/ " />
+                        <Run Text="{x:Bind ViewModel.PageCount, Mode=OneWay}" />
+                    </TextBlock>
+                    <Button
+                        Command="{x:Bind ViewModel.NextPageCommand}"
+                        IsEnabled="{x:Bind ViewModel.CanNextPage, Mode=OneWay}"
+                        Padding="6"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="Halaman berikutnya">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE76C;" />
+                    </Button>
+                </StackPanel>
+
+                <!-- Info Dokumen -->
+                <TextBlock
+                    Grid.Column="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}">
+                    <Run Text="A4 Portrait · " />
+                    <Run Text="{x:Bind ViewModel.PdfFileSizeText, Mode=OneWay}" />
+                    <Run Text=" · " />
+                    <Run Text="{x:Bind ViewModel.CurrentFileName, Mode=OneWay}" />
+                </TextBlock>
+
+                <!-- Kontrol Zoom -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button
+                        Command="{x:Bind ViewModel.ZoomOutCommand}"
+                        Padding="6"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="Perkecil (-25%)">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE71F;" />
+                    </Button>
+                    <TextBlock
+                        Width="44"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Text="{x:Bind ViewModel.ZoomText, Mode=OneWay}"
+                        TextAlignment="Center" />
+                    <Button
+                        Command="{x:Bind ViewModel.ZoomInCommand}"
+                        Padding="6"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="Perbesar (+25%)">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8A3;" />
+                    </Button>
+                    <Button
+                        Command="{x:Bind ViewModel.FitWidthCommand}"
+                        Padding="8,5"
+                        Style="{StaticResource SubtleButtonStyle}"
+                        ToolTipService.ToolTip="Sesuaikan lebar kertas ke layar">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE9A6;" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Area Pratinjau PDF (Scroll Internal Saja) -->
+        <Border
+            Grid.Row="4"
+            CornerRadius="8"
+            BorderBrush="{ThemeResource CardBorderBrush}"
+            BorderThickness="1"
+            Background="{ThemeResource CardSubtleBrush}">
+            <Grid>
+                <!-- Empty State -->
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="10"
+                    Visibility="{x:Bind ViewModel.ShowEmptyState, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <FontIcon
+                        HorizontalAlignment="Center"
+                        FontFamily="{StaticResource SymbolThemeFontFamily}"
+                        FontSize="44"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Glyph="&#xEA90;" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        FontSize="14"
+                        FontWeight="SemiBold"
+                        Text="Pratinjau Dokumen PDF Siap Cetak" />
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="Pilih jenis laporan &amp; filter, lalu klik Buat PDF." />
+                </StackPanel>
+
+                <!-- Rendered A4 Page Canvas -->
+                <ScrollViewer
+                    x:Name="PdfScrollViewer"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Auto"
+                    Padding="18"
+                    Visibility="{x:Bind ViewModel.HasPdf, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Border
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Top"
+                        Background="White"
+                        BorderBrush="{ThemeResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="2">
+                        <Image
+                            x:Name="PdfPageImage"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Top"
+                            Stretch="Uniform" />
+                    </Border>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</Page>

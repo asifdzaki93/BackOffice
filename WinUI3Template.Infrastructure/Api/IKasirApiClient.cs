@@ -45,5 +45,6 @@ public interface IKasirApiClient
     Task<ApiResponse<object>> PutAsync(string endpoint, object? body = null, CancellationToken ct = default);
     Task<ApiResponse<object>> DeleteAsync(string endpoint, CancellationToken ct = default);
     Task<string> DownloadCsvAsync(string endpoint, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadBytesAsync(string endpoint, CancellationToken ct = default);
 }
 

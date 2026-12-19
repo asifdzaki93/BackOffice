@@ -24,6 +24,7 @@ internal class PageService : IPageService
         Configure<InventoryPageViewModel, InventoryPage>();
         Configure<FinancePageViewModel, FinancePage>();
         Configure<ReportsPageViewModel, ReportsPage>();
+        Configure<PdfReportsPageViewModel, PdfReportsPage>();
         Configure<AdminPageViewModel, AdminPage>();
         Configure<SettingsPageViewModel, SettingsPage>();
 
