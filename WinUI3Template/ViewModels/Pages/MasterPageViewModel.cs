@@ -9,7 +9,10 @@ using WinUI3Template.Infrastructure.Api.Models;
 
 namespace WinUI3Template.ViewModels.Pages;
 
-public sealed record FilterOption(string Kode, string Nama, string? ParentKode = null);
+public sealed record FilterOption(string Kode, string Nama, string? ParentKode = null)
+{
+    public override string ToString() => Nama;
+}
 
 public sealed record MasterRowModel(
     string Kode,

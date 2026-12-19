@@ -49,7 +49,7 @@
                     x:Name="EmployeeModeCombo"
                     SelectedIndex="0"
                     SelectionChanged="EmployeeModeCombo_SelectionChanged"
-                    Visibility="{x:Bind ViewModel.IsEmployeesTab, Mode=OneWay}">
+                    Visibility="{x:Bind ViewModel.IsEmployeesTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <ComboBoxItem Tag="employees" Content="Karyawan" />
                     <ComboBoxItem Tag="services" Content="Jasa / Service" />
                 </ComboBox>
@@ -58,7 +58,7 @@
                     x:Name="RefEntityCombo"
                     SelectedIndex="0"
                     SelectionChanged="RefEntityCombo_SelectionChanged"
-                    Visibility="{x:Bind ViewModel.IsReferencesTab, Mode=OneWay}">
+                    Visibility="{x:Bind ViewModel.IsReferencesTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <ComboBoxItem Tag="divisions" Content="Divisi" />
                     <ComboBoxItem Tag="groups" Content="Kelompok" />
                     <ComboBoxItem Tag="units" Content="Satuan" />
@@ -98,7 +98,7 @@
         </StackPanel>
 
         <!-- Filter Bar Katalog Barang -->
-        <Grid Grid.Row="3" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsItemsTab, Mode=OneWay}">
+        <Grid Grid.Row="3" ColumnSpacing="8" Visibility="{x:Bind ViewModel.IsItemsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -121,34 +121,54 @@
                 <ComboBox
                     x:Name="DivisiFilterCombo"
                     MinWidth="150"
-                    DisplayMemberPath="Nama"
-                    ItemsSource="{x:Bind ViewModel.Divisions}"
+                    ItemsSource="{x:Bind ViewModel.Divisions, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.SelectedDivisiOption, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Filter berdasarkan divisi / kategori" />
+                    ToolTipService.ToolTip="Filter berdasarkan divisi / kategori">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
                 <ComboBox
                     x:Name="KelompokFilterCombo"
                     MinWidth="150"
-                    DisplayMemberPath="Nama"
-                    ItemsSource="{x:Bind ViewModel.FilteredGroups}"
+                    ItemsSource="{x:Bind ViewModel.FilteredGroups, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.SelectedKelompokOption, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Filter berdasarkan kelompok barang" />
+                    ToolTipService.ToolTip="Filter berdasarkan kelompok barang">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
                 <ComboBox
                     x:Name="StockFilterCombo"
                     MinWidth="130"
-                    DisplayMemberPath="Nama"
-                    ItemsSource="{x:Bind ViewModel.StockOptions}"
+                    ItemsSource="{x:Bind ViewModel.StockOptions, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.SelectedStockOption, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Filter status stok" />
+                    ToolTipService.ToolTip="Filter status stok">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
                 <ComboBox
                     x:Name="SortFilterCombo"
                     MinWidth="140"
-                    DisplayMemberPath="Nama"
-                    ItemsSource="{x:Bind ViewModel.SortOptions}"
+                    ItemsSource="{x:Bind ViewModel.SortOptions, Mode=OneWay}"
                     SelectedItem="{x:Bind ViewModel.SelectedSortOptionItem, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Urutkan daftar barang" />
+                    ToolTipService.ToolTip="Urutkan daftar barang">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
             </StackPanel>
 
             <StackPanel
@@ -168,7 +188,7 @@
                     Command="{x:Bind ViewModel.ResetFiltersCommand}"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="Reset semua filter"
-                    Visibility="{x:Bind ViewModel.HasActiveFilters, Mode=OneWay}">
+                    Visibility="{x:Bind ViewModel.HasActiveFilters, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE711;" />
                 </Button>
             </StackPanel>
