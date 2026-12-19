@@ -8,36 +8,46 @@
     xmlns:models="using:WinUI3Template.Infrastructure.Api.Models"
     xmlns:vm="using:WinUI3Template.ViewModels.Pages"
     DefaultButton="None"
+    Loaded="Dialog_Loaded"
+    Opened="Dialog_Opened"
     mc:Ignorable="d">
 
     <ContentDialog.Resources>
-        <x:Double x:Key="ContentDialogMaxWidth">1040</x:Double>
-        <x:Double x:Key="ContentDialogMaxHeight">840</x:Double>
+        <x:Double x:Key="ContentDialogMaxWidth">1220</x:Double>
+        <x:Double x:Key="ContentDialogMinWidth">820</x:Double>
+        <x:Double x:Key="ContentDialogMaxHeight">860</x:Double>
+        <Thickness x:Key="ContentDialogPadding">16</Thickness>
     </ContentDialog.Resources>
 
+    <ContentDialog.KeyboardAccelerators>
+        <KeyboardAccelerator Key="S" Modifiers="Control" Invoked="SaveAccelerator_Invoked" />
+        <KeyboardAccelerator Key="S" Modifiers="Control,Shift" Invoked="SaveAndNewAccelerator_Invoked" />
+    </ContentDialog.KeyboardAccelerators>
+
     <Grid
-        MinWidth="860"
-        MaxWidth="980"
+        x:Name="RootGrid"
+        MinWidth="800"
+        MaxWidth="1140"
         RowSpacing="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header Bar -->
+        <!-- Header Tetap -->
         <Grid Grid.Row="0" ColumnSpacing="10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <StackPanel Spacing="2">
+            <StackPanel Spacing="1">
                 <TextBlock
-                    FontSize="18"
+                    FontSize="17"
                     FontWeight="SemiBold"
-                    Text="{x:Bind ViewModel.DialogTitle, Mode=OneWay}" />
+                    Text="{x:Bind ViewModel.DialogTitle, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
                 <TextBlock
                     FontSize="11"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
@@ -50,7 +60,7 @@
                 Spacing="6">
                 <Button
                     Click="PromoButton_Click"
-                    Padding="10,6"
+                    Padding="10,5"
                     ToolTipService.ToolTip="Kelola promo qty barang ini"
                     Visibility="{x:Bind ViewModel.IsNew, Mode=OneWay, Converter={StaticResource BoolToInverseVisibilityConverter}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -66,7 +76,7 @@
             </StackPanel>
         </Grid>
 
-        <!-- Pesan Status / Error -->
+        <!-- Pesan Validasi / Status -->
         <StackPanel Grid.Row="1" Spacing="4">
             <InfoBar
                 IsClosable="True"
@@ -80,685 +90,604 @@
                 Severity="Success" />
         </StackPanel>
 
-        <!-- Informasi Umum & Foto -->
-        <Border
+        <!-- Body 2 Kolom Berdampingan di dalam ScrollViewer Adaptif DPI -->
+        <ScrollViewer
+            x:Name="BodyScrollViewer"
             Grid.Row="2"
-            Padding="14"
-            Background="{ThemeResource CardSubtleBrush}"
-            BorderBrush="{ThemeResource CardBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="8">
-            <Grid ColumnSpacing="16">
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="156" />
+                    <ColumnDefinition Width="0.92*" />
+                    <ColumnDefinition Width="1.08*" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Spacing="8">
-                    <!-- Flag checkboxes -->
-                    <StackPanel Orientation="Horizontal" Spacing="16">
-                        <CheckBox Content="Aktif" IsChecked="{x:Bind ViewModel.Aktif, Mode=TwoWay}" ToolTipService.ToolTip="Tampilkan barang di kasir &amp; katalog aktif" />
-                        <CheckBox Content="Cek Fisik" IsChecked="{x:Bind ViewModel.CekFisik, Mode=TwoWay}" ToolTipService.ToolTip="Wajib cek stok fisik saat opname" />
-                        <CheckBox Content="Poin Member" IsChecked="{x:Bind ViewModel.StPoin, Mode=TwoWay}" ToolTipService.ToolTip="Mendapatkan poin member saat dijual" />
-                        <CheckBox Content="Voucher" IsChecked="{x:Bind ViewModel.DptVoucher, Mode=TwoWay}" ToolTipService.ToolTip="Berlaku untuk promo/pembayaran voucher" />
-                        <CheckBox Content="Konsinyasi" IsChecked="{x:Bind ViewModel.Konsinyasi, Mode=TwoWay}" ToolTipService.ToolTip="Barang titipan pemasok (konsinyasi)" />
-                    </StackPanel>
+                <!-- KOLOM KIRI: Informasi Umum & Foto -->
+                <Border
+                    Padding="12"
+                    VerticalAlignment="Stretch"
+                    Background="{ThemeResource CardSubtleBrush}"
+                    BorderBrush="{ThemeResource CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <StackPanel Spacing="8">
+                        <!-- Baris 1: Foto 76x76 + Nama & Alias -->
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                    <!-- Divisi & Kelompok -->
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <Border
+                                    Width="76"
+                                    Height="76"
+                                    Background="{ThemeResource CardSurfaceBrush}"
+                                    BorderBrush="{ThemeResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="6">
+                                    <Grid>
+                                        <FontIcon
+                                            HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"
+                                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                            FontSize="22"
+                                            Glyph="&#xE91B;"
+                                            Opacity="0.4"
+                                            Visibility="{x:Bind ViewModel.HasImage, Mode=OneWay, Converter={StaticResource BoolToInverseVisibilityConverter}}" />
+                                        <Image
+                                            Source="{x:Bind ViewModel.ImagePreviewSource, Mode=OneWay}"
+                                            Stretch="Uniform"
+                                            Visibility="{x:Bind ViewModel.HasImage, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    </Grid>
+                                </Border>
+                                <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="4">
+                                    <Button Click="PickImage_Click" Padding="7,3" ToolTipService.ToolTip="Pilih foto produk (disimpan ke BLOB database)">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE8B9;" />
+                                    </Button>
+                                    <Button
+                                        Click="RemoveImage_Click"
+                                        IsEnabled="{x:Bind ViewModel.HasImage, Mode=OneWay}"
+                                        Padding="7,3"
+                                        ToolTipService.ToolTip="Hapus foto produk">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE74D;" />
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Spacing="6">
+                                <TextBox
+                                    x:Name="NamaBarangBox"
+                                    Header="Nama Barang *"
+                                    PlaceholderText="Nama lengkap produk..."
+                                    Text="{x:Bind ViewModel.NamaBarang, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBox
+                                    Header="Alias / Nama Struk"
+                                    MaxLength="30"
+                                    PlaceholderText="Opsional (maks 30 karakter)"
+                                    Text="{x:Bind ViewModel.Alias, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Baris 2: 5 Flag Kompak -->
                         <Grid ColumnSpacing="4">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <ComboBox
-                                HorizontalAlignment="Stretch"
-                                Header="Divisi *"
-                                ItemsSource="{x:Bind ViewModel.DivisiOptions, Mode=OneWay}"
-                                SelectedItem="{x:Bind ViewModel.SelectedDivisi, Mode=TwoWay}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FilterOption">
-                                        <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button
-                                Grid.Column="1"
-                                Margin="0,22,0,0"
-                                Padding="8"
-                                Click="QuickAddDivisi_Click"
-                                ToolTipService.ToolTip="Tambah divisi baru">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE710;" />
-                            </Button>
+                            <CheckBox Grid.Column="0" MinWidth="0" Padding="4,0,0,0" Content="Aktif" FontSize="11" IsChecked="{x:Bind ViewModel.Aktif, Mode=TwoWay}" ToolTipService.ToolTip="Tampilkan barang di kasir &amp; katalog aktif" />
+                            <CheckBox Grid.Column="1" MinWidth="0" Padding="4,0,0,0" Content="Fisik" FontSize="11" IsChecked="{x:Bind ViewModel.CekFisik, Mode=TwoWay}" ToolTipService.ToolTip="Wajib cek fisik saat opname" />
+                            <CheckBox Grid.Column="2" MinWidth="0" Padding="4,0,0,0" Content="Poin" FontSize="11" IsChecked="{x:Bind ViewModel.StPoin, Mode=TwoWay}" ToolTipService.ToolTip="Mendapatkan poin member" />
+                            <CheckBox Grid.Column="3" MinWidth="0" Padding="4,0,0,0" Content="Voucher" FontSize="11" IsChecked="{x:Bind ViewModel.DptVoucher, Mode=TwoWay}" ToolTipService.ToolTip="Berlaku voucher promo" />
+                            <CheckBox Grid.Column="4" MinWidth="0" Padding="4,0,0,0" Content="Konsinyasi" FontSize="11" IsChecked="{x:Bind ViewModel.Konsinyasi, Mode=TwoWay}" ToolTipService.ToolTip="Barang titipan pemasok" />
                         </Grid>
 
-                        <Grid Grid.Column="1" ColumnSpacing="4">
+                        <!-- Baris 3: Divisi & Kelompok -->
+                        <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <ComboBox
-                                HorizontalAlignment="Stretch"
-                                Header="Kelompok *"
-                                ItemsSource="{x:Bind ViewModel.KelompokOptions, Mode=OneWay}"
-                                SelectedItem="{x:Bind ViewModel.SelectedKelompok, Mode=TwoWay}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FilterOption">
-                                        <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button
-                                Grid.Column="1"
-                                Margin="0,22,0,0"
-                                Padding="8"
-                                Click="QuickAddKelompok_Click"
-                                ToolTipService.ToolTip="Tambah kelompok baru">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE710;" />
-                            </Button>
-                        </Grid>
-                    </Grid>
+                            <Grid ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    Header="Divisi *"
+                                    ItemsSource="{x:Bind ViewModel.DivisiOptions, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.SelectedDivisi, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FilterOption">
+                                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Margin="0,22,0,0" Padding="7" Click="QuickAddDivisi_Click" ToolTipService.ToolTip="Tambah divisi baru">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
+                                </Button>
+                            </Grid>
 
-                    <!-- PLU, Kode Cari, Barcode, Barcode2 -->
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.2*" />
-                            <ColumnDefinition Width="0.6*" />
-                            <ColumnDefinition Width="1.1*" />
-                            <ColumnDefinition Width="1.2*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid ColumnSpacing="4">
+                            <Grid Grid.Column="1" ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    Header="Kelompok *"
+                                    ItemsSource="{x:Bind ViewModel.KelompokOptions, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.SelectedKelompok, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FilterOption">
+                                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Margin="0,22,0,0" Padding="7" Click="QuickAddKelompok_Click" ToolTipService.ToolTip="Tambah kelompok baru">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
+                                </Button>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Baris 4: PLU, Kode Cari, Thn Prod -->
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.5*" />
+                                <ColumnDefinition Width="0.7*" />
+                                <ColumnDefinition Width="0.6*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox
+                                    Header="PLU / Kode *"
+                                    IsReadOnly="{x:Bind ViewModel.IsNew, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                    Text="{x:Bind ViewModel.KodeBarang, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button
+                                    Grid.Column="1"
+                                    Margin="0,22,0,0"
+                                    Padding="7"
+                                    Click="GeneratePlu_Click"
+                                    IsEnabled="{x:Bind ViewModel.IsNew, Mode=OneWay}"
+                                    ToolTipService.ToolTip="Buat PLU otomatis sesuai format KASIR.exe">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE72C;" />
+                                </Button>
+                            </Grid>
+                            <TextBox Grid.Column="1" Header="Kode Cari" IsReadOnly="True" Text="{x:Bind ViewModel.KodeCari, Mode=OneWay}" />
+                            <TextBox Grid.Column="2" Header="Thn. Prod" MaxLength="4" Text="{x:Bind ViewModel.ThnProduksi, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </Grid>
+
+                        <!-- Baris 5: Barcode Utama & Barcode Pabrik -->
+                        <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="1.2*" />
                             </Grid.ColumnDefinitions>
                             <TextBox
-                                Header="PLU / Kode *"
-                                IsReadOnly="{x:Bind ViewModel.IsNew, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                                Text="{x:Bind ViewModel.KodeBarang, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button
+                                Header="Barcode Utama *"
+                                Text="{x:Bind ViewModel.Barcode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ToolTipService.ToolTip="Default disamakan dengan PLU (SETING.BARCODE_SM_KODE)" />
+                            <TextBox
+                                x:Name="Barcode2Box"
                                 Grid.Column="1"
-                                Margin="0,22,0,0"
-                                Padding="8"
-                                Click="GeneratePlu_Click"
-                                IsEnabled="{x:Bind ViewModel.IsNew, Mode=OneWay}"
-                                ToolTipService.ToolTip="Buat PLU otomatis sesuai format KASIR.exe">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
-                            </Button>
+                                Header="Barcode Pabrik (EAN/UPC)"
+                                PlaceholderText="Scan barcode kemasan..."
+                                Text="{x:Bind ViewModel.Barcode2, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         </Grid>
-                        <TextBox
-                            Grid.Column="1"
-                            Header="Kode Cari"
-                            IsReadOnly="True"
-                            Text="{x:Bind ViewModel.KodeCari, Mode=OneWay}"
-                            ToolTipService.ToolTip="Nomor urut 5 digit dalam divisi &amp; kelompok" />
-                        <TextBox
-                            Grid.Column="2"
-                            Header="Barcode Utama *"
-                            Text="{x:Bind ViewModel.Barcode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            ToolTipService.ToolTip="Default disamakan dengan PLU (SETING.BARCODE_SM_KODE)" />
-                        <TextBox
-                            Grid.Column="3"
-                            Header="Barcode Pabrik (EAN/UPC)"
-                            PlaceholderText="Scan barcode kemasan..."
-                            Text="{x:Bind ViewModel.Barcode2, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    </Grid>
 
-                    <!-- Nama, Alias -->
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="2*" />
-                            <ColumnDefinition Width="1*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox
-                            Header="Nama Barang *"
-                            PlaceholderText="Nama lengkap produk..."
-                            Text="{x:Bind ViewModel.NamaBarang, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBox
-                            Grid.Column="1"
-                            Header="Alias / Nama Struk"
-                            MaxLength="30"
-                            PlaceholderText="Opsional (maks 30 karakter)"
-                            Text="{x:Bind ViewModel.Alias, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    </Grid>
-
-                    <!-- Jenis, Rak, Satuan, Pemasok, Thn, Tukar Poin -->
-                    <Grid ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.2*" />
-                            <ColumnDefinition Width="1.1*" />
-                            <ColumnDefinition Width="1*" />
-                            <ColumnDefinition Width="1.3*" />
-                            <ColumnDefinition Width="0.7*" />
-                            <ColumnDefinition Width="0.75*" />
-                        </Grid.ColumnDefinitions>
-                        <ComboBox
-                            HorizontalAlignment="Stretch"
-                            Header="Jenis"
-                            ItemsSource="{x:Bind ViewModel.JenisOptions, Mode=OneWay}"
-                            SelectedItem="{x:Bind ViewModel.Jenis, Mode=TwoWay}" />
-
-                        <Grid Grid.Column="1" ColumnSpacing="4">
+                        <!-- Baris 6: Jenis, Satuan, Rak -->
+                        <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="1.05*" />
                             </Grid.ColumnDefinitions>
                             <ComboBox
                                 HorizontalAlignment="Stretch"
-                                Header="Rak"
-                                ItemsSource="{x:Bind ViewModel.RakOptions, Mode=OneWay}"
-                                SelectedItem="{x:Bind ViewModel.SelectedRak, Mode=TwoWay}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FilterOption">
-                                        <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Grid.Column="1" Margin="0,22,0,0" Padding="7" Click="QuickAddRak_Click" ToolTipService.ToolTip="Tambah rak baru">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
-                            </Button>
+                                Header="Jenis"
+                                ItemsSource="{x:Bind ViewModel.JenisOptions, Mode=OneWay}"
+                                SelectedItem="{x:Bind ViewModel.Jenis, Mode=TwoWay}" />
+
+                            <Grid Grid.Column="1" ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    Header="Satuan *"
+                                    ItemsSource="{x:Bind ViewModel.SatuanOptions, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.SelectedSatuan, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FilterOption">
+                                            <TextBlock Text="{x:Bind Kode}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Margin="0,22,0,0" Padding="7" Click="QuickAddSatuan_Click" ToolTipService.ToolTip="Tambah satuan baru">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
+                                </Button>
+                            </Grid>
+
+                            <Grid Grid.Column="2" ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    Header="Rak"
+                                    ItemsSource="{x:Bind ViewModel.RakOptions, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.SelectedRak, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FilterOption">
+                                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Margin="0,22,0,0" Padding="7" Click="QuickAddRak_Click" ToolTipService.ToolTip="Tambah rak baru">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
+                                </Button>
+                            </Grid>
                         </Grid>
 
-                        <Grid Grid.Column="2" ColumnSpacing="4">
+                        <!-- Baris 7: Pemasok & Tukar Poin -->
+                        <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="110" />
                             </Grid.ColumnDefinitions>
-                            <ComboBox
-                                HorizontalAlignment="Stretch"
-                                Header="Satuan *"
-                                ItemsSource="{x:Bind ViewModel.SatuanOptions, Mode=OneWay}"
-                                SelectedItem="{x:Bind ViewModel.SelectedSatuan, Mode=TwoWay}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FilterOption">
-                                        <TextBlock Text="{x:Bind Kode}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Grid.Column="1" Margin="0,22,0,0" Padding="7" Click="QuickAddSatuan_Click" ToolTipService.ToolTip="Tambah satuan baru">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
-                            </Button>
+                            <Grid ColumnSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    Header="Pemasok"
+                                    ItemsSource="{x:Bind ViewModel.PemasokOptions, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.SelectedPemasok, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FilterOption">
+                                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <Button Grid.Column="1" Margin="0,22,0,0" Padding="7" Click="QuickAddPemasok_Click" ToolTipService.ToolTip="Tambah pemasok baru">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
+                                </Button>
+                            </Grid>
+                            <NumberBox Grid.Column="1" Header="Tukar Poin" Minimum="0" Value="{x:Bind ViewModel.PoinPenukaran, Mode=TwoWay}" />
                         </Grid>
+                    </StackPanel>
+                </Border>
 
-                        <Grid Grid.Column="3" ColumnSpacing="4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox
-                                HorizontalAlignment="Stretch"
-                                Header="Pemasok"
-                                ItemsSource="{x:Bind ViewModel.PemasokOptions, Mode=OneWay}"
-                                SelectedItem="{x:Bind ViewModel.SelectedPemasok, Mode=TwoWay}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FilterOption">
-                                        <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <Button Grid.Column="1" Margin="0,22,0,0" Padding="7" Click="QuickAddPemasok_Click" ToolTipService.ToolTip="Tambah pemasok baru">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
-                            </Button>
-                        </Grid>
-
-                        <TextBox
-                            Grid.Column="4"
-                            Header="Thn. Prod"
-                            MaxLength="4"
-                            Text="{x:Bind ViewModel.ThnProduksi, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                        <NumberBox
-                            Grid.Column="5"
-                            Header="Tukar Poin"
-                            Minimum="0"
-                            Value="{x:Bind ViewModel.PoinPenukaran, Mode=TwoWay}" />
-                    </Grid>
-                </StackPanel>
-
-                <!-- Kotak Foto Produk -->
+                <!-- KOLOM KANAN: 5 Tab Detail (Bebas Terpotong) -->
                 <Border
                     Grid.Column="1"
-                    Padding="10"
+                    Padding="4"
+                    VerticalAlignment="Stretch"
                     Background="{ThemeResource CardSurfaceBrush}"
                     BorderBrush="{ThemeResource CardBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8">
-                    <StackPanel VerticalAlignment="Center" Spacing="8">
-                        <Border
-                            Width="130"
-                            Height="130"
-                            Background="{ThemeResource CardSubtleBrush}"
-                            CornerRadius="6">
-                            <Grid>
-                                <StackPanel
-                                    HorizontalAlignment="Center"
-                                    VerticalAlignment="Center"
-                                    Spacing="4"
-                                    Visibility="{x:Bind ViewModel.HasImage, Mode=OneWay, Converter={StaticResource BoolToInverseVisibilityConverter}}">
-                                    <FontIcon HorizontalAlignment="Center" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="28" Glyph="&#xE91B;" Opacity="0.45" />
-                                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Belum ada foto" />
-                                </StackPanel>
-                                <Image
-                                    Source="{x:Bind ViewModel.ImagePreviewPath, Mode=OneWay}"
-                                    Stretch="Uniform"
-                                    Visibility="{x:Bind ViewModel.HasImage, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            </Grid>
-                        </Border>
+                    <TabView
+                        CanDragTabs="False"
+                        CanReorderTabs="False"
+                        IsAddTabButtonVisible="False">
 
-                        <StackPanel HorizontalAlignment="Center" Orientation="Horizontal" Spacing="6">
-                            <Button Click="PickImage_Click" Padding="10,5" ToolTipService.ToolTip="Pilih foto produk (disimpan ke BLOB database)">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8B9;" />
-                                    <TextBlock FontSize="11" Text="Pilih" />
-                                </StackPanel>
-                            </Button>
-                            <Button
-                                Click="RemoveImage_Click"
-                                IsEnabled="{x:Bind ViewModel.HasImage, Mode=OneWay}"
-                                Padding="8,5"
-                                ToolTipService.ToolTip="Hapus foto produk">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE74D;" />
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-            </Grid>
-        </Border>
-
-        <!-- 5 Tab Detail -->
-        <TabView
-            Grid.Row="3"
-            CanDragTabs="False"
-            CanReorderTabs="False"
-            IsAddTabButtonVisible="False"
-            MinHeight="280"
-            MaxHeight="340">
-
-            <!-- Tab 1: Informasi & Stok -->
-            <TabViewItem Header="Informasi &amp; Stok" IsClosable="False">
-                <TabViewItem.IconSource>
-                    <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE7B8;" />
-                </TabViewItem.IconSource>
-                <ScrollViewer Padding="12" VerticalScrollBarVisibility="Auto">
-                    <Grid ColumnSpacing="24">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <!-- Kiri: Stok -->
-                        <StackPanel Spacing="10">
-                            <TextBlock FontSize="13" FontWeight="SemiBold" Text="Batas &amp; Arus Stok" />
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <NumberBox Header="Stok Minimal" Minimum="0" Value="{x:Bind ViewModel.StokMin, Mode=TwoWay}" />
-                                <NumberBox Grid.Column="1" Header="Stok Maksimal" Minimum="0" Value="{x:Bind ViewModel.StokMaks, Mode=TwoWay}" />
-                                <NumberBox Grid.Column="2" Header="Jml Reorder" Minimum="0" Value="{x:Bind ViewModel.JmlReorder, Mode=TwoWay}" />
-                            </Grid>
-
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <NumberBox
-                                    Header="Stok Awal"
-                                    IsEnabled="False"
-                                    Value="{x:Bind ViewModel.StokAwal, Mode=OneWay}"
-                                    ToolTipService.ToolTip="Stok awal terkunci. Gunakan menu Penyesuaian Stok untuk mengubah saldo." />
-                                <NumberBox
-                                    Grid.Column="1"
-                                    Header="Stok Akhir"
-                                    IsEnabled="False"
-                                    Value="{x:Bind ViewModel.StokAkhir, Mode=OneWay}" />
-                            </Grid>
-
-                            <TextBlock
-                                FontSize="11"
-                                Foreground="{ThemeResource StatusWarningFgBrush}"
-                                Text="Catatan: Stok Awal tidak boleh diedit — perubahan stok hanya lewat Penyesuaian Stok." />
-
-                            <Grid ColumnSpacing="10" Margin="0,4,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <CheckBox VerticalAlignment="Bottom" Content="Expired" IsChecked="{x:Bind ViewModel.HasExpired, Mode=TwoWay}" />
-                                <DatePicker
-                                    Grid.Column="1"
-                                    HorizontalAlignment="Stretch"
-                                    Date="{x:Bind ViewModel.ExpiredDate, Mode=TwoWay}"
-                                    Header="Tgl. Kadaluarsa"
-                                    IsEnabled="{x:Bind ViewModel.HasExpired, Mode=OneWay}" />
-                            </Grid>
-
-                            <TextBox
-                                Header="Tgl. Beli Terakhir"
-                                IsReadOnly="True"
-                                Text="{x:Bind ViewModel.TglBeliAkhirText, Mode=OneWay}" />
-                        </StackPanel>
-
-                        <!-- Kanan: Harga 2-Arah -->
-                        <StackPanel Grid.Column="1" Spacing="10">
-                            <TextBlock FontSize="13" FontWeight="SemiBold" Text="Harga &amp; Margin (Sinkron 2 Arah)" />
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <NumberBox Header="Harga Beli (Rp)" Minimum="0" Value="{x:Bind ViewModel.HrgBeli, Mode=TwoWay}" />
-                                <NumberBox
-                                    Grid.Column="1"
-                                    Header="Markup (%)"
-                                    Value="{x:Bind ViewModel.MarginPercent, Mode=TwoWay}"
-                                    ToolTipService.ToolTip="BARANG.MARGIN = (Hrg Jual - Hrg Beli) / Hrg Beli × 100%" />
-                            </Grid>
-
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <NumberBox Header="Laba (Rp)" Value="{x:Bind ViewModel.LabaRp, Mode=TwoWay}" />
-                                <NumberBox Header="Harga Jual (Rp)" Grid.Column="1" Minimum="0" Value="{x:Bind ViewModel.HrgJual, Mode=TwoWay}" />
-                            </Grid>
-
-                            <Grid ColumnSpacing="10">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="1.2*" />
-                                    <ColumnDefinition Width="0.7*" />
-                                    <ColumnDefinition Width="0.9*" />
-                                </Grid.ColumnDefinitions>
-                                <NumberBox
-                                    Header="HPP (Average)"
-                                    IsEnabled="False"
-                                    Value="{x:Bind ViewModel.Hpp, Mode=OneWay}"
-                                    ToolTipService.ToolTip="Dihitung otomatis dari transaksi pembelian" />
-                                <NumberBox Grid.Column="1" Header="Poin Jual" Minimum="0" Value="{x:Bind ViewModel.Poin, Mode=TwoWay}" />
-                                <NumberBox Grid.Column="2" Header="Komisi (Rp)" Minimum="0" Value="{x:Bind ViewModel.Komisi, Mode=TwoWay}" />
-                            </Grid>
-
-                            <TextBox
-                                Header="Keterangan"
-                                PlaceholderText="Catatan produk (opsional)..."
-                                Text="{x:Bind ViewModel.Keterangan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        </StackPanel>
-                    </Grid>
-                </ScrollViewer>
-            </TabViewItem>
-
-            <!-- Tab 2: Level Harga (1-5) -->
-            <TabViewItem Header="Level Harga" IsClosable="False">
-                <TabViewItem.IconSource>
-                    <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8EC;" />
-                </TabViewItem.IconSource>
-                <ScrollViewer Padding="12" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="10">
-                        <TextBlock
-                            FontSize="12"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="Harga khusus per level pelanggan (PLEVEL 1–5). Diskon (%) dihitung dari Harga Jual sesuai rumus KASIR.exe: Harga Level = Hrg Jual − (Hrg Jual × Diskon% / 100)."
-                            TextWrapping="Wrap" />
-
-                        <Grid ColumnSpacing="12" Padding="8,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="180" />
-                                <ColumnDefinition Width="220" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Level" />
-                            <TextBlock Grid.Column="1" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Diskon dari Hrg Jual (%)" />
-                            <TextBlock Grid.Column="2" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Harga Level (Rp)" />
-                        </Grid>
-
-                        <ItemsControl ItemsSource="{x:Bind ViewModel.PriceLevels, Mode=OneWay}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="dialogs:PriceLevelRow">
-                                    <Grid Margin="0,3" Padding="8,4" ColumnSpacing="12">
+                        <!-- Tab 1: Info & Stok -->
+                        <TabViewItem Header="Info &amp; Stok" IsClosable="False">
+                            <TabViewItem.IconSource>
+                                <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE7B8;" />
+                            </TabViewItem.IconSource>
+                            <ScrollViewer Padding="10" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Spacing="10">
+                                    <TextBlock FontSize="12" FontWeight="SemiBold" Text="Harga &amp; Margin (Sinkron 2 Arah)" />
+                                    <Grid ColumnSpacing="8">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="180" />
-                                            <ColumnDefinition Width="220" />
+                                            <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="Medium" Text="{x:Bind Label}" />
-                                        <NumberBox Grid.Column="1" Value="{x:Bind DiscountPercent, Mode=TwoWay}" />
-                                        <NumberBox Grid.Column="2" Minimum="0" Value="{x:Bind Price, Mode=TwoWay}" />
+                                        <NumberBox x:Name="HrgBeliBox" Header="Harga Beli (Rp)" Minimum="0" Value="{x:Bind ViewModel.HrgBeli, Mode=TwoWay}" />
+                                        <NumberBox Grid.Column="1" Header="Markup (%)" Value="{x:Bind ViewModel.MarginPercent, Mode=TwoWay}" ToolTipService.ToolTip="BARANG.MARGIN = (Hrg Jual - Hrg Beli) / Hrg Beli × 100%" />
                                     </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabViewItem>
-
-            <!-- Tab 3: Multi Satuan -->
-            <TabViewItem Header="Multi Satuan" IsClosable="False">
-                <TabViewItem.IconSource>
-                    <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8AB;" />
-                </TabViewItem.IconSource>
-                <Grid Padding="12" RowSpacing="10">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <!-- Tambah Satuan Baru -->
-                    <Border Padding="10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
-                        <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="140" />
-                                <ColumnDefinition Width="110" />
-                                <ColumnDefinition Width="150" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <ComboBox
-                                HorizontalAlignment="Stretch"
-                                Header="Satuan"
-                                ItemsSource="{x:Bind ViewModel.SatuanOptions, Mode=OneWay}"
-                                SelectedItem="{x:Bind ViewModel.NewUnitOption, Mode=TwoWay}">
-                                <ComboBox.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:FilterOption">
-                                        <TextBlock Text="{x:Bind Kode}" />
-                                    </DataTemplate>
-                                </ComboBox.ItemTemplate>
-                            </ComboBox>
-                            <NumberBox Grid.Column="1" Header="Isi Konversi" Minimum="1" Value="{x:Bind ViewModel.NewUnitKonversi, Mode=TwoWay}" />
-                            <NumberBox Grid.Column="2" Header="Harga / Satuan Dasar" Minimum="0" Value="{x:Bind ViewModel.NewUnitHarga, Mode=TwoWay}" />
-                            <TextBox Grid.Column="3" Header="Barcode Satuan (SBARCODE)" PlaceholderText="Opsional, harus unik..." Text="{x:Bind ViewModel.NewUnitBarcode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button
-                                Grid.Column="4"
-                                Margin="0,22,0,0"
-                                Click="AddUnit_Click"
-                                Style="{StaticResource AccentButtonStyle}"
-                                ToolTipService.ToolTip="Tambahkan konversi satuan">
-                                <StackPanel Orientation="Horizontal" Spacing="5">
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE710;" />
-                                    <TextBlock FontSize="12" Text="Tambah" />
-                                </StackPanel>
-                            </Button>
-                        </Grid>
-                    </Border>
-
-                    <ListView Grid.Row="1" ItemsSource="{x:Bind ViewModel.UnitConversions, Mode=OneWay}" SelectionMode="None">
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="dialogs:UnitConversionRow">
-                                <Grid Padding="6,6" ColumnSpacing="10">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="120" />
-                                        <ColumnDefinition Width="160" />
-                                        <ColumnDefinition Width="160" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock VerticalAlignment="Center" FontWeight="SemiBold" Text="{x:Bind KodeSatuan}" />
-                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind KonversiText}" />
-                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{x:Bind HrgText}" />
-                                    <TextBlock Grid.Column="3" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind SBarcode}" />
-                                    <Button Grid.Column="4" Click="RemoveUnit_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Hapus satuan">
-                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE74D;" />
-                                    </Button>
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
-                </Grid>
-            </TabViewItem>
-
-            <!-- Tab 4: Harga Bertingkat (1-5) -->
-            <TabViewItem Header="Harga Bertingkat" IsClosable="False">
-                <TabViewItem.IconSource>
-                    <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE9D2;" />
-                </TabViewItem.IconSource>
-                <ScrollViewer Padding="12" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Spacing="10">
-                        <TextBlock
-                            FontSize="12"
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Text="Harga grosir otomatis berdasarkan jumlah beli (HTINGKAT1..5). Isi 0 untuk menonaktifkan tingkat tertentu."
-                            TextWrapping="Wrap" />
-
-                        <Grid ColumnSpacing="12" Padding="8,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="150" />
-                                <ColumnDefinition Width="150" />
-                                <ColumnDefinition Width="220" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Tingkat" />
-                            <TextBlock Grid.Column="1" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Qty Minimal" />
-                            <TextBlock Grid.Column="2" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Qty Maksimal" />
-                            <TextBlock Grid.Column="3" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Harga Satuan (Rp)" />
-                        </Grid>
-
-                        <ItemsControl ItemsSource="{x:Bind ViewModel.PriceTiers, Mode=OneWay}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="dialogs:PriceTierRow">
-                                    <Grid Margin="0,3" Padding="8,4" ColumnSpacing="12">
+                                    <Grid ColumnSpacing="8">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="150" />
-                                            <ColumnDefinition Width="150" />
-                                            <ColumnDefinition Width="220" />
+                                            <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="*" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="Medium" Text="{x:Bind Label}" />
-                                        <NumberBox Grid.Column="1" Minimum="0" Value="{x:Bind MinQty, Mode=TwoWay}" />
-                                        <NumberBox Grid.Column="2" Minimum="0" Value="{x:Bind MaxQty, Mode=TwoWay}" />
-                                        <NumberBox Grid.Column="3" Minimum="0" Value="{x:Bind Price, Mode=TwoWay}" />
+                                        <NumberBox x:Name="LabaRpBox" Header="Laba (Rp)" Value="{x:Bind ViewModel.LabaRp, Mode=TwoWay}" />
+                                        <NumberBox x:Name="HrgJualBox" Grid.Column="1" Header="Harga Jual (Rp)" Minimum="0" Value="{x:Bind ViewModel.HrgJual, Mode=TwoWay}" />
                                     </Grid>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ScrollViewer>
-            </TabViewItem>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="1.2*" />
+                                            <ColumnDefinition Width="0.7*" />
+                                            <ColumnDefinition Width="0.9*" />
+                                        </Grid.ColumnDefinitions>
+                                        <NumberBox x:Name="HppBox" Header="HPP (Average)" IsEnabled="False" Value="{x:Bind ViewModel.Hpp, Mode=OneWay}" />
+                                        <NumberBox Grid.Column="1" Header="Poin Jual" Minimum="0" Value="{x:Bind ViewModel.Poin, Mode=TwoWay}" />
+                                        <NumberBox x:Name="KomisiBox" Grid.Column="2" Header="Komisi (Rp)" Minimum="0" Value="{x:Bind ViewModel.Komisi, Mode=TwoWay}" />
+                                    </Grid>
 
-            <!-- Tab 5: Barang Gabungan -->
-            <TabViewItem Header="Barang Gabungan" IsClosable="False">
-                <TabViewItem.IconSource>
-                    <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE74C;" />
-                </TabViewItem.IconSource>
-                <Grid Padding="12" RowSpacing="8">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+                                    <Border Height="1" Background="{ThemeResource CardBorderBrush}" />
 
-                    <TextBlock
-                        FontSize="12"
-                        Foreground="{ThemeResource StatusWarningFgBrush}"
-                        Text="Tip: Ubah pilihan 'Jenis' menjadi 'Barang Gabungan' agar komponen paket dipotong stoknya saat transaksi kasir."
-                        Visibility="{x:Bind ViewModel.IsBundleType, Mode=OneWay, Converter={StaticResource BoolToInverseVisibilityConverter}}" />
+                                    <TextBlock FontSize="12" FontWeight="SemiBold" Text="Batas &amp; Arus Stok" />
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <NumberBox Header="Stok Min" Minimum="0" Value="{x:Bind ViewModel.StokMin, Mode=TwoWay}" />
+                                        <NumberBox Grid.Column="1" Header="Stok Maks" Minimum="0" Value="{x:Bind ViewModel.StokMaks, Mode=TwoWay}" />
+                                        <NumberBox Grid.Column="2" Header="Reorder" Minimum="0" Value="{x:Bind ViewModel.JmlReorder, Mode=TwoWay}" />
+                                    </Grid>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="1.2*" />
+                                        </Grid.ColumnDefinitions>
+                                        <NumberBox Header="Stok Awal" IsEnabled="False" Value="{x:Bind ViewModel.StokAwal, Mode=OneWay}" ToolTipService.ToolTip="Stok awal terkunci — ubah lewat Penyesuaian Stok" />
+                                        <NumberBox Grid.Column="1" Header="Stok Akhir" IsEnabled="False" Value="{x:Bind ViewModel.StokAkhir, Mode=OneWay}" />
+                                        <TextBox Grid.Column="2" Header="Tgl. Beli Akhir" IsReadOnly="True" Text="{x:Bind ViewModel.TglBeliAkhirText, Mode=OneWay}" />
+                                    </Grid>
+                                    <TextBlock FontSize="10" Foreground="{ThemeResource StatusWarningFgBrush}" Text="Stok Awal terkunci; perubahan stok hanya melalui Penyesuaian Stok." />
 
-                    <Grid Grid.Row="1" ColumnSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="90" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBox
-                            PlaceholderText="Cari kode / nama komponen..."
-                            Text="{x:Bind ViewModel.BundleSearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Grid.Column="1" Click="SearchBundle_Click" ToolTipService.ToolTip="Cari komponen barang">
-                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE721;" />
-                        </Button>
-                        <NumberBox Grid.Column="2" Minimum="1" Value="{x:Bind ViewModel.BundleQty, Mode=TwoWay}" />
-                        <Button
-                            Grid.Column="3"
-                            Click="AddBundleComponent_Click"
-                            Style="{StaticResource AccentButtonStyle}"
-                            ToolTipService.ToolTip="Tambahkan item hasil pencarian pertama ke paket">
-                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE710;" />
-                        </Button>
-                    </Grid>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <CheckBox VerticalAlignment="Bottom" Content="Expired" IsChecked="{x:Bind ViewModel.HasExpired, Mode=TwoWay}" />
+                                        <DatePicker Grid.Column="1" HorizontalAlignment="Stretch" Date="{x:Bind ViewModel.ExpiredDate, Mode=TwoWay}" Header="Tgl. Kadaluarsa" IsEnabled="{x:Bind ViewModel.HasExpired, Mode=OneWay}" />
+                                    </Grid>
 
-                    <Grid Grid.Row="2" ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
+                                    <TextBox Header="Keterangan" PlaceholderText="Catatan produk (opsional)..." Text="{x:Bind ViewModel.Keterangan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabViewItem>
 
-                        <Border Padding="6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
-                            <ListView
-                                IsItemClickEnabled="True"
-                                ItemClick="BundleCandidate_ItemClick"
-                                ItemsSource="{x:Bind ViewModel.BundleSearchResults, Mode=OneWay}"
-                                SelectionMode="Single">
-                                <ListView.ItemTemplate>
-                                    <DataTemplate x:DataType="models:ItemDto">
-                                        <StackPanel Padding="4,4">
-                                            <TextBlock FontSize="12" FontWeight="Medium" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind KodeBarang}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ListView.ItemTemplate>
-                            </ListView>
-                        </Border>
+                        <!-- Tab 2: Level Harga (1-5) -->
+                        <TabViewItem Header="Level Harga" IsClosable="False">
+                            <TabViewItem.IconSource>
+                                <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8EC;" />
+                            </TabViewItem.IconSource>
+                            <ScrollViewer Padding="10" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Spacing="8">
+                                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Rumus KASIR.exe: Harga Level = Hrg Jual − (Hrg Jual × Diskon% / 100)." TextWrapping="Wrap" />
+                                    <Grid ColumnSpacing="8" Padding="4,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="75" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="1.2*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Level" />
+                                        <TextBlock Grid.Column="1" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Diskon (%)" />
+                                        <TextBlock Grid.Column="2" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Harga Level (Rp)" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{x:Bind ViewModel.PriceLevels, Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dialogs:PriceLevelRow">
+                                                <Grid Margin="0,3" Padding="4,2" ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="75" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="1.2*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Label}" />
+                                                    <NumberBox Grid.Column="1" Value="{x:Bind DiscountPercent, Mode=TwoWay}" />
+                                                    <NumberBox Grid.Column="2" Minimum="0" Value="{x:Bind Price, Mode=TwoWay}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabViewItem>
 
-                        <Border Grid.Column="1" Padding="6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
-                            <ListView ItemsSource="{x:Bind ViewModel.BundleComponents, Mode=OneWay}" SelectionMode="None">
-                                <ListView.ItemTemplate>
-                                    <DataTemplate x:DataType="dialogs:BundleComponentRow">
-                                        <Grid Padding="4,4" ColumnSpacing="8">
+                        <!-- Tab 3: Multi Satuan -->
+                        <TabViewItem Header="Multi Satuan" IsClosable="False">
+                            <TabViewItem.IconSource>
+                                <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8AB;" />
+                            </TabViewItem.IconSource>
+                            <Grid Padding="10" RowSpacing="8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Border Padding="8" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                                    <StackPanel Spacing="6">
+                                        <Grid ColumnSpacing="6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox HorizontalAlignment="Stretch" Header="Satuan" ItemsSource="{x:Bind ViewModel.SatuanOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.NewUnitOption, Mode=TwoWay}">
+                                                <ComboBox.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:FilterOption">
+                                                        <TextBlock Text="{x:Bind Kode}" />
+                                                    </DataTemplate>
+                                                </ComboBox.ItemTemplate>
+                                            </ComboBox>
+                                            <NumberBox Grid.Column="1" Header="Isi" Minimum="1" Value="{x:Bind ViewModel.NewUnitKonversi, Mode=TwoWay}" />
+                                            <NumberBox x:Name="NewUnitHargaBox" Grid.Column="2" Header="Harga / Satuan Dasar" Minimum="0" Value="{x:Bind ViewModel.NewUnitHarga, Mode=TwoWay}" />
+                                        </Grid>
+                                        <Grid ColumnSpacing="6">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
                                                 <ColumnDefinition Width="Auto" />
-                                                <ColumnDefinition Width="Auto" />
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock FontSize="12" FontWeight="Medium" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
-                                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind KodeBarang}" />
-                                            </StackPanel>
-                                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind JmlText}" />
-                                            <Button Grid.Column="2" Click="RemoveBundle_Click" Padding="5" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Hapus komponen">
-                                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE74D;" />
+                                            <TextBox Header="Barcode Satuan (SBARCODE)" PlaceholderText="Opsional, harus unik..." Text="{x:Bind ViewModel.NewUnitBarcode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                            <Button Grid.Column="1" Margin="0,22,0,0" Click="AddUnit_Click" Style="{StaticResource AccentButtonStyle}">
+                                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE710;" />
+                                                    <TextBlock FontSize="12" Text="Tambah" />
+                                                </StackPanel>
                                             </Button>
                                         </Grid>
-                                    </DataTemplate>
-                                </ListView.ItemTemplate>
-                            </ListView>
-                        </Border>
-                    </Grid>
-                </Grid>
-            </TabViewItem>
-        </TabView>
+                                    </StackPanel>
+                                </Border>
+                                <ListView Grid.Row="1" MinHeight="180" ItemsSource="{x:Bind ViewModel.UnitConversions, Mode=OneWay}" SelectionMode="None">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="dialogs:UnitConversionRow">
+                                            <Grid Padding="4,5" ColumnSpacing="8">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="70" />
+                                                    <ColumnDefinition Width="105" />
+                                                    <ColumnDefinition Width="100" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind KodeSatuan}" />
+                                                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="{x:Bind KonversiText}" />
+                                                <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="{x:Bind HrgText}" />
+                                                <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind SBarcode}" TextTrimming="CharacterEllipsis" />
+                                                <Button Grid.Column="4" Click="RemoveUnit_Click" Padding="5" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Hapus satuan">
+                                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE74D;" />
+                                                </Button>
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </Grid>
+                        </TabViewItem>
 
-        <!-- Footer Buttons -->
-        <Grid Grid.Row="4" ColumnSpacing="8">
+                        <!-- Tab 4: Harga Bertingkat (1-5) -->
+                        <TabViewItem Header="Bertingkat" IsClosable="False">
+                            <TabViewItem.IconSource>
+                                <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE9D2;" />
+                            </TabViewItem.IconSource>
+                            <ScrollViewer Padding="10" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Spacing="8">
+                                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Harga grosir otomatis per jumlah beli (HTINGKAT1..5). Isi 0 untuk menonaktifkan tingkat." TextWrapping="Wrap" />
+                                    <Grid ColumnSpacing="8" Padding="4,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="75" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="1.25*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Tingkat" />
+                                        <TextBlock Grid.Column="1" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Min Qty" />
+                                        <TextBlock Grid.Column="2" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Max Qty" />
+                                        <TextBlock Grid.Column="3" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="Harga (Rp)" />
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{x:Bind ViewModel.PriceTiers, Mode=OneWay}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="dialogs:PriceTierRow">
+                                                <Grid Margin="0,3" Padding="4,2" ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="75" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="1.25*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Label}" />
+                                                    <NumberBox Grid.Column="1" Minimum="0" Value="{x:Bind MinQty, Mode=TwoWay}" />
+                                                    <NumberBox Grid.Column="2" Minimum="0" Value="{x:Bind MaxQty, Mode=TwoWay}" />
+                                                    <NumberBox Grid.Column="3" Minimum="0" Value="{x:Bind Price, Mode=TwoWay}" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </TabViewItem>
+
+                        <!-- Tab 5: Barang Gabungan -->
+                        <TabViewItem Header="Gabungan" IsClosable="False">
+                            <TabViewItem.IconSource>
+                                <FontIconSource FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE74C;" />
+                            </TabViewItem.IconSource>
+                            <Grid Padding="10" RowSpacing="8">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <TextBlock
+                                    FontSize="11"
+                                    Foreground="{ThemeResource StatusWarningFgBrush}"
+                                    Text="Tip: Pilih Jenis = 'Barang Gabungan' agar komponen paket dipotong saat transaksi."
+                                    TextWrapping="Wrap"
+                                    Visibility="{x:Bind ViewModel.IsBundleType, Mode=OneWay, Converter={StaticResource BoolToInverseVisibilityConverter}}" />
+                                <Grid Grid.Row="1" ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="72" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox PlaceholderText="Cari komponen..." Text="{x:Bind ViewModel.BundleSearchQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Button Grid.Column="1" Click="SearchBundle_Click" Padding="8" ToolTipService.ToolTip="Cari komponen">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE721;" />
+                                    </Button>
+                                    <NumberBox Grid.Column="2" Minimum="1" Value="{x:Bind ViewModel.BundleQty, Mode=TwoWay}" />
+                                    <Button Grid.Column="3" Click="AddBundleComponent_Click" Padding="8" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Tambahkan ke paket">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE710;" />
+                                    </Button>
+                                </Grid>
+                                <Grid Grid.Row="2" MinHeight="200" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Padding="4" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                                        <ListView IsItemClickEnabled="True" ItemClick="BundleCandidate_ItemClick" ItemsSource="{x:Bind ViewModel.BundleSearchResults, Mode=OneWay}" SelectionMode="Single">
+                                            <ListView.ItemTemplate>
+                                                <DataTemplate x:DataType="models:ItemDto">
+                                                    <StackPanel Padding="3,3">
+                                                        <TextBlock FontSize="11" FontWeight="Medium" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind KodeBarang}" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ListView.ItemTemplate>
+                                        </ListView>
+                                    </Border>
+                                    <Border Grid.Column="1" Padding="4" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                                        <ListView ItemsSource="{x:Bind ViewModel.BundleComponents, Mode=OneWay}" SelectionMode="None">
+                                            <ListView.ItemTemplate>
+                                                <DataTemplate x:DataType="dialogs:BundleComponentRow">
+                                                    <Grid Padding="3,3" ColumnSpacing="6">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel>
+                                                            <TextBlock FontSize="11" FontWeight="Medium" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind KodeBarang}" />
+                                                        </StackPanel>
+                                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="{x:Bind JmlText}" />
+                                                        <Button Grid.Column="2" Click="RemoveBundle_Click" Padding="4" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Hapus">
+                                                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE74D;" />
+                                                        </Button>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ListView.ItemTemplate>
+                                        </ListView>
+                                    </Border>
+                                </Grid>
+                            </Grid>
+                        </TabViewItem>
+                    </TabView>
+                </Border>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Footer Tetap -->
+        <Grid Grid.Row="3" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
@@ -770,17 +699,18 @@
                 VerticalAlignment="Center"
                 FontSize="11"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="Perubahan disimpan langsung ke database Firebird agar sinkron dengan KASIR.exe" />
+                Text="Ctrl+S Simpan · Ctrl+Shift+S Simpan &amp; Baru · Sinkron atomik ke Firebird"
+                TextTrimming="CharacterEllipsis" />
 
             <Button
                 Grid.Column="1"
                 Click="SaveAndNew_Click"
                 IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                Padding="14,7"
-                ToolTipService.ToolTip="Simpan lalu lanjut input barang baru">
+                Padding="12,6"
+                ToolTipService.ToolTip="Simpan lalu lanjut input barang baru (Ctrl+Shift+S)">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE710;" />
-                    <TextBlock Text="Simpan &amp; Baru" />
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE710;" />
+                    <TextBlock FontSize="12" Text="Simpan &amp; Baru" />
                 </StackPanel>
             </Button>
 
@@ -788,20 +718,20 @@
                 Grid.Column="2"
                 Click="Save_Click"
                 IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                Padding="16,7"
-                Style="{StaticResource AccentButtonStyle}">
+                Padding="14,6"
+                Style="{StaticResource AccentButtonStyle}"
+                ToolTipService.ToolTip="Simpan perubahan (Ctrl+S)">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE74E;" />
-                    <TextBlock Text="Simpan" />
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE74E;" />
+                    <TextBlock FontSize="12" Text="Simpan" />
                 </StackPanel>
             </Button>
 
             <Button
                 Grid.Column="3"
                 Click="Cancel_Click"
-                Padding="14,7"
+                Padding="12,6"
                 Content="Tutup" />
         </Grid>
     </Grid>
 </ContentDialog>
-

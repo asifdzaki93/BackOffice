@@ -154,7 +154,12 @@ public partial class App : Application
 
                 #region API & Session Services
 
-                services.AddHttpClient("KasirApi");
+                services.AddHttpClient("KasirApi")
+                    .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.SocketsHttpHandler
+                    {
+                        AutomaticDecompression = System.Net.DecompressionMethods.All,
+                        PooledConnectionLifetime = TimeSpan.FromMinutes(10)
+                    });
                 services.AddSingleton<IKasirApiClient>(sp =>
                 {
                     var factory = sp.GetRequiredService<IHttpClientFactory>();

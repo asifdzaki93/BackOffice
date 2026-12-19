@@ -359,6 +359,9 @@ public sealed class UpsertItemRequest
     public int Komisi { get; set; }
     public int Konsinyasi { get; set; }
     public int Aktif { get; set; } = 1;
+    public ItemPricingRequest? Pricing { get; set; }
+    public List<UnitConversionRequest>? Units { get; set; }
+    public List<BundleComponentRequest>? BundleComponents { get; set; }
 }
 
 public sealed class ItemPricingRequest
@@ -409,6 +412,41 @@ public sealed class ItemsSummaryDto
     public decimal TotalAssetHpp { get; set; }
     public decimal TotalAssetBeli { get; set; }
     public decimal TotalAssetPositiveHpp { get; set; }
+}
+
+public sealed class LookupRefDto
+{
+    public string Kode { get; set; } = string.Empty;
+    public string Nama { get; set; } = string.Empty;
+    public string? ParentKode { get; set; }
+}
+
+public sealed class MasterLookupsDto
+{
+    public List<LookupRefDto> Divisions { get; set; } = [];
+    public List<LookupRefDto> Groups { get; set; } = [];
+    public List<LookupRefDto> Units { get; set; } = [];
+    public List<LookupRefDto> Racks { get; set; } = [];
+    public List<LookupRefDto> Suppliers { get; set; } = [];
+    public int BarcodeSameAsCode { get; set; } = 1;
+    public DateTime CatalogTimestampUtc { get; set; }
+}
+
+public sealed class ScannedItemDto
+{
+    public string KodeBarang { get; set; } = string.Empty;
+    public string NamaBarang { get; set; } = string.Empty;
+    public string MatchedCode { get; set; } = string.Empty;
+    public string MatchSource { get; set; } = string.Empty;
+    public string SatuanDasar { get; set; } = string.Empty;
+    public string SatuanJual { get; set; } = string.Empty;
+    public int JmlKonversi { get; set; } = 1;
+    public decimal HrgBeli { get; set; }
+    public decimal HrgJualDasar { get; set; }
+    public decimal HrgJualSatuan { get; set; }
+    public decimal StokAkhir { get; set; }
+    public int Aktif { get; set; } = 1;
+    public string? Gambar { get; set; }
 }
 
 public sealed class UnitConversionRequest

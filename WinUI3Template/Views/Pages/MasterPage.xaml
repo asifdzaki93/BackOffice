@@ -98,7 +98,7 @@
                 </Button>
 
                 <Button
-                    Command="{x:Bind ViewModel.LoadCommand}"
+                    Command="{x:Bind ViewModel.RefreshCommand}"
                     Style="{StaticResource SubtleButtonStyle}"
                     ToolTipService.ToolTip="Muat ulang data (F5)">
                     <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="15" Glyph="&#xE72C;" />
@@ -117,29 +117,30 @@
             <InfoBar IsClosable="True" IsOpen="{x:Bind ViewModel.StatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Severity="Success" />
         </StackPanel>
 
-        <!-- KPI Strip Ringkas (Tab Barang) -->
+        <!-- KPI Strip Ringkas (5 Kartu Proporsional Anti-Terpotong) -->
         <Grid
             Grid.Row="3"
-            ColumnSpacing="10"
+            ColumnSpacing="8"
             Visibility="{x:Bind ViewModel.IsItemsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="1.35*" />
+                <ColumnDefinition Width="1.25*" />
             </Grid.ColumnDefinitions>
 
-            <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
+            <Border MinWidth="0" Padding="10,6" Style="{StaticResource CardContainerStyle}">
                 <StackPanel Spacing="1">
-                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total SKU" />
-                    <TextBlock FontSize="18" FontWeight="SemiBold" Text="{x:Bind ViewModel.KpiTotalSku, Mode=OneWay}" />
-                    <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.KpiTotalAktifSub, Mode=OneWay}" />
+                    <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total SKU" TextTrimming="CharacterEllipsis" />
+                    <TextBlock FontSize="16" FontWeight="SemiBold" Text="{x:Bind ViewModel.KpiTotalSku, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.KpiTotalAktifSub, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Border>
 
             <Button
                 Grid.Column="1"
+                MinWidth="0"
                 Padding="0"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
@@ -148,17 +149,18 @@
                 Command="{x:Bind ViewModel.QuickFilterStockCommand}"
                 CommandParameter="low"
                 ToolTipService.ToolTip="Klik untuk filter stok kritis">
-                <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
+                <Border Padding="10,6" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="1">
-                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Stok Kritis" />
-                        <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource StatusWarningFgBrush}" Text="{x:Bind ViewModel.KpiLowStock, Mode=OneWay}" />
-                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Di bawah batas min" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Stok Kritis" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource StatusWarningFgBrush}" Text="{x:Bind ViewModel.KpiLowStock, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Di bawah batas min" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
             </Button>
 
             <Button
                 Grid.Column="2"
+                MinWidth="0"
                 Padding="0"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
@@ -167,17 +169,18 @@
                 Command="{x:Bind ViewModel.QuickFilterStockCommand}"
                 CommandParameter="zero"
                 ToolTipService.ToolTip="Klik untuk filter stok habis">
-                <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
+                <Border Padding="10,6" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="1">
-                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Stok Habis" />
-                        <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource StatusDangerFgBrush}" Text="{x:Bind ViewModel.KpiZeroStock, Mode=OneWay}" />
-                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Saldo ≤ 0" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Stok Habis" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource StatusDangerFgBrush}" Text="{x:Bind ViewModel.KpiZeroStock, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Saldo ≤ 0" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
             </Button>
 
             <Button
                 Grid.Column="3"
+                MinWidth="0"
                 Padding="0"
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Stretch"
@@ -185,36 +188,36 @@
                 BorderThickness="0"
                 Command="{x:Bind ViewModel.QuickFilterKonsinyasiCommand}"
                 ToolTipService.ToolTip="Klik untuk filter barang konsinyasi">
-                <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
+                <Border Padding="10,6" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="1">
-                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Konsinyasi" />
-                        <TextBlock FontSize="18" FontWeight="SemiBold" Text="{x:Bind ViewModel.KpiKonsinyasi, Mode=OneWay}" />
-                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Barang titipan" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Konsinyasi" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="16" FontWeight="SemiBold" Text="{x:Bind ViewModel.KpiKonsinyasi, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Barang titipan" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </Border>
             </Button>
 
-            <Border Grid.Column="4" Padding="12,8" Style="{StaticResource CardContainerStyle}">
+            <Border Grid.Column="4" MinWidth="0" Padding="10,6" Style="{StaticResource CardContainerStyle}">
                 <Grid>
-                    <StackPanel Spacing="1">
-                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Aset (HPP)" />
-                        <TextBlock FontSize="18" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.KpiAssetDisplayText, Mode=OneWay}" />
-                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.KpiAssetSub, Mode=OneWay}" />
+                    <StackPanel Margin="0,0,28,0" Spacing="1">
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Aset (HPP)" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="16" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.KpiAssetDisplayText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.KpiAssetSub, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <Button
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"
                         Command="{x:Bind ViewModel.ToggleAssetsCommand}"
-                        Padding="6"
+                        Padding="5"
                         Style="{StaticResource SubtleButtonStyle}"
                         ToolTipService.ToolTip="{x:Bind ViewModel.AssetToggleTooltip, Mode=OneWay}">
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="{x:Bind ViewModel.AssetToggleGlyph, Mode=OneWay}" />
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="{x:Bind ViewModel.AssetToggleGlyph, Mode=OneWay}" />
                     </Button>
                 </Grid>
             </Border>
         </Grid>
 
-        <!-- Filter Bar Katalog Barang -->
+        <!-- Filter Bar Katalog Barang (4 Utama + Popover Filter Lanjutan) -->
         <Grid
             Grid.Row="4"
             ColumnSpacing="8"
@@ -234,65 +237,116 @@
                 Opacity="0.65"
                 ToolTipService.ToolTip="Filter &amp; urutkan barang" />
 
-            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Auto" VerticalScrollBarVisibility="Disabled" VerticalScrollMode="Disabled">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <ComboBox
-                        x:Name="DivisiFilterCombo"
-                        MinWidth="135"
-                        DisplayMemberPath="Nama"
-                        ItemsSource="{x:Bind ViewModel.Divisions, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedDivisiOption, Mode=TwoWay}"
-                        ToolTipService.ToolTip="Filter divisi" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                <ComboBox
+                    x:Name="DivisiFilterCombo"
+                    MinWidth="135"
+                    MaxWidth="185"
+                    ItemsSource="{x:Bind ViewModel.Divisions, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedDivisiOption, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Filter divisi">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
-                    <ComboBox
-                        x:Name="KelompokFilterCombo"
-                        MinWidth="145"
-                        DisplayMemberPath="Nama"
-                        ItemsSource="{x:Bind ViewModel.FilteredGroups, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedKelompokOption, Mode=TwoWay}"
-                        ToolTipService.ToolTip="Filter kelompok barang" />
+                <ComboBox
+                    x:Name="KelompokFilterCombo"
+                    MinWidth="150"
+                    MaxWidth="210"
+                    ItemsSource="{x:Bind ViewModel.FilteredGroups, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedKelompokOption, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Filter kelompok barang">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
-                    <ComboBox
-                        x:Name="JenisFilterCombo"
-                        MinWidth="115"
-                        DisplayMemberPath="Nama"
-                        ItemsSource="{x:Bind ViewModel.JenisFilterOptions, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedJenisOption, Mode=TwoWay}"
-                        ToolTipService.ToolTip="Filter jenis (Barang/BHP/Gabungan/Jasa)" />
+                <ComboBox
+                    x:Name="StockFilterCombo"
+                    MinWidth="125"
+                    ItemsSource="{x:Bind ViewModel.StockOptions, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedStockOption, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Filter status stok">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
 
-                    <ComboBox
-                        x:Name="StockFilterCombo"
-                        MinWidth="120"
-                        DisplayMemberPath="Nama"
-                        ItemsSource="{x:Bind ViewModel.StockOptions, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedStockOption, Mode=TwoWay}"
-                        ToolTipService.ToolTip="Filter status stok" />
+                <ComboBox
+                    x:Name="SortFilterCombo"
+                    MinWidth="145"
+                    ItemsSource="{x:Bind ViewModel.SortOptions, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedSortOptionItem, Mode=TwoWay}"
+                    ToolTipService.ToolTip="Urutkan daftar barang">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
 
-                    <ComboBox
-                        x:Name="KonsinyasiFilterCombo"
-                        MinWidth="135"
-                        DisplayMemberPath="Nama"
-                        ItemsSource="{x:Bind ViewModel.KonsinyasiOptions, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedKonsinyasiOption, Mode=TwoWay}"
-                        ToolTipService.ToolTip="Filter status konsinyasi" />
-
-                    <ComboBox
-                        x:Name="SortFilterCombo"
-                        MinWidth="140"
-                        DisplayMemberPath="Nama"
-                        ItemsSource="{x:Bind ViewModel.SortOptions, Mode=OneWay}"
-                        SelectedItem="{x:Bind ViewModel.SelectedSortOptionItem, Mode=TwoWay}"
-                        ToolTipService.ToolTip="Urutkan daftar barang" />
-                </StackPanel>
-            </ScrollViewer>
-
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4">
-                <ToggleButton
-                    IsChecked="{x:Bind ViewModel.IncludeInactive, Mode=TwoWay}"
-                    Padding="8,5"
-                    ToolTipService.ToolTip="Tampilkan barang nonaktif">
-                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE890;" />
-                </ToggleButton>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                <Button
+                    Padding="10,5"
+                    ToolTipService.ToolTip="Filter lanjutan (Jenis, Konsinyasi, Nonaktif)">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE9E9;" />
+                        <TextBlock FontSize="12" Text="Lanjutan" />
+                        <Border
+                            Padding="5,0"
+                            Background="{ThemeResource BrandAccentBrush}"
+                            CornerRadius="8"
+                            Visibility="{x:Bind ViewModel.HasAdvancedFilters, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock
+                                FontSize="10"
+                                FontWeight="SemiBold"
+                                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
+                                Text="{x:Bind ViewModel.AdvancedFilterBadge, Mode=OneWay}" />
+                        </Border>
+                    </StackPanel>
+                    <Button.Flyout>
+                        <Flyout Placement="BottomEdgeAlignedRight">
+                            <StackPanel Width="250" Spacing="10">
+                                <TextBlock FontSize="13" FontWeight="SemiBold" Text="Filter Lanjutan" />
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    Header="Jenis Barang"
+                                    ItemsSource="{x:Bind ViewModel.JenisFilterOptions, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.SelectedJenisOption, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FilterOption">
+                                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <ComboBox
+                                    HorizontalAlignment="Stretch"
+                                    Header="Status Pembelian"
+                                    ItemsSource="{x:Bind ViewModel.KonsinyasiOptions, Mode=OneWay}"
+                                    SelectedItem="{x:Bind ViewModel.SelectedKonsinyasiOption, Mode=TwoWay}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:FilterOption">
+                                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <ToggleSwitch
+                                    Header="Tampilkan Barang Nonaktif"
+                                    IsOn="{x:Bind ViewModel.IncludeInactive, Mode=TwoWay}"
+                                    OffContent="Disembunyikan"
+                                    OnContent="Ditampilkan" />
+                            </StackPanel>
+                        </Flyout>
+                    </Button.Flyout>
+                </Button>
 
                 <Button
                     Command="{x:Bind ViewModel.ResetFiltersCommand}"
@@ -452,7 +506,7 @@
                                     Visibility="{x:Bind ViewModel.HasPreviewImage, Mode=OneWay, Converter={StaticResource BoolToInverseVisibilityConverter}}" />
                                 <Image
                                     HorizontalAlignment="Center"
-                                    Source="{x:Bind ViewModel.PreviewImageUrl, Mode=OneWay}"
+                                    Source="{x:Bind ViewModel.PreviewImageSource, Mode=OneWay}"
                                     Stretch="Uniform"
                                     Visibility="{x:Bind ViewModel.HasPreviewImage, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                             </Grid>

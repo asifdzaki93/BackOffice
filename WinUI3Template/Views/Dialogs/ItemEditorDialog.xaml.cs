@@ -1,7 +1,10 @@
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Windows.Globalization.NumberFormatting;
 using Windows.Storage.Pickers;
+using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 using WinUI3Template.ViewModels.Dialogs;
@@ -19,9 +22,76 @@ public sealed partial class ItemEditorDialog : ContentDialog
         _apiClient = Ioc.Default.GetRequiredService<IKasirApiClient>();
         ViewModel = new ItemEditorViewModel(_apiClient);
         InitializeComponent();
+        ConfigureNumberFormatters();
+    }
+
+    private void ConfigureNumberFormatters()
+    {
+        var rupiahFormatter = new DecimalFormatter
+        {
+            IntegerDigits = 1,
+            FractionDigits = 0,
+            IsGrouped = true,
+            NumberRounder = new IncrementNumberRounder { Increment = 1, RoundingAlgorithm = RoundingAlgorithm.RoundHalfUp }
+        };
+
+        HrgBeliBox.NumberFormatter = rupiahFormatter;
+        LabaRpBox.NumberFormatter = rupiahFormatter;
+        HrgJualBox.NumberFormatter = rupiahFormatter;
+        HppBox.NumberFormatter = rupiahFormatter;
+        KomisiBox.NumberFormatter = rupiahFormatter;
+        NewUnitHargaBox.NumberFormatter = rupiahFormatter;
     }
 
     public Task InitializeAsync(string? editKode = null) => ViewModel.InitializeAsync(editKode);
+
+    private void Dialog_Loaded(object sender, RoutedEventArgs e)
+    {
+        UpdateResponsiveSize();
+        if (XamlRoot is not null)
+        {
+            XamlRoot.Changed -= XamlRoot_Changed;
+            XamlRoot.Changed += XamlRoot_Changed;
+        }
+    }
+
+    private void Dialog_Opened(ContentDialog sender, ContentDialogOpenedEventArgs args)
+    {
+        UpdateResponsiveSize();
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (ViewModel.IsNew) Barcode2Box.Focus(FocusState.Programmatic);
+            else NamaBarangBox.Focus(FocusState.Programmatic);
+        });
+    }
+
+    private void XamlRoot_Changed(XamlRoot sender, XamlRootChangedEventArgs args) => UpdateResponsiveSize();
+
+    private void UpdateResponsiveSize()
+    {
+        if (XamlRoot is null) return;
+        double w = Math.Clamp(XamlRoot.Size.Width - 48, 800, 1140);
+        double bodyMaxH = Math.Max(320, XamlRoot.Size.Height - 165);
+        RootGrid.Width = w;
+        BodyScrollViewer.MaxHeight = bodyMaxH;
+    }
+
+    private async void SaveAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (await ViewModel.SaveAsync())
+            Hide();
+    }
+
+    private async void SaveAndNewAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
+    {
+        args.Handled = true;
+        if (await ViewModel.SaveAsync())
+        {
+            await ViewModel.ResetAndGenerateNextAsync();
+            Barcode2Box.Focus(FocusState.Programmatic);
+        }
+    }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
@@ -32,7 +102,10 @@ public sealed partial class ItemEditorDialog : ContentDialog
     private async void SaveAndNew_Click(object sender, RoutedEventArgs e)
     {
         if (await ViewModel.SaveAsync())
+        {
             await ViewModel.ResetAndGenerateNextAsync();
+            Barcode2Box.Focus(FocusState.Programmatic);
+        }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Hide();
@@ -100,7 +173,7 @@ public sealed partial class ItemEditorDialog : ContentDialog
         var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Divisi Baru", "Kode Divisi", "Nama Divisi",
             (k, n) => _apiClient.PostAsync("/api/master/divisions", new { kodeDivisi = k, namaDivisi = n }));
         if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectDivisi: created);
+            await ViewModel.LoadReferencesAsync(selectDivisi: created, forceRefresh: true);
     }
 
     private async void QuickAddKelompok_Click(object sender, RoutedEventArgs e)
@@ -109,7 +182,7 @@ public sealed partial class ItemEditorDialog : ContentDialog
         var created = await PromptQuickRefAsync(sender as FrameworkElement, $"Tambah Kelompok (Divisi {divKode})", "Kode Kelompok", "Nama Kelompok",
             (k, n) => _apiClient.PostAsync("/api/master/groups", new { kodeKelompok = k, namaKelompok = n, kodeDivisi = divKode }));
         if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectKelompok: created);
+            await ViewModel.LoadReferencesAsync(selectKelompok: created, forceRefresh: true);
     }
 
     private async void QuickAddSatuan_Click(object sender, RoutedEventArgs e)
@@ -117,7 +190,7 @@ public sealed partial class ItemEditorDialog : ContentDialog
         var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Satuan Baru", "Kode Satuan (mis. DUS)", "Nama Satuan",
             (k, n) => _apiClient.PostAsync("/api/master/units", new { kodeSatuan = k, namaSatuan = n }));
         if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectSatuan: created);
+            await ViewModel.LoadReferencesAsync(selectSatuan: created, forceRefresh: true);
     }
 
     private async void QuickAddRak_Click(object sender, RoutedEventArgs e)
@@ -125,7 +198,7 @@ public sealed partial class ItemEditorDialog : ContentDialog
         var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Rak Baru", "Kode Rak (mis. 004)", "Nama Rak",
             (k, n) => _apiClient.PostAsync("/api/master/racks", new { kodeRak = k, namaRak = n }));
         if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectRak: created);
+            await ViewModel.LoadReferencesAsync(selectRak: created, forceRefresh: true);
     }
 
     private async void QuickAddPemasok_Click(object sender, RoutedEventArgs e)
@@ -133,7 +206,7 @@ public sealed partial class ItemEditorDialog : ContentDialog
         var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Pemasok Baru", "Kode Pemasok", "Nama Pemasok",
             (k, n) => _apiClient.PostAsync("/api/master/suppliers", new { kodePemasok = k, namaPemasok = n }));
         if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectPemasok: created);
+            await ViewModel.LoadReferencesAsync(selectPemasok: created, forceRefresh: true);
     }
 
     private async Task<string?> PromptQuickRefAsync(FrameworkElement? anchor, string title, string codeLabel, string nameLabel, Func<string, string, Task<ApiResponse<object>>> saveFunc)
@@ -143,10 +216,10 @@ public sealed partial class ItemEditorDialog : ContentDialog
         var errText = new TextBlock
         {
             FontSize = 11,
-            Foreground = WinUI3Template.Helpers.ThemeBrushHelper.ResolveBrush("StatusDangerFgBrush", WinUI3Template.Helpers.ThemeBrushHelper.GetEffectiveTheme(this)),
+            Foreground = ThemeBrushHelper.ResolveBrush("StatusDangerFgBrush", ThemeBrushHelper.GetEffectiveTheme(this)),
             Visibility = Visibility.Collapsed
         };
-        var panel = new StackPanel { Spacing = 8, MinWidth = 290 };
+        var panel = new StackPanel { Spacing = 8, MinWidth = 280 };
         panel.Children.Add(kodeBox);
         panel.Children.Add(namaBox);
         panel.Children.Add(errText);
@@ -185,7 +258,7 @@ public sealed partial class ItemEditorDialog : ContentDialog
         popup.Content = new StackPanel
         {
             Spacing = 10,
-            Width = 300,
+            Width = 290,
             Children =
             {
                 new TextBlock { Text = title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontSize = 14 },
@@ -194,8 +267,6 @@ public sealed partial class ItemEditorDialog : ContentDialog
             }
         };
 
-        // WinUI 3 hanya mengizinkan 1 ContentDialog terbuka per XamlRoot,
-        // gunakan Flyout ringan agar form barang utama tidak tertutup.
         popup.Closed += (_, _) => tcs.TrySetResult(null);
         popup.ShowAt(anchor ?? this);
         return await tcs.Task;

@@ -30,6 +30,7 @@ public interface IKasirApiClient
         string? stockStatus = null,
         string? sortBy = null,
         string? sortDir = null,
+        bool refresh = false,
         CancellationToken ct = default);
 
     Task<ApiResponse<ItemsSummaryDto>> GetItemsSummaryAsync(
@@ -40,7 +41,11 @@ public interface IKasirApiClient
         string? jenis = null,
         string? konsinyasi = null,
         string? stockStatus = null,
+        bool refresh = false,
         CancellationToken ct = default);
+
+    Task<ApiResponse<MasterLookupsDto>> GetMasterLookupsAsync(bool refresh = false, CancellationToken ct = default);
+    Task<ApiResponse<ScannedItemDto>> ScanItemAsync(string code, CancellationToken ct = default);
 
     Task<ApiResponse<NextPluDto>> GetNextPluAsync(string? divisi = null, string? kelompok = null, CancellationToken ct = default);
     Task<ApiResponse<ItemDetailResponse>> GetItemDetailAsync(string kode, CancellationToken ct = default);

@@ -2,6 +2,8 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Microsoft.UI.Xaml.Media;
+using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 using WinUI3Template.Infrastructure.Helpers;
@@ -152,8 +154,8 @@ public sealed partial class ItemEditorViewModel : ObservableObject
     [ObservableProperty] private WinUI3Template.ViewModels.Pages.FilterOption? _selectedRak;
     [ObservableProperty] private WinUI3Template.ViewModels.Pages.FilterOption? _selectedPemasok;
 
-    // Gambar
-    [ObservableProperty] private string? _imagePreviewPath;
+    // Gambar (bertipe ImageSource? agar x:Bind Image.Source tidak pernah throw ArgumentException saat null)
+    [ObservableProperty] private ImageSource? _imagePreviewSource;
     [ObservableProperty] private bool _hasImage;
     [ObservableProperty] private bool _imageRemoved;
 
@@ -406,7 +408,7 @@ public sealed partial class ItemEditorViewModel : ObservableObject
         Poin = 0;
         Komisi = 0;
         _pendingImagePath = null;
-        ImagePreviewPath = null;
+        ImagePreviewSource = null;
         HasImage = false;
         ImageRemoved = false;
 
@@ -543,17 +545,23 @@ public sealed partial class ItemEditorViewModel : ObservableObject
         ImageRemoved = false;
         if (!string.IsNullOrWhiteSpace(gbr))
         {
-            ImagePreviewPath = $"{_apiClient.GetItemImageUrl(KodeBarang)}?t={DateTime.Now.Ticks}";
-            HasImage = true;
+            ImagePreviewSource = SafeImageHelper.FromUrlOrPath($"{_apiClient.GetItemImageUrl(KodeBarang)}?t={DateTime.Now.Ticks}");
+            HasImage = ImagePreviewSource is not null;
         }
         else
         {
-            ImagePreviewPath = null;
+            ImagePreviewSource = null;
             HasImage = false;
         }
     }
 
-    public async Task LoadReferencesAsync(string? selectDivisi = null, string? selectKelompok = null, string? selectSatuan = null, string? selectRak = null, string? selectPemasok = null)
+    public async Task LoadReferencesAsync(
+        string? selectDivisi = null,
+        string? selectKelompok = null,
+        string? selectSatuan = null,
+        string? selectRak = null,
+        string? selectPemasok = null,
+        bool forceRefresh = false)
     {
         _isLoadingRef = true;
         try
@@ -564,85 +572,59 @@ public sealed partial class ItemEditorViewModel : ObservableObject
             var prevRak = selectRak ?? SelectedRak?.Kode;
             var prevPem = selectPemasok ?? SelectedPemasok?.Kode;
 
-            var divTask = _apiClient.GetRowsAsync("/api/master/divisions");
-            var kelTask = _apiClient.GetRowsAsync("/api/master/groups");
-            var satTask = _apiClient.GetRowsAsync("/api/master/units");
-            var rakTask = _apiClient.GetRowsAsync("/api/master/racks");
-            var pemTask = _apiClient.GetRowsAsync("/api/master/suppliers");
-            await Task.WhenAll(divTask, kelTask, satTask, rakTask, pemTask);
-
-            if (divTask.Result.Success && divTask.Result.Data is not null)
+            var res = await _apiClient.GetMasterLookupsAsync(forceRefresh);
+            if (!res.Success || res.Data is null)
             {
-                DivisiOptions.Clear();
-                foreach (var r in divTask.Result.Data)
-                {
-                    var k = r.GetString("KODE_DIVISI").Trim();
-                    var n = r.GetString("NAMA_DIVISI").Trim();
-                    if (!string.IsNullOrEmpty(k))
-                        DivisiOptions.Add(new(k, string.IsNullOrEmpty(n) ? k : $"{k} - {n}"));
-                }
-                SelectedDivisi = DivisiOptions.FirstOrDefault(x => string.Equals(x.Kode, prevDiv, StringComparison.OrdinalIgnoreCase))
-                    ?? DivisiOptions.FirstOrDefault();
+                ErrorMessage = res.Error ?? "Gagal memuat data referensi.";
+                return;
             }
 
-            if (kelTask.Result.Success && kelTask.Result.Data is not null)
+            DivisiOptions.Clear();
+            foreach (var d in res.Data.Divisions)
             {
-                _allKelompok.Clear();
-                foreach (var r in kelTask.Result.Data)
-                {
-                    var k = r.GetString("KODE_KELOMPOK").Trim();
-                    var n = r.GetString("NAMA_KELOMPOK").Trim();
-                    var d = r.GetString("KODE_DIVISI").Trim();
-                    if (!string.IsNullOrEmpty(k))
-                        _allKelompok.Add(new(k, string.IsNullOrEmpty(n) ? k : $"{k} - {n}", d));
-                }
-                RebuildKelompokOptions(SelectedDivisi?.Kode, prevKel);
+                if (!string.IsNullOrEmpty(d.Kode))
+                    DivisiOptions.Add(new(d.Kode, string.IsNullOrEmpty(d.Nama) ? d.Kode : $"{d.Kode} - {d.Nama}"));
             }
+            SelectedDivisi = DivisiOptions.FirstOrDefault(x => string.Equals(x.Kode, prevDiv, StringComparison.OrdinalIgnoreCase))
+                ?? DivisiOptions.FirstOrDefault();
 
-            if (satTask.Result.Success && satTask.Result.Data is not null)
+            _allKelompok.Clear();
+            foreach (var g in res.Data.Groups)
             {
-                SatuanOptions.Clear();
-                foreach (var r in satTask.Result.Data)
-                {
-                    var k = r.GetString("KODE_SATUAN").Trim();
-                    var n = r.GetString("NAMA_SATUAN").Trim();
-                    if (!string.IsNullOrEmpty(k))
-                        SatuanOptions.Add(new(k, string.IsNullOrEmpty(n) ? k : n));
-                }
-                SelectedSatuan = SatuanOptions.FirstOrDefault(x => string.Equals(x.Kode, prevSat, StringComparison.OrdinalIgnoreCase))
-                    ?? SatuanOptions.FirstOrDefault();
-                NewUnitOption ??= SatuanOptions.FirstOrDefault();
+                if (!string.IsNullOrEmpty(g.Kode))
+                    _allKelompok.Add(new(g.Kode, string.IsNullOrEmpty(g.Nama) ? g.Kode : $"{g.Kode} - {g.Nama}", g.ParentKode));
             }
+            RebuildKelompokOptions(SelectedDivisi?.Kode, prevKel);
 
-            if (rakTask.Result.Success && rakTask.Result.Data is not null)
+            SatuanOptions.Clear();
+            foreach (var s in res.Data.Units)
             {
-                RakOptions.Clear();
-                RakOptions.Add(new("", "- Tanpa Rak -"));
-                foreach (var r in rakTask.Result.Data)
-                {
-                    var k = r.GetString("KODE_RAK").Trim();
-                    var n = r.GetString("NAMA_RAK").Trim();
-                    if (!string.IsNullOrEmpty(k))
-                        RakOptions.Add(new(k, string.IsNullOrEmpty(n) ? k : $"{k} - {n}"));
-                }
-                SelectedRak = RakOptions.FirstOrDefault(x => string.Equals(x.Kode, prevRak, StringComparison.OrdinalIgnoreCase))
-                    ?? RakOptions.FirstOrDefault();
+                if (!string.IsNullOrEmpty(s.Kode))
+                    SatuanOptions.Add(new(s.Kode, string.IsNullOrEmpty(s.Nama) ? s.Kode : s.Nama));
             }
+            SelectedSatuan = SatuanOptions.FirstOrDefault(x => string.Equals(x.Kode, prevSat, StringComparison.OrdinalIgnoreCase))
+                ?? SatuanOptions.FirstOrDefault();
+            NewUnitOption ??= SatuanOptions.FirstOrDefault();
 
-            if (pemTask.Result.Success && pemTask.Result.Data is not null)
+            RakOptions.Clear();
+            RakOptions.Add(new("", "- Tanpa Rak -"));
+            foreach (var r in res.Data.Racks)
             {
-                PemasokOptions.Clear();
-                PemasokOptions.Add(new("", "- Tanpa Pemasok -"));
-                foreach (var r in pemTask.Result.Data)
-                {
-                    var k = r.GetString("KODE_PEMASOK").Trim();
-                    var n = r.GetString("NAMA_PEMASOK").Trim();
-                    if (!string.IsNullOrEmpty(k))
-                        PemasokOptions.Add(new(k, string.IsNullOrEmpty(n) ? k : $"{k} - {n}"));
-                }
-                SelectedPemasok = PemasokOptions.FirstOrDefault(x => string.Equals(x.Kode, prevPem, StringComparison.OrdinalIgnoreCase))
-                    ?? PemasokOptions.FirstOrDefault();
+                if (!string.IsNullOrEmpty(r.Kode))
+                    RakOptions.Add(new(r.Kode, string.IsNullOrEmpty(r.Nama) ? r.Kode : $"{r.Kode} - {r.Nama}"));
             }
+            SelectedRak = RakOptions.FirstOrDefault(x => string.Equals(x.Kode, prevRak, StringComparison.OrdinalIgnoreCase))
+                ?? RakOptions.FirstOrDefault();
+
+            PemasokOptions.Clear();
+            PemasokOptions.Add(new("", "- Tanpa Pemasok -"));
+            foreach (var p in res.Data.Suppliers)
+            {
+                if (!string.IsNullOrEmpty(p.Kode))
+                    PemasokOptions.Add(new(p.Kode, string.IsNullOrEmpty(p.Nama) ? p.Kode : $"{p.Kode} - {p.Nama}"));
+            }
+            SelectedPemasok = PemasokOptions.FirstOrDefault(x => string.Equals(x.Kode, prevPem, StringComparison.OrdinalIgnoreCase))
+                ?? PemasokOptions.FirstOrDefault();
         }
         finally
         {
@@ -679,45 +661,41 @@ public sealed partial class ItemEditorViewModel : ObservableObject
     public void SetPendingImage(string filePath)
     {
         _pendingImagePath = filePath;
-        ImagePreviewPath = filePath;
-        HasImage = true;
+        ImagePreviewSource = SafeImageHelper.FromUrlOrPath(filePath);
+        HasImage = ImagePreviewSource is not null;
         ImageRemoved = false;
     }
 
     public void ClearImage()
     {
         _pendingImagePath = null;
-        ImagePreviewPath = null;
+        ImagePreviewSource = null;
         HasImage = false;
         ImageRemoved = true;
     }
 
-    public async Task<bool> AddUnitAsync()
+    public Task<bool> AddUnitAsync()
     {
         ErrorMessage = null;
         var satKode = NewUnitOption?.Kode?.Trim() ?? string.Empty;
         if (string.IsNullOrWhiteSpace(satKode))
         {
             ErrorMessage = "Pilih satuan konversi terlebih dahulu.";
-            return false;
+            return Task.FromResult(false);
         }
         int konv = Math.Max(1, (int)Math.Round(ItemPricingCalculator.SafeDecimal(NewUnitKonversi)));
         decimal hrg = ItemPricingCalculator.SafeDecimal(NewUnitHarga);
         string bc = NewUnitBarcode.Trim();
 
-        if (!IsNew && !string.IsNullOrWhiteSpace(KodeBarang))
+        if (!string.IsNullOrWhiteSpace(bc))
         {
-            var res = await _apiClient.AddItemUnitAsync(KodeBarang.Trim(), new UnitConversionRequest
+            bool dupLocal = UnitConversions.Any(u =>
+                !string.Equals(u.KodeSatuan, satKode, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(u.SBarcode, bc, StringComparison.OrdinalIgnoreCase));
+            if (dupLocal)
             {
-                KodeSatuan = satKode,
-                JmlKonversi = konv,
-                HrgPersatuan = hrg,
-                SBarcode = bc
-            });
-            if (!res.Success)
-            {
-                ErrorMessage = res.Error ?? "Gagal menambahkan satuan konversi.";
-                return false;
+                ErrorMessage = $"Barcode satuan '{bc}' sudah dipakai satuan lain di daftar ini.";
+                return Task.FromResult(false);
             }
         }
 
@@ -731,22 +709,14 @@ public sealed partial class ItemEditorViewModel : ObservableObject
             SBarcode = bc
         });
         NewUnitBarcode = string.Empty;
-        StatusMessage = $"Satuan {satKode} ditambahkan.";
-        return true;
+        StatusMessage = $"Satuan {satKode} ditambahkan (disimpan saat klik Simpan).";
+        return Task.FromResult(true);
     }
 
-    public async Task RemoveUnitAsync(UnitConversionRow row)
+    public Task RemoveUnitAsync(UnitConversionRow row)
     {
-        if (!IsNew && !string.IsNullOrWhiteSpace(KodeBarang))
-        {
-            var res = await _apiClient.DeleteItemUnitAsync(KodeBarang.Trim(), row.KodeSatuan);
-            if (!res.Success)
-            {
-                ErrorMessage = res.Error ?? "Gagal menghapus satuan konversi.";
-                return;
-            }
-        }
         UnitConversions.Remove(row);
+        return Task.CompletedTask;
     }
 
     public async Task SearchBundleCandidatesAsync()
@@ -807,6 +777,35 @@ public sealed partial class ItemEditorViewModel : ObservableObject
         IsBusy = true;
         try
         {
+            var pricingReq = new ItemPricingRequest
+            {
+                Margin1 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[0].DiscountPercent),
+                Margin2 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[1].DiscountPercent),
+                Margin3 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[2].DiscountPercent),
+                Margin4 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[3].DiscountPercent),
+                Margin5 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[4].DiscountPercent),
+                LevelHrg1 = ItemPricingCalculator.SafeDecimal(PriceLevels[0].Price),
+                LevelHrg2 = ItemPricingCalculator.SafeDecimal(PriceLevels[1].Price),
+                LevelHrg3 = ItemPricingCalculator.SafeDecimal(PriceLevels[2].Price),
+                LevelHrg4 = ItemPricingCalculator.SafeDecimal(PriceLevels[3].Price),
+                LevelHrg5 = ItemPricingCalculator.SafeDecimal(PriceLevels[4].Price),
+                HrgTingkat1Min = ItemPricingCalculator.SafeDecimal(PriceTiers[0].MinQty),
+                HrgTingkat1Max = ItemPricingCalculator.SafeDecimal(PriceTiers[0].MaxQty),
+                HrgTingkat1 = ItemPricingCalculator.SafeDecimal(PriceTiers[0].Price),
+                HrgTingkat2Min = ItemPricingCalculator.SafeDecimal(PriceTiers[1].MinQty),
+                HrgTingkat2Max = ItemPricingCalculator.SafeDecimal(PriceTiers[1].MaxQty),
+                HrgTingkat2 = ItemPricingCalculator.SafeDecimal(PriceTiers[1].Price),
+                HrgTingkat3Min = ItemPricingCalculator.SafeDecimal(PriceTiers[2].MinQty),
+                HrgTingkat3Max = ItemPricingCalculator.SafeDecimal(PriceTiers[2].MaxQty),
+                HrgTingkat3 = ItemPricingCalculator.SafeDecimal(PriceTiers[2].Price),
+                HrgTingkat4Min = ItemPricingCalculator.SafeDecimal(PriceTiers[3].MinQty),
+                HrgTingkat4Max = ItemPricingCalculator.SafeDecimal(PriceTiers[3].MaxQty),
+                HrgTingkat4 = ItemPricingCalculator.SafeDecimal(PriceTiers[3].Price),
+                HrgTingkat5Min = ItemPricingCalculator.SafeDecimal(PriceTiers[4].MinQty),
+                HrgTingkat5Max = ItemPricingCalculator.SafeDecimal(PriceTiers[4].MaxQty),
+                HrgTingkat5 = ItemPricingCalculator.SafeDecimal(PriceTiers[4].Price)
+            };
+
             var req = new UpsertItemRequest
             {
                 KodeBarang = KodeBarang.Trim(),
@@ -838,7 +837,19 @@ public sealed partial class ItemEditorViewModel : ObservableObject
                 Poin = (int)Math.Round(ItemPricingCalculator.SafeDecimal(Poin)),
                 PoinPenukaran = (int)Math.Round(ItemPricingCalculator.SafeDecimal(PoinPenukaran)),
                 Komisi = (int)Math.Round(ItemPricingCalculator.SafeDecimal(Komisi)),
-                Konsinyasi = Konsinyasi ? 1 : 0
+                Konsinyasi = Konsinyasi ? 1 : 0,
+                // Simpan atomik 1 transaksi (Barang + 5 Level + 5 Tingkat + Multi-Satuan + Bundle)
+                Pricing = pricingReq,
+                Units = UnitConversions.Select(u => new UnitConversionRequest
+                {
+                    KodeSatuan = u.KodeSatuan,
+                    JmlKonversi = u.JmlKonversi,
+                    HrgPersatuan = u.HrgPersatuan,
+                    SBarcode = u.SBarcode
+                }).ToList(),
+                BundleComponents = (IsBundleType || BundleComponents.Count > 0)
+                    ? BundleComponents.Select(c => new BundleComponentRequest { KodeBarang = c.KodeBarang, Jml = c.Jml }).ToList()
+                    : null
             };
 
             var saveRes = await _apiClient.UpsertItemAsync(req);
@@ -848,71 +859,12 @@ public sealed partial class ItemEditorViewModel : ObservableObject
                 return false;
             }
 
-            // Ambil PLU yang baru tersimpan bila auto-generated di server
             if (string.IsNullOrWhiteSpace(KodeBarang) && saveRes.Data is JsonElement je && je.TryGetProperty("kodeBarang", out var kbProp))
                 KodeBarang = kbProp.GetString() ?? KodeBarang;
 
             string savedKode = KodeBarang.Trim();
 
-            // Simpan seluruh Level Harga 1-5 & Harga Bertingkat 1-5
-            var pricingReq = new ItemPricingRequest
-            {
-                Margin1 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[0].DiscountPercent),
-                Margin2 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[1].DiscountPercent),
-                Margin3 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[2].DiscountPercent),
-                Margin4 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[3].DiscountPercent),
-                Margin5 = ItemPricingCalculator.SafeSignedDecimal(PriceLevels[4].DiscountPercent),
-                LevelHrg1 = ItemPricingCalculator.SafeDecimal(PriceLevels[0].Price),
-                LevelHrg2 = ItemPricingCalculator.SafeDecimal(PriceLevels[1].Price),
-                LevelHrg3 = ItemPricingCalculator.SafeDecimal(PriceLevels[2].Price),
-                LevelHrg4 = ItemPricingCalculator.SafeDecimal(PriceLevels[3].Price),
-                LevelHrg5 = ItemPricingCalculator.SafeDecimal(PriceLevels[4].Price),
-                HrgTingkat1Min = ItemPricingCalculator.SafeDecimal(PriceTiers[0].MinQty),
-                HrgTingkat1Max = ItemPricingCalculator.SafeDecimal(PriceTiers[0].MaxQty),
-                HrgTingkat1 = ItemPricingCalculator.SafeDecimal(PriceTiers[0].Price),
-                HrgTingkat2Min = ItemPricingCalculator.SafeDecimal(PriceTiers[1].MinQty),
-                HrgTingkat2Max = ItemPricingCalculator.SafeDecimal(PriceTiers[1].MaxQty),
-                HrgTingkat2 = ItemPricingCalculator.SafeDecimal(PriceTiers[1].Price),
-                HrgTingkat3Min = ItemPricingCalculator.SafeDecimal(PriceTiers[2].MinQty),
-                HrgTingkat3Max = ItemPricingCalculator.SafeDecimal(PriceTiers[2].MaxQty),
-                HrgTingkat3 = ItemPricingCalculator.SafeDecimal(PriceTiers[2].Price),
-                HrgTingkat4Min = ItemPricingCalculator.SafeDecimal(PriceTiers[3].MinQty),
-                HrgTingkat4Max = ItemPricingCalculator.SafeDecimal(PriceTiers[3].MaxQty),
-                HrgTingkat4 = ItemPricingCalculator.SafeDecimal(PriceTiers[3].Price),
-                HrgTingkat5Min = ItemPricingCalculator.SafeDecimal(PriceTiers[4].MinQty),
-                HrgTingkat5Max = ItemPricingCalculator.SafeDecimal(PriceTiers[4].MaxQty),
-                HrgTingkat5 = ItemPricingCalculator.SafeDecimal(PriceTiers[4].Price)
-            };
-            var priceRes = await _apiClient.UpdateItemPricingAsync(savedKode, pricingReq);
-            if (!priceRes.Success)
-            {
-                ErrorMessage = $"Barang tersimpan, namun gagal menyimpan level/tingkat harga: {priceRes.Error}";
-                return false;
-            }
-
-            // Simpan konversi satuan saat mode baru
-            if (IsNew)
-            {
-                foreach (var u in UnitConversions)
-                {
-                    await _apiClient.AddItemUnitAsync(savedKode, new UnitConversionRequest
-                    {
-                        KodeSatuan = u.KodeSatuan,
-                        JmlKonversi = u.JmlKonversi,
-                        HrgPersatuan = u.HrgPersatuan,
-                        SBarcode = u.SBarcode
-                    });
-                }
-            }
-
-            // Simpan komponen bundle bila ada atau berjenis Barang Gabungan
-            if (IsBundleType || BundleComponents.Count > 0)
-            {
-                var comps = BundleComponents.Select(c => new BundleComponentRequest { KodeBarang = c.KodeBarang, Jml = c.Jml }).ToList();
-                await _apiClient.UpdateItemBundleAsync(savedKode, comps);
-            }
-
-            // Upload / hapus gambar BLOB
+            // Upload / hapus gambar BLOB hanya jika ada perubahan foto
             if (!string.IsNullOrWhiteSpace(_pendingImagePath) && File.Exists(_pendingImagePath))
             {
                 var imgRes = await _apiClient.UploadItemImageAsync(savedKode, _pendingImagePath);

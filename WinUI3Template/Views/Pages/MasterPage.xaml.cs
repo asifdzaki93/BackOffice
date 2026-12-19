@@ -297,7 +297,7 @@ public sealed partial class MasterPage : Page
     private async void RefreshAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
         args.Handled = true;
-        await ViewModel.LoadCommand.ExecuteAsync(null);
+        await ViewModel.RefreshCommand.ExecuteAsync(null);
     }
 
     private void SearchAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)

@@ -79,6 +79,7 @@ public sealed class KasirApiClient : IKasirApiClient
         string? stockStatus = null,
         string? sortBy = null,
         string? sortDir = null,
+        bool refresh = false,
         CancellationToken ct = default)
     {
         var qs = new List<string>
@@ -95,6 +96,7 @@ public sealed class KasirApiClient : IKasirApiClient
         if (!string.IsNullOrWhiteSpace(stockStatus)) qs.Add($"stockStatus={Uri.EscapeDataString(stockStatus.Trim())}");
         if (!string.IsNullOrWhiteSpace(sortBy)) qs.Add($"sortBy={Uri.EscapeDataString(sortBy.Trim())}");
         if (!string.IsNullOrWhiteSpace(sortDir)) qs.Add($"sortDir={Uri.EscapeDataString(sortDir.Trim())}");
+        if (refresh) qs.Add("refresh=true");
 
         return SendAsync<List<ItemDto>>(HttpMethod.Get, $"/api/master/items?{string.Join("&", qs)}", null, ct);
     }
@@ -107,6 +109,7 @@ public sealed class KasirApiClient : IKasirApiClient
         string? jenis = null,
         string? konsinyasi = null,
         string? stockStatus = null,
+        bool refresh = false,
         CancellationToken ct = default)
     {
         var qs = new List<string> { $"includeInactive={includeInactive.ToString().ToLowerInvariant()}" };
@@ -116,9 +119,16 @@ public sealed class KasirApiClient : IKasirApiClient
         if (!string.IsNullOrWhiteSpace(jenis)) qs.Add($"jenis={Uri.EscapeDataString(jenis.Trim())}");
         if (!string.IsNullOrWhiteSpace(konsinyasi)) qs.Add($"konsinyasi={Uri.EscapeDataString(konsinyasi.Trim())}");
         if (!string.IsNullOrWhiteSpace(stockStatus)) qs.Add($"stockStatus={Uri.EscapeDataString(stockStatus.Trim())}");
+        if (refresh) qs.Add("refresh=true");
 
         return SendAsync<ItemsSummaryDto>(HttpMethod.Get, $"/api/master/items/summary?{string.Join("&", qs)}", null, ct);
     }
+
+    public Task<ApiResponse<MasterLookupsDto>> GetMasterLookupsAsync(bool refresh = false, CancellationToken ct = default) =>
+        SendAsync<MasterLookupsDto>(HttpMethod.Get, refresh ? "/api/master/lookups?refresh=true" : "/api/master/lookups", null, ct);
+
+    public Task<ApiResponse<ScannedItemDto>> ScanItemAsync(string code, CancellationToken ct = default) =>
+        SendAsync<ScannedItemDto>(HttpMethod.Get, $"/api/master/items/scan/{Uri.EscapeDataString(code.Trim())}", null, ct);
 
     public Task<ApiResponse<NextPluDto>> GetNextPluAsync(string? divisi = null, string? kelompok = null, CancellationToken ct = default)
     {

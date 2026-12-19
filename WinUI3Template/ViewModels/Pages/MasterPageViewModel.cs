@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.UI.Xaml.Media;
 using WinUI3Template.Core.Contracts.Services;
 using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
@@ -46,12 +47,21 @@ public partial class MasterPageViewModel : ObservableRecipient
     private FilterOption? _selectedKelompokOption;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    [NotifyPropertyChangedFor(nameof(AdvancedFilterCount))]
+    [NotifyPropertyChangedFor(nameof(HasAdvancedFilters))]
+    [NotifyPropertyChangedFor(nameof(AdvancedFilterBadge))]
     private FilterOption? _selectedJenisOption;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    [NotifyPropertyChangedFor(nameof(AdvancedFilterCount))]
+    [NotifyPropertyChangedFor(nameof(HasAdvancedFilters))]
+    [NotifyPropertyChangedFor(nameof(AdvancedFilterBadge))]
     private FilterOption? _selectedKonsinyasiOption;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    [NotifyPropertyChangedFor(nameof(AdvancedFilterCount))]
+    [NotifyPropertyChangedFor(nameof(HasAdvancedFilters))]
+    [NotifyPropertyChangedFor(nameof(AdvancedFilterBadge))]
     private bool _includeInactive;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
@@ -98,8 +108,8 @@ public partial class MasterPageViewModel : ObservableRecipient
     [ObservableProperty] private ItemDto? _selectedItem;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasPreviewImage))]
-    private string? _previewImageUrl;
-    public bool HasPreviewImage => !string.IsNullOrWhiteSpace(PreviewImageUrl);
+    private ImageSource? _previewImageSource;
+    public bool HasPreviewImage => PreviewImageSource is not null;
     [ObservableProperty] private string _previewBarcode2 = "-";
     [ObservableProperty] private string _previewLokasi = "-";
     [ObservableProperty] private string _previewPemasok = "-";
@@ -154,6 +164,14 @@ public partial class MasterPageViewModel : ObservableRecipient
     private CancellationTokenSource? _itemsCts;
     private bool _filtersLoaded;
     private bool _isUpdatingFilters;
+    private bool _forceRefreshNext;
+
+    public int AdvancedFilterCount =>
+        ((SelectedJenisOption?.Kode ?? "all") != "all" ? 1 : 0) +
+        ((SelectedKonsinyasiOption?.Kode ?? "all") != "all" ? 1 : 0) +
+        (IncludeInactive ? 1 : 0);
+    public bool HasAdvancedFilters => AdvancedFilterCount > 0;
+    public string AdvancedFilterBadge => AdvancedFilterCount.ToString();
 
     public bool HasActiveFilters =>
         !string.IsNullOrEmpty(SelectedDivisiOption?.Kode) ||
@@ -413,72 +431,60 @@ public partial class MasterPageViewModel : ObservableRecipient
         await ReloadItemsFromFilterAsync();
     }
 
-    private async Task EnsureFilterOptionsLoadedAsync()
+    private async Task EnsureFilterOptionsLoadedAsync(bool forceRefresh = false)
     {
-        if (_filtersLoaded) return;
+        if (_filtersLoaded && !forceRefresh) return;
 
-        var divTask = _apiClient.GetRowsAsync("/api/master/divisions");
-        var grpTask = _apiClient.GetRowsAsync("/api/master/groups");
-        await Task.WhenAll(divTask, grpTask);
+        var res = await _apiClient.GetMasterLookupsAsync(forceRefresh);
+        if (!res.Success || res.Data is null) return;
 
         _isUpdatingFilters = true;
         try
         {
-            if (divTask.Result.Success && divTask.Result.Data is not null)
+            var prevDiv = SelectedDivisiOption?.Kode ?? string.Empty;
+            _divisiNames.Clear();
+            Divisions.Clear();
+            var allDiv = new FilterOption("", "Semua Divisi");
+            Divisions.Add(allDiv);
+            foreach (var d in res.Data.Divisions)
             {
-                var prevDiv = SelectedDivisiOption?.Kode ?? string.Empty;
-                _divisiNames.Clear();
-                Divisions.Clear();
-                var allDiv = new FilterOption("", "Semua Divisi");
-                Divisions.Add(allDiv);
-                foreach (var r in divTask.Result.Data)
+                if (!string.IsNullOrEmpty(d.Kode))
                 {
-                    var kode = r.GetString("KODE_DIVISI").Trim();
-                    var nama = r.GetString("NAMA_DIVISI").Trim();
-                    if (!string.IsNullOrEmpty(kode))
-                    {
-                        var label = string.IsNullOrEmpty(nama) ? kode : nama;
-                        _divisiNames[kode] = label;
-                        Divisions.Add(new(kode, label));
-                    }
+                    var label = string.IsNullOrEmpty(d.Nama) ? d.Kode : d.Nama;
+                    _divisiNames[d.Kode] = label;
+                    Divisions.Add(new(d.Kode, label));
                 }
-                SelectedDivisiOption = Divisions.FirstOrDefault(d => string.Equals(d.Kode, prevDiv, StringComparison.OrdinalIgnoreCase)) ?? allDiv;
             }
+            SelectedDivisiOption = Divisions.FirstOrDefault(d => string.Equals(d.Kode, prevDiv, StringComparison.OrdinalIgnoreCase)) ?? allDiv;
 
-            if (grpTask.Result.Success && grpTask.Result.Data is not null)
+            _allGroups.Clear();
+            _kelompokNames.Clear();
+            foreach (var g in res.Data.Groups)
             {
-                _allGroups.Clear();
-                _kelompokNames.Clear();
-                foreach (var r in grpTask.Result.Data)
+                if (!string.IsNullOrEmpty(g.Kode))
                 {
-                    var kode = r.GetString("KODE_KELOMPOK").Trim();
-                    var nama = r.GetString("NAMA_KELOMPOK").Trim();
-                    var div = r.GetString("KODE_DIVISI").Trim();
-                    if (!string.IsNullOrEmpty(kode))
-                    {
-                        var label = string.IsNullOrEmpty(nama) ? kode : nama;
-                        _kelompokNames[kode] = label;
-                        _allGroups.Add(new(kode, label, div));
-                    }
+                    var label = string.IsNullOrEmpty(g.Nama) ? g.Kode : g.Nama;
+                    _kelompokNames[g.Kode] = label;
+                    _allGroups.Add(new(g.Kode, label, g.ParentKode));
                 }
-                RebuildFilteredGroups();
             }
-
-            if (divTask.Result.Success && grpTask.Result.Success)
-                _filtersLoaded = true;
+            RebuildFilteredGroups();
+            _filtersLoaded = true;
         }
         finally
         {
             _isUpdatingFilters = false;
         }
+        OnPropertyChanged(nameof(SelectedDivisiOption));
+        OnPropertyChanged(nameof(SelectedKelompokOption));
     }
 
     public void SelectItemForPreview(ItemDto item)
     {
         SelectedItem = item;
-        PreviewImageUrl = string.IsNullOrWhiteSpace(item.Gambar)
+        PreviewImageSource = string.IsNullOrWhiteSpace(item.Gambar)
             ? null
-            : $"{_apiClient.GetItemImageUrl(item.KodeBarang)}?t={DateTime.Now.Ticks}";
+            : SafeImageHelper.FromUrlOrPath($"{_apiClient.GetItemImageUrl(item.KodeBarang)}?t={DateTime.Now.Ticks}");
         PreviewBarcode2 = string.IsNullOrWhiteSpace(item.Barcode2) ? "-" : item.Barcode2;
 
         var divLabel = !string.IsNullOrWhiteSpace(item.Divisi) && _divisiNames.TryGetValue(item.Divisi, out var dn) ? dn : (item.Divisi ?? "-");
@@ -502,6 +508,14 @@ public partial class MasterPageViewModel : ObservableRecipient
 
     [RelayCommand]
     private void CloseDetail() => IsDetailOpen = false;
+
+    [RelayCommand]
+    public async Task RefreshAsync()
+    {
+        _filtersLoaded = false;
+        _forceRefreshNext = true;
+        await LoadAsync();
+    }
 
     [RelayCommand]
     public async Task LoadAsync()
@@ -531,6 +545,7 @@ public partial class MasterPageViewModel : ObservableRecipient
     public async Task ReloadAfterEditorAsync(string? updatedKode = null)
     {
         _filtersLoaded = false;
+        _forceRefreshNext = true;
         await LoadAsync();
         if (!string.IsNullOrWhiteSpace(updatedKode) && Items is not null)
         {
@@ -564,7 +579,10 @@ public partial class MasterPageViewModel : ObservableRecipient
         _itemsCts = cts;
         var ct = cts.Token;
 
-        await EnsureFilterOptionsLoadedAsync();
+        bool forceRefresh = _forceRefreshNext;
+        _forceRefreshNext = false;
+
+        await EnsureFilterOptionsLoadedAsync(forceRefresh);
         if (ct.IsCancellationRequested) return;
 
         var divisiKode = SelectedDivisiOption?.Kode;
@@ -584,6 +602,7 @@ public partial class MasterPageViewModel : ObservableRecipient
             jenis: jenisKode is null or "all" ? null : jenisKode,
             konsinyasi: konsiKode is null or "all" ? null : konsiKode,
             stockStatus: stockStatus,
+            refresh: forceRefresh,
             ct: ct);
 
         var collection = new IncrementalLoadingCollection<ItemDto>(async (page, limit) =>
@@ -600,6 +619,7 @@ public partial class MasterPageViewModel : ObservableRecipient
                 stockStatus: stockStatus,
                 sortBy: sortBy,
                 sortDir: sortDir,
+                refresh: forceRefresh && page == 1,
                 ct: ct);
 
             if (ct.IsCancellationRequested)
