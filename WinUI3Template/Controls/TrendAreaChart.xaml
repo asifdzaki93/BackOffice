@@ -9,7 +9,7 @@
     <Grid>
         <Canvas
             x:Name="ChartCanvas"
-            Height="200"
+            Height="155"
             SizeChanged="ChartCanvas_SizeChanged" />
         <TextBlock
             x:Name="EmptyText"

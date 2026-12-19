@@ -9,169 +9,216 @@
     Loaded="Page_Loaded"
     mc:Ignorable="d">
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Padding="0,0,0,24" Spacing="12">
-            <!-- Top Header Bar -->
-            <controls:PageHeaderBar
-                HasAlert="{x:Bind ViewModel.HasAlerts, Mode=OneWay}"
-                PeriodLabel="{x:Bind ViewModel.PeriodText, Mode=OneWay}"
-                RefreshClicked="Header_RefreshClicked"
-                ShowRefresh="True"
-                Subtitle="{x:Bind ViewModel.SubtitleText, Mode=OneWay}"
-                Title="Dashboard"
-                UserLabel="{x:Bind ViewModel.UserLabel, Mode=OneWay}" />
+    <Grid RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" MinHeight="180" />
+        </Grid.RowDefinitions>
 
-            <!-- Filter Periode & Tanggal Statistik -->
-            <Grid ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+        <!-- Top Header Bar -->
+        <controls:PageHeaderBar
+            Grid.Row="0"
+            HasAlert="{x:Bind ViewModel.HasAlerts, Mode=OneWay}"
+            PeriodLabel="{x:Bind ViewModel.PeriodText, Mode=OneWay}"
+            RefreshClicked="Header_RefreshClicked"
+            ShowRefresh="True"
+            Subtitle="{x:Bind ViewModel.SubtitleText, Mode=OneWay}"
+            Title="Dashboard"
+            UserLabel="{x:Bind ViewModel.UserLabel, Mode=OneWay}" />
 
-                <ComboBox
-                    SelectedIndex="{x:Bind ViewModel.SelectedPeriodIndex, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Pilih rentang periode statistik">
-                    <ComboBoxItem Content="Hari Ini" />
-                    <ComboBoxItem Content="Kemarin" />
-                    <ComboBoxItem Content="7 Hari Terakhir" />
-                    <ComboBoxItem Content="30 Hari Terakhir" />
-                    <ComboBoxItem Content="Bulan Ini" />
-                    <ComboBoxItem Content="Kustom Tanggal" />
-                </ComboBox>
+        <!-- Filter Periode & Tanggal Statistik -->
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-                <StackPanel
-                    Grid.Column="1"
-                    Orientation="Horizontal"
-                    Spacing="8"
-                    Visibility="{x:Bind ViewModel.IsCustomPeriod, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <CalendarDatePicker Date="{x:Bind ViewModel.FromDate, Mode=TwoWay}" ToolTipService.ToolTip="Dari tanggal" />
-                    <CalendarDatePicker Date="{x:Bind ViewModel.ToDate, Mode=TwoWay}" ToolTipService.ToolTip="Sampai tanggal" />
-                    <Button Command="{x:Bind ViewModel.LoadCommand}" Content="Terapkan" Style="{StaticResource AccentButtonStyle}" />
-                </StackPanel>
-            </Grid>
+            <ComboBox
+                SelectedIndex="{x:Bind ViewModel.SelectedPeriodIndex, Mode=TwoWay}"
+                ToolTipService.ToolTip="Pilih rentang periode statistik">
+                <ComboBoxItem Content="Hari Ini" />
+                <ComboBoxItem Content="Kemarin" />
+                <ComboBoxItem Content="7 Hari Terakhir" />
+                <ComboBoxItem Content="30 Hari Terakhir" />
+                <ComboBoxItem Content="Bulan Ini" />
+                <ComboBoxItem Content="Kustom Tanggal" />
+            </ComboBox>
 
-            <!-- Status Loading & Error Koneksi -->
-            <controls:ConnectionStatusBanner
-                ErrorDetail="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                ErrorKind="{x:Bind ViewModel.ErrorKind, Mode=OneWay}"
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="8"
+                Visibility="{x:Bind ViewModel.IsCustomPeriod, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <CalendarDatePicker Date="{x:Bind ViewModel.FromDate, Mode=TwoWay}" ToolTipService.ToolTip="Dari tanggal" />
+                <CalendarDatePicker Date="{x:Bind ViewModel.ToDate, Mode=TwoWay}" ToolTipService.ToolTip="Sampai tanggal" />
+                <Button Command="{x:Bind ViewModel.LoadCommand}" Content="Terapkan" Style="{StaticResource AccentButtonStyle}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Status Loading & Error Koneksi -->
+        <controls:ConnectionStatusBanner
+            Grid.Row="2"
+            ErrorDetail="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+            ErrorKind="{x:Bind ViewModel.ErrorKind, Mode=OneWay}"
+            IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+            LoadingText="Memuat statistik dashboard..."
+            RetryClicked="Header_RefreshClicked" />
+
+        <!-- 4 KPI Cards Sejajar (dengan Skeleton saat IsLoading=true) -->
+        <Grid Grid.Row="3" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <controls:KpiCard
+                Grid.Column="0"
+                FooterText="{x:Bind ViewModel.OmzetFooter, Mode=OneWay}"
                 IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                LoadingText="Memuat statistik dashboard..."
-                RetryClicked="Header_RefreshClicked" />
+                Title="Omzet Bersih"
+                ValueText="{x:Bind ViewModel.OmzetText, Mode=OneWay}" />
 
-            <!-- 4 KPI Cards Sejajar (dengan Skeleton saat IsLoading=true) -->
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+            <controls:KpiCard
+                Grid.Column="1"
+                FooterText="{x:Bind ViewModel.MarginFooter, Mode=OneWay}"
+                IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                ProgressValue="{x:Bind ViewModel.MarginPercent, Mode=OneWay}"
+                ShowProgress="True"
+                Title="Laba Kotor"
+                ValueText="{x:Bind ViewModel.LabaKotorText, Mode=OneWay}" />
 
-                <controls:KpiCard
-                    Grid.Column="0"
-                    FooterText="{x:Bind ViewModel.OmzetFooter, Mode=OneWay}"
-                    IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                    Title="Omzet Bersih"
-                    ValueText="{x:Bind ViewModel.OmzetText, Mode=OneWay}" />
+            <controls:KpiCard
+                Grid.Column="2"
+                FooterText="{x:Bind ViewModel.TransaksiFooter, Mode=OneWay}"
+                IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                Title="Total Transaksi"
+                ValueText="{x:Bind ViewModel.TransaksiText, Mode=OneWay}" />
 
-                <controls:KpiCard
-                    Grid.Column="1"
-                    FooterText="{x:Bind ViewModel.MarginFooter, Mode=OneWay}"
-                    IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                    ProgressValue="{x:Bind ViewModel.MarginPercent, Mode=OneWay}"
-                    ShowProgress="True"
-                    Title="Laba Kotor"
-                    ValueText="{x:Bind ViewModel.LabaKotorText, Mode=OneWay}" />
+            <controls:KpiCard
+                Grid.Column="3"
+                BadgeText="{x:Bind ViewModel.PiutangHutangBadge, Mode=OneWay}"
+                FooterText="{x:Bind ViewModel.PiutangHutangFooter, Mode=OneWay}"
+                IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                Title="Total Piutang"
+                ValueText="{x:Bind ViewModel.PiutangHutangText, Mode=OneWay}" />
+        </Grid>
 
-                <controls:KpiCard
-                    Grid.Column="2"
-                    FooterText="{x:Bind ViewModel.TransaksiFooter, Mode=OneWay}"
-                    IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                    Title="Total Transaksi"
-                    ValueText="{x:Bind ViewModel.TransaksiText, Mode=OneWay}" />
+        <!-- Grafik Tren Penjualan -->
+        <Border Grid.Row="4" Padding="14,12" Style="{StaticResource CardContainerStyle}">
+            <StackPanel Spacing="6">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="Tren Penjualan" />
+                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.ChartSubtitle, Mode=OneWay}" />
+                    </StackPanel>
+                    <Border
+                        Grid.Column="1"
+                        Padding="10,4"
+                        VerticalAlignment="Center"
+                        Background="{ThemeResource CardSubtleBrush}"
+                        CornerRadius="8">
+                        <TextBlock FontSize="12" Text="{x:Bind ViewModel.PeakHourLabel, Mode=OneWay}" />
+                    </Border>
+                </Grid>
+                <controls:TrendAreaChart Items="{x:Bind ViewModel.HourlyPoints, Mode=OneWay}" />
+            </StackPanel>
+        </Border>
 
-                <controls:KpiCard
-                    Grid.Column="3"
-                    BadgeText="{x:Bind ViewModel.PiutangHutangBadge, Mode=OneWay}"
-                    FooterText="{x:Bind ViewModel.PiutangHutangFooter, Mode=OneWay}"
-                    IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                    Title="Total Piutang"
-                    ValueText="{x:Bind ViewModel.PiutangHutangText, Mode=OneWay}" />
-            </Grid>
+        <!-- 2 Kolom Bawah: Hanya ListView data yang bisa di-scroll -->
+        <Grid Grid.Row="5" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-            <!-- Grafik Tren Penjualan -->
-            <Border Padding="18" Style="{StaticResource CardContainerStyle}">
-                <StackPanel Spacing="8">
-                    <Grid>
+            <Border Grid.Column="0" Padding="14,12" Style="{StaticResource CardContainerStyle}">
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" FontSize="15" FontWeight="SemiBold" Text="Perlu Tindakan" />
+                    <SelectorBar Grid.Row="1" SelectionChanged="ActionTab_SelectionChanged">
+                        <SelectorBarItem IsSelected="True" Tag="0" Text="Stok Kritis" />
+                        <SelectorBarItem Tag="1" Text="Jatuh Tempo" />
+                    </SelectorBar>
+                    <ListView
+                        Grid.Row="2"
+                        ItemsSource="{x:Bind ViewModel.ActionItems}"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        SelectionMode="None">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DashboardActionItem">
+                                <Grid Padding="2,6" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock FontSize="13" FontWeight="Medium" Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Subtitle}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" Click="ActionItem_Click" Content="{x:Bind ActionLabel}" FontSize="12" Padding="10,4" Tag="{x:Bind}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Padding="14,12" Style="{StaticResource CardContainerStyle}">
+                <Grid RowSpacing="8">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <StackPanel>
-                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="Tren Penjualan" />
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.ChartSubtitle, Mode=OneWay}" />
-                        </StackPanel>
-                        <Border
-                            Grid.Column="1"
-                            Padding="10,4"
-                            VerticalAlignment="Center"
-                            Background="{ThemeResource CardSubtleBrush}"
-                            CornerRadius="8">
-                            <TextBlock FontSize="12" Text="{x:Bind ViewModel.PeakHourLabel, Mode=OneWay}" />
-                        </Border>
+                        <TextBlock VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Text="Transaksi Terakhir" />
+                        <Button Grid.Column="1" Command="{x:Bind ViewModel.GoToSalesCommand}" Content="Lihat Semua Transaksi" FontSize="12" Padding="10,4" />
                     </Grid>
-                    <controls:TrendAreaChart Items="{x:Bind ViewModel.HourlyPoints, Mode=OneWay}" />
-                </StackPanel>
-            </Border>
 
-            <!-- 2 Kolom Bawah: Perlu Tindakan & Transaksi Terakhir -->
-            <Grid ColumnSpacing="12">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+                    <!-- Header Kolom Tetap -->
+                    <Grid Grid.Row="1" Padding="8,4" ColumnSpacing="8" Opacity="0.65">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="55" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="95" />
+                            <ColumnDefinition Width="75" />
+                            <ColumnDefinition Width="65" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Grid.Column="0" FontSize="11" Text="Waktu" />
+                        <TextBlock Grid.Column="1" FontSize="11" Text="No. Struk" />
+                        <TextBlock Grid.Column="2" FontSize="11" Text="Total" />
+                        <TextBlock Grid.Column="3" FontSize="11" Text="Metode" />
+                        <TextBlock Grid.Column="4" FontSize="11" Text="Status" />
+                    </Grid>
 
-                <Border Grid.Column="0" Padding="18" Style="{StaticResource CardContainerStyle}">
-                    <StackPanel Spacing="10">
-                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="Perlu Tindakan" />
-                        <SelectorBar SelectionChanged="ActionTab_SelectionChanged">
-                            <SelectorBarItem IsSelected="True" Tag="0" Text="Stok Kritis" />
-                            <SelectorBarItem Tag="1" Text="Jatuh Tempo" />
-                        </SelectorBar>
-                        <ListView ItemsSource="{x:Bind ViewModel.ActionItems}" SelectionMode="None">
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:DashboardActionItem">
-                                    <Grid Padding="2,6" ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="Auto" />
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock FontSize="13" FontWeight="Medium" Text="{x:Bind Title}" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Subtitle}" />
-                                        </StackPanel>
-                                        <Button Grid.Column="1" Click="ActionItem_Click" Content="{x:Bind ActionLabel}" FontSize="12" Padding="10,4" Tag="{x:Bind}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </StackPanel>
-                </Border>
-
-                <Border Grid.Column="1" Padding="18" Style="{StaticResource CardContainerStyle}">
-                    <StackPanel Spacing="10">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Text="Transaksi Terakhir" />
-                            <Button Grid.Column="1" Command="{x:Bind ViewModel.GoToSalesCommand}" Content="Lihat Semua Transaksi" FontSize="12" Padding="10,4" />
-                        </Grid>
-
-                        <ListView ItemsSource="{x:Bind ViewModel.RecentSales}" SelectionMode="None">
-                            <ListView.Header>
-                                <Grid Padding="8,4" ColumnSpacing="8" Opacity="0.65">
+                    <ListView
+                        Grid.Row="2"
+                        ItemsSource="{x:Bind ViewModel.RecentSales}"
+                        ScrollViewer.VerticalScrollBarVisibility="Auto"
+                        SelectionMode="None">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DashboardRecentSaleItem">
+                                <Grid Padding="4,6" ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="55" />
                                         <ColumnDefinition Width="*" />
@@ -179,35 +226,17 @@
                                         <ColumnDefinition Width="75" />
                                         <ColumnDefinition Width="65" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" FontSize="11" Text="Waktu" />
-                                    <TextBlock Grid.Column="1" FontSize="11" Text="No. Struk" />
-                                    <TextBlock Grid.Column="2" FontSize="11" Text="Total" />
-                                    <TextBlock Grid.Column="3" FontSize="11" Text="Metode" />
-                                    <TextBlock Grid.Column="4" FontSize="11" Text="Status" />
+                                    <TextBlock Grid.Column="0" FontSize="12" Text="{x:Bind Waktu}" />
+                                    <TextBlock Grid.Column="1" FontSize="12" Text="{x:Bind NoStruk}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" FontSize="12" FontWeight="Medium" Text="{x:Bind TotalText}" />
+                                    <TextBlock Grid.Column="3" FontSize="12" Text="{x:Bind Metode}" />
+                                    <TextBlock Grid.Column="4" FontSize="12" Foreground="{x:Bind Status, Converter={StaticResource StatusFgBrushConverter}}" Text="{x:Bind Status}" />
                                 </Grid>
-                            </ListView.Header>
-                            <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:DashboardRecentSaleItem">
-                                    <Grid Padding="4,6" ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="55" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="95" />
-                                            <ColumnDefinition Width="75" />
-                                            <ColumnDefinition Width="65" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" FontSize="12" Text="{x:Bind Waktu}" />
-                                        <TextBlock Grid.Column="1" FontSize="12" Text="{x:Bind NoStruk}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="2" FontSize="12" FontWeight="Medium" Text="{x:Bind TotalText}" />
-                                        <TextBlock Grid.Column="3" FontSize="12" Text="{x:Bind Metode}" />
-                                        <TextBlock Grid.Column="4" FontSize="12" Foreground="{x:Bind Status, Converter={StaticResource StatusFgBrushConverter}}" Text="{x:Bind Status}" />
-                                    </Grid>
-                                </DataTemplate>
-                            </ListView.ItemTemplate>
-                        </ListView>
-                    </StackPanel>
-                </Border>
-            </Grid>
-        </StackPanel>
-    </ScrollViewer>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
 </Page>
