@@ -2,11 +2,10 @@ using Microsoft.UI;
 using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
-using Windows.UI;
+using WinUI3Template.Helpers;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace WinUI3Template.Controls;
@@ -44,30 +43,16 @@ public sealed class CategoryPieSliceItem
 
 public sealed partial class CategoryPieChart : UserControl
 {
-    private static readonly Color[] LightPalette =
+    private static readonly string[] SeriesKeys =
     [
-        Color.FromArgb(255, 15, 108, 189),   // Blue
-        Color.FromArgb(255, 224, 122, 34),   // Amber/Orange
-        Color.FromArgb(255, 16, 124, 65),    // Green
-        Color.FromArgb(255, 122, 79, 209),   // Violet
-        Color.FromArgb(255, 209, 52, 56),    // Red
-        Color.FromArgb(255, 0, 130, 114),    // Teal
-        Color.FromArgb(255, 202, 80, 16),    // Rust
+        "ChartSeries1Brush",
+        "ChartSeries2Brush",
+        "ChartSeries3Brush",
+        "ChartSeries4Brush",
+        "ChartSeries5Brush",
+        "ChartSeries6Brush",
+        "ChartSeries7Brush",
     ];
-
-    private static readonly Color[] DarkPalette =
-    [
-        Color.FromArgb(255, 76, 194, 255),   // Sky Blue
-        Color.FromArgb(255, 245, 158, 66),   // Amber
-        Color.FromArgb(255, 109, 213, 140),  // Mint Green
-        Color.FromArgb(255, 180, 148, 255),  // Lavender
-        Color.FromArgb(255, 248, 113, 113),  // Coral Red
-        Color.FromArgb(255, 79, 209, 197),   // Aqua Teal
-        Color.FromArgb(255, 251, 191, 36),   // Gold
-    ];
-
-    private static readonly Color OtherLightColor = Color.FromArgb(255, 107, 114, 128);
-    private static readonly Color OtherDarkColor = Color.FromArgb(255, 156, 163, 175);
 
     public static readonly DependencyProperty ItemsProperty =
         DependencyProperty.Register(nameof(Items), typeof(IList<CategoryPieSliceItem>), typeof(CategoryPieChart),
@@ -128,18 +113,13 @@ public sealed partial class CategoryPieChart : UserControl
 
         EmptyText.Visibility = Visibility.Collapsed;
 
-        bool isDark = ActualTheme == ElementTheme.Dark;
-        var palette = isDark ? DarkPalette : LightPalette;
-        var otherColor = isDark ? OtherDarkColor : OtherLightColor;
-        var separatorBrush = Application.Current?.Resources.TryGetValue("CardSurfaceBrush", out var sb) == true && sb is Brush b
-            ? b
-            : new SolidColorBrush(Colors.Transparent);
-        var secondaryTextBrush = Application.Current?.Resources.TryGetValue("TextFillColorSecondaryBrush", out var st) == true && st is Brush tb
-            ? tb
-            : new SolidColorBrush(Colors.Gray);
-        var subtleBgBrush = Application.Current?.Resources.TryGetValue("CardSubtleBrush", out var sbg) == true && sbg is Brush sbb
-            ? sbb
-            : new SolidColorBrush(Color.FromArgb(40, 128, 128, 128));
+        var theme = ThemeBrushHelper.GetEffectiveTheme(this);
+        var separatorBrush = ThemeBrushHelper.ResolveBrush("CardSurfaceBrush", theme);
+        var primaryTextBrush = ThemeBrushHelper.ResolveBrush("TextFillColorPrimaryBrush", theme);
+        var secondaryTextBrush = ThemeBrushHelper.ResolveBrush("TextFillColorSecondaryBrush", theme);
+        var subtleBgBrush = ThemeBrushHelper.ResolveBrush("CardSubtleBrush", theme);
+        var otherBrush = ThemeBrushHelper.ResolveBrush("ChartSeriesOtherBrush", theme);
+        var transparentBrush = new SolidColorBrush(Colors.Transparent);
 
         string activeKey = (SelectedKey ?? string.Empty).Trim();
         bool hasFilter = !string.IsNullOrEmpty(activeKey);
@@ -172,8 +152,9 @@ public sealed partial class CategoryPieChart : UserControl
             if (slice.Value <= 0m) continue;
 
             double sweep = (double)(slice.Value / total) * 360.0;
-            var color = slice.IsOther ? otherColor : palette[i % palette.Length];
-            var sliceBrush = new SolidColorBrush(color);
+            var sliceBrush = slice.IsOther
+                ? otherBrush
+                : ThemeBrushHelper.ResolveBrush(SeriesKeys[i % SeriesKeys.Length], theme);
             bool isSelected = activeSlice is not null && !slice.IsOther
                 && string.Equals(slice.Key, activeSlice.Key, StringComparison.OrdinalIgnoreCase);
             double opacity = activeSlice is null || isSelected ? 1.0 : 0.36;
@@ -220,7 +201,7 @@ public sealed partial class CategoryPieChart : UserControl
             {
                 Padding = new Thickness(6, 4, 6, 4),
                 CornerRadius = new CornerRadius(5),
-                Background = isSelected ? subtleBgBrush : new SolidColorBrush(Colors.Transparent),
+                Background = isSelected ? subtleBgBrush : transparentBrush,
                 Opacity = opacity
             };
 
@@ -244,6 +225,7 @@ public sealed partial class CategoryPieChart : UserControl
                 FontSize = 11,
                 FontWeight = isSelected ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
                 VerticalAlignment = VerticalAlignment.Center,
+                Foreground = primaryTextBrush,
                 Text = slice.Label,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -254,6 +236,7 @@ public sealed partial class CategoryPieChart : UserControl
                 FontSize = 11,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
+                Foreground = primaryTextBrush,
                 Text = slice.ValueText
             };
             Grid.SetColumn(valText, 2);
@@ -287,7 +270,7 @@ public sealed partial class CategoryPieChart : UserControl
                 };
                 rowBorder.PointerExited += (_, _) =>
                 {
-                    rowBorder.Background = isSelected ? subtleBgBrush : new SolidColorBrush(Colors.Transparent);
+                    rowBorder.Background = isSelected ? subtleBgBrush : transparentBrush;
                     rowBorder.Opacity = opacity;
                 };
             }

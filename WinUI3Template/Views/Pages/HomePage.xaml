@@ -236,7 +236,7 @@
                                     <TextBlock Grid.Column="1" FontSize="12" Text="{x:Bind NoStruk}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Column="2" HorizontalAlignment="Right" FontSize="12" FontWeight="Medium" Text="{x:Bind TotalText}" />
                                     <TextBlock Grid.Column="3" FontSize="12" Text="{x:Bind Metode}" />
-                                    <TextBlock Grid.Column="4" HorizontalAlignment="Center" FontSize="12" Foreground="{x:Bind Status, Converter={StaticResource StatusFgBrushConverter}}" Text="{x:Bind Status}" />
+                                    <controls:StatusBadge Grid.Column="4" HorizontalAlignment="Center" VerticalAlignment="Center" Compact="True" Text="{x:Bind Status}" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>

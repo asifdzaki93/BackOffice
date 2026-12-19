@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 
 namespace WinUI3Template.Core.Helpers;
 
@@ -13,7 +13,11 @@ public class ThemeHelper
         {
             rootElement.RequestedTheme = theme;
 
-            TitleBarHelper.UpdateTitleBar(window, theme);
+            var effectiveTheme = theme == ElementTheme.Default
+                ? (Application.Current?.RequestedTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light)
+                : theme;
+
+            TitleBarHelper.UpdateTitleBar(window, effectiveTheme);
         }
     }
 }

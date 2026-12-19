@@ -1,4 +1,5 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Composition.SystemBackdrops;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI.Composition;
 using WinUI3Template.Core.Models;
@@ -10,17 +11,23 @@ public partial class BackdropHelper
 {
     public static void SetRequestedBackdropAsync(Window window, BackdropType type)
     {
-        if (window != null)
+        if (window is null) return;
+
+        window.SystemBackdrop = type switch
         {
-            window.SystemBackdrop = type switch
-            {
-                BackdropType.None => null,
-                BackdropType.Acrylic => new DesktopAcrylicBackdrop(),
-                BackdropType.Blur => new BlurredBackdrop(),
-                BackdropType.Transparent => new TransparentTintBackdrop(),
-                _ => new MicaBackdrop(),
-            };
-        }
+            BackdropType.None => null,
+            BackdropType.Mica => MicaController.IsSupported()
+                ? new MicaBackdrop { Kind = MicaKind.Base }
+                : (DesktopAcrylicController.IsSupported() ? new DesktopAcrylicBackdrop() : null),
+            BackdropType.Acrylic => DesktopAcrylicController.IsSupported()
+                ? new DesktopAcrylicBackdrop()
+                : null,
+            BackdropType.Blur => new BlurredBackdrop(),
+            BackdropType.Transparent => new TransparentTintBackdrop(),
+            _ => MicaController.IsSupported()
+                ? new MicaBackdrop { Kind = MicaKind.Base }
+                : (DesktopAcrylicController.IsSupported() ? new DesktopAcrylicBackdrop() : null),
+        };
     }
 
     private partial class BlurredBackdrop : CompositionBrushBackdrop

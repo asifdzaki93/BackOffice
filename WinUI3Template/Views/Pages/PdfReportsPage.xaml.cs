@@ -226,3 +226,4 @@ public sealed partial class PdfReportsPage : Page
         }
     }
 }
+

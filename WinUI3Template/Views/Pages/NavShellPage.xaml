@@ -100,7 +100,7 @@
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.FooterMenuItems>
-            <Grid Background="{ThemeResource PageCanvasBrush}" Padding="{StaticResource NavigationViewPageContentMargin}">
+            <Grid x:Name="ShellContentArea" Padding="{StaticResource NavigationViewPageContentMargin}">
                 <Frame x:Name="NavigationFrame" />
             </Grid>
         </NavigationView>

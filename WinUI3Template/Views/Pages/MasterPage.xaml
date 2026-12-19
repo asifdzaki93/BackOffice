@@ -267,15 +267,11 @@
                                     <TextBlock Grid.Column="4" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Satuan}" />
                                     <TextBlock Grid.Column="5" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind StokText}" />
                                     <TextBlock Grid.Column="6" VerticalAlignment="Center" FontSize="12" Text="{x:Bind HrgJualText}" />
-                                    <Border
+                                    <controls:StatusBadge
                                         Grid.Column="7"
-                                        Padding="8,2"
                                         HorizontalAlignment="Left"
                                         VerticalAlignment="Center"
-                                        Background="{x:Bind StatusText, Converter={StaticResource StatusBgBrushConverter}}"
-                                        CornerRadius="10">
-                                        <TextBlock FontSize="11" Foreground="{x:Bind StatusText, Converter={StaticResource StatusFgBrushConverter}}" Text="{x:Bind StatusText}" />
-                                    </Border>
+                                        Text="{x:Bind StatusText}" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>

@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
 using Microsoft.UI.Xaml.Media;
+using WinUI3Template.Helpers;
 
 namespace WinUI3Template.Converters;
 
@@ -24,7 +25,7 @@ public sealed partial class StatusFgBrushConverter : IValueConverter
 
 internal static class StatusBrushHelper
 {
-    public static Brush ResolveBrush(string? status, bool isBackground)
+    public static Brush ResolveBrush(string? status, bool isBackground, ElementTheme? themeOverride = null)
     {
         var s = (status ?? string.Empty).Trim().ToLowerInvariant();
         var prefix = s switch
@@ -37,10 +38,7 @@ internal static class StatusBrushHelper
         };
 
         var key = isBackground ? $"{prefix}BgBrush" : $"{prefix}FgBrush";
-        if (Application.Current?.Resources.TryGetValue(key, out var obj) == true && obj is Brush brush)
-            return brush;
-
-        return new SolidColorBrush(Microsoft.UI.Colors.Gray);
+        var theme = themeOverride ?? ThemeBrushHelper.GetEffectiveTheme();
+        return ThemeBrushHelper.ResolveBrush(key, theme);
     }
 }
-

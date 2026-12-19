@@ -1,0 +1,23 @@
+<UserControl
+    x:Class="WinUI3Template.Controls.StatusBadge"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Loaded="Control_Loaded"
+    mc:Ignorable="d">
+
+    <Border
+        x:Name="PillBorder"
+        Padding="8,3"
+        CornerRadius="10">
+        <TextBlock
+            x:Name="PillText"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontSize="11"
+            FontWeight="SemiBold"
+            TextTrimming="CharacterEllipsis" />
+    </Border>
+</UserControl>
+

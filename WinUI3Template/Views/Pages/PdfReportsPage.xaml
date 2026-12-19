@@ -325,7 +325,7 @@
                     <Border
                         HorizontalAlignment="Center"
                         VerticalAlignment="Top"
-                        Background="White"
+                        Background="{ThemeResource PaperSurfaceBrush}"
                         BorderBrush="{ThemeResource CardBorderBrush}"
                         BorderThickness="1"
                         CornerRadius="2">
@@ -340,3 +340,4 @@
         </Border>
     </Grid>
 </Page>
+

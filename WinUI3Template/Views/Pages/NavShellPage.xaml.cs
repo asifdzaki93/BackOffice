@@ -1,11 +1,17 @@
 using CommunityToolkit.Mvvm.DependencyInjection;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using WinUI3Template.Helpers;
 
 namespace WinUI3Template.Views.Pages;
 
 public sealed partial class NavShellPage : Page
 {
+    private readonly IBackdropSelectorService _backdropSelectorService;
+    private readonly IThemeSelectorService _themeSelectorService;
+
     public NavShellPageViewModel ViewModel { get; }
 
     public Frame ShellFrame => NavigationFrame;
@@ -13,6 +19,8 @@ public sealed partial class NavShellPage : Page
     public NavShellPage()
     {
         ViewModel = Ioc.Default.GetRequiredService<NavShellPageViewModel>();
+        _backdropSelectorService = Ioc.Default.GetRequiredService<IBackdropSelectorService>();
+        _themeSelectorService = Ioc.Default.GetRequiredService<IThemeSelectorService>();
         DataContext = ViewModel;
         InitializeComponent();
 
@@ -27,7 +35,6 @@ public sealed partial class NavShellPage : Page
         ViewModel.NavigationViewService.Initialize(NavigationViewControl);
 
         // A custom title bar is required for full window theme and Mica support.
-        // https://docs.microsoft.com/windows/apps/develop/title-bar?tabs=winui3#full-customization
         App.MainWindow.ExtendsContentIntoTitleBar = true;
         App.MainWindow.SetTitleBar(AppTitleBar);
         App.MainWindow.TitleBar = AppTitleBar;
@@ -35,11 +42,46 @@ public sealed partial class NavShellPage : Page
         AppTitleBarText.Text = ConstantHelper.AppDisplayName;
 
         App.MainWindow.Activated += MainWindow_Activated;
+        _backdropSelectorService.BackdropTypeChanged += OnBackdropTypeChanged;
+        _themeSelectorService.ThemeChanged += OnThemeChanged;
+        ActualThemeChanged += (_, _) => ApplyBackdropSurface();
     }
 
     private void Page_Loaded(object sender, RoutedEventArgs e)
     {
-        TitleBarHelper.UpdateTitleBar(App.MainWindow, RequestedTheme);
+        ApplyBackdropSurface();
+    }
+
+    private void OnBackdropTypeChanged(object? sender, BackdropType type)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+            ApplyBackdropSurface(type);
+        else
+            DispatcherQueue.TryEnqueue(() => ApplyBackdropSurface(type));
+    }
+
+    private void OnThemeChanged(object? sender, ElementTheme theme)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+            ApplyBackdropSurface();
+        else
+            DispatcherQueue.TryEnqueue(() => ApplyBackdropSurface());
+    }
+
+    private void ApplyBackdropSurface(BackdropType? backdropOverride = null)
+    {
+        var effectiveTheme = ThemeBrushHelper.GetEffectiveTheme(this);
+        var backdropType = backdropOverride ?? _backdropSelectorService.BackdropType;
+
+        ShellContentArea.Background = backdropType switch
+        {
+            BackdropType.None => ThemeBrushHelper.ResolveBrush("PageCanvasBrush", effectiveTheme),
+            BackdropType.Blur => ThemeBrushHelper.ResolveBrush("BlurTintBrush", effectiveTheme),
+            BackdropType.Transparent => ThemeBrushHelper.ResolveBrush("TransparentTintBrush", effectiveTheme),
+            _ => new SolidColorBrush(Colors.Transparent), // Mica & Acrylic show native OS material directly
+        };
+
+        TitleBarHelper.UpdateTitleBar(App.MainWindow, effectiveTheme);
     }
 
     private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)

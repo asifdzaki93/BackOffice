@@ -1,11 +1,10 @@
 using System.Globalization;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
-using Windows.UI;
+using WinUI3Template.Helpers;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace WinUI3Template.Controls;
@@ -125,11 +124,12 @@ public sealed partial class ComboBarLineChart : UserControl
             : data.Max(x => x.BarValue);
         if (maxVal <= 0) maxVal = isCurrency ? 100_000m : 10m;
 
-        var gridBrush = ResolveBrush("ChartGridBrush", Color.FromArgb(40, 120, 130, 150));
-        var labelBrush = ResolveBrush("ChartAxisTextBrush", Color.FromArgb(200, 100, 110, 125));
-        var barBrush = ResolveBrush("BrandAccentBrush", Color.FromArgb(255, 15, 108, 189));
-        var lineBrush = ResolveBrush("ChartSecondaryBrush", Color.FromArgb(255, 224, 122, 34));
-        var surfaceBrush = ResolveBrush("CardSurfaceBrush", Colors.White);
+        var theme = ThemeBrushHelper.GetEffectiveTheme(this);
+        var gridBrush = ThemeBrushHelper.ResolveSolidColorBrush("ChartGridBrush", theme);
+        var labelBrush = ThemeBrushHelper.ResolveSolidColorBrush("ChartAxisTextBrush", theme);
+        var barBrush = ThemeBrushHelper.ResolveSolidColorBrush("BrandAccentBrush", theme);
+        var lineBrush = ThemeBrushHelper.ResolveSolidColorBrush("ChartSecondaryBrush", theme);
+        var surfaceBrush = ThemeBrushHelper.ResolveSolidColorBrush("CardSurfaceBrush", theme);
 
         for (int i = 0; i <= 2; i++)
         {
@@ -211,13 +211,6 @@ public sealed partial class ComboBarLineChart : UserControl
                 ChartCanvas.Children.Add(dot);
             }
         }
-    }
-
-    private static SolidColorBrush ResolveBrush(string key, Color fallback)
-    {
-        if (Application.Current?.Resources.TryGetValue(key, out var obj) == true && obj is SolidColorBrush brush)
-            return brush;
-        return new SolidColorBrush(fallback);
     }
 
     private static string FormatAxisValue(decimal val, bool isCurrency)

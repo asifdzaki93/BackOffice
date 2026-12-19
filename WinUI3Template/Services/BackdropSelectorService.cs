@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 
 namespace WinUI3Template.Services;
 
@@ -12,6 +12,8 @@ internal class BackdropSelectorService(IAppSettingsService appSettingsService) :
 
     public async Task SetBackdropTypeAsync(BackdropType type)
     {
+        await _appSettingsService.SetBackdropAsync(type);
+
         await SetRequestedBackdropTypeAsync(App.MainWindow, type);
 
         await WindowsExtensions.GetAllWindows().EnqueueOrInvokeAsync(
@@ -19,8 +21,6 @@ internal class BackdropSelectorService(IAppSettingsService appSettingsService) :
             Microsoft.UI.Dispatching.DispatcherQueuePriority.Normal);
 
         BackdropTypeChanged?.Invoke(this, type);
-
-        await _appSettingsService.SetBackdropAsync(type);
     }
 
     public async Task SetRequestedBackdropTypeAsync(Window window)

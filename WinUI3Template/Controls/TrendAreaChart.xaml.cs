@@ -1,11 +1,11 @@
 using System.Globalization;
-using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Windows.Foundation;
 using Windows.UI;
+using WinUI3Template.Helpers;
 using Path = Microsoft.UI.Xaml.Shapes.Path;
 
 namespace WinUI3Template.Controls;
@@ -78,10 +78,11 @@ public sealed partial class TrendAreaChart : UserControl
         decimal maxVal = data.Max(x => x.Value);
         if (maxVal <= 0) maxVal = 100_000m;
 
-        var gridBrush = ResolveBrush("ChartGridBrush", Color.FromArgb(40, 120, 130, 150));
-        var labelBrush = ResolveBrush("ChartAxisTextBrush", Color.FromArgb(200, 100, 110, 125));
-        var accentBrush = ResolveBrush("BrandAccentBrush", Color.FromArgb(255, 15, 108, 189));
-        var surfaceBrush = ResolveBrush("CardSurfaceBrush", Colors.White);
+        var theme = ThemeBrushHelper.GetEffectiveTheme(this);
+        var gridBrush = ThemeBrushHelper.ResolveSolidColorBrush("ChartGridBrush", theme);
+        var labelBrush = ThemeBrushHelper.ResolveSolidColorBrush("ChartAxisTextBrush", theme);
+        var accentBrush = ThemeBrushHelper.ResolveSolidColorBrush("BrandAccentBrush", theme);
+        var surfaceBrush = ThemeBrushHelper.ResolveSolidColorBrush("CardSurfaceBrush", theme);
         var lineColor = accentBrush.Color;
 
         // Y-axis grid lines (3 levels)
@@ -172,13 +173,6 @@ public sealed partial class TrendAreaChart : UserControl
                 ChartCanvas.Children.Add(xLbl);
             }
         }
-    }
-
-    private static SolidColorBrush ResolveBrush(string key, Color fallback)
-    {
-        if (Application.Current?.Resources.TryGetValue(key, out var obj) == true && obj is SolidColorBrush brush)
-            return brush;
-        return new SolidColorBrush(fallback);
     }
 
     private static string FormatShortCurrency(decimal val)

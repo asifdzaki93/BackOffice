@@ -1,37 +1,77 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="PageCanvasBrush" Color="#F7F9FC" />
-            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="CardSubtleBrush" Color="#F1F5F9" />
-            <SolidColorBrush x:Key="CardBorderBrush" Color="#E5E7EB" />
-            <SolidColorBrush x:Key="BrandAccentBrush" Color="#0F6CBD" />
-            <SolidColorBrush x:Key="ChartSecondaryBrush" Color="#E07A22" />
-            <SolidColorBrush x:Key="ChartGridBrush" Color="#28788296" />
-            <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#C8646E7D" />
+            <!--  Permukaan & Depth (Frosted Layer di atas Backdrop WinUI 3)  -->
+            <SolidColorBrush x:Key="PageCanvasBrush" Color="#F3F5F9" />
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#D9FFFFFF" />
+            <SolidColorBrush x:Key="CardSubtleBrush" Color="#120F172A" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#1F0F172A" />
+            <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
 
+            <!--  Backdrop Tint Overlay (Blur & Transparent)  -->
+            <SolidColorBrush x:Key="BlurTintBrush" Color="#59F4F7FC" />
+            <SolidColorBrush x:Key="TransparentTintBrush" Color="#2EFFFFFF" />
+
+            <!--  Tipografi Kontras Tinggi (WCAG AA >= 4.5:1)  -->
+            <SolidColorBrush x:Key="TableHeaderTextBrush" Color="#1F2937" />
+            <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#475569" />
+            <SolidColorBrush x:Key="ChartGridBrush" Color="#240F172A" />
+            <SolidColorBrush x:Key="BrandAccentBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="ChartSecondaryBrush" Color="#D97706" />
+
+            <!--  Palet Kategorikal Grafik (Pie / Donut)  -->
+            <SolidColorBrush x:Key="ChartSeries1Brush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="ChartSeries2Brush" Color="#E07A22" />
+            <SolidColorBrush x:Key="ChartSeries3Brush" Color="#107C41" />
+            <SolidColorBrush x:Key="ChartSeries4Brush" Color="#7A4FD1" />
+            <SolidColorBrush x:Key="ChartSeries5Brush" Color="#D13438" />
+            <SolidColorBrush x:Key="ChartSeries6Brush" Color="#008272" />
+            <SolidColorBrush x:Key="ChartSeries7Brush" Color="#CA5010" />
+            <SolidColorBrush x:Key="ChartSeriesOtherBrush" Color="#6B7280" />
+
+            <!--  Semantic Status Badges  -->
             <SolidColorBrush x:Key="StatusSuccessBgBrush" Color="#E6F4EA" />
             <SolidColorBrush x:Key="StatusSuccessFgBrush" Color="#137333" />
             <SolidColorBrush x:Key="StatusWarningBgBrush" Color="#FEF7E0" />
-            <SolidColorBrush x:Key="StatusWarningFgBrush" Color="#B06000" />
+            <SolidColorBrush x:Key="StatusWarningFgBrush" Color="#9A5400" />
             <SolidColorBrush x:Key="StatusDangerBgBrush" Color="#FCE8E6" />
             <SolidColorBrush x:Key="StatusDangerFgBrush" Color="#C5221F" />
             <SolidColorBrush x:Key="StatusInfoBgBrush" Color="#E8F0FE" />
             <SolidColorBrush x:Key="StatusInfoFgBrush" Color="#1967D2" />
-            <SolidColorBrush x:Key="StatusNeutralBgBrush" Color="#F1F3F4" />
-            <SolidColorBrush x:Key="StatusNeutralFgBrush" Color="#5F6368" />
+            <SolidColorBrush x:Key="StatusNeutralBgBrush" Color="#E9ECEF" />
+            <SolidColorBrush x:Key="StatusNeutralFgBrush" Color="#495057" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
+            <!--  Permukaan & Depth (Frosted Layer di atas Backdrop WinUI 3)  -->
             <SolidColorBrush x:Key="PageCanvasBrush" Color="#1C1F26" />
-            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#252932" />
-            <SolidColorBrush x:Key="CardSubtleBrush" Color="#2E333E" />
-            <SolidColorBrush x:Key="CardBorderBrush" Color="#353B48" />
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#B8252932" />
+            <SolidColorBrush x:Key="CardSubtleBrush" Color="#1AFFFFFF" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#1FFFFFFF" />
+            <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
+
+            <!--  Backdrop Tint Overlay (Blur & Transparent)  -->
+            <SolidColorBrush x:Key="BlurTintBrush" Color="#59181B22" />
+            <SolidColorBrush x:Key="TransparentTintBrush" Color="#2E14171D" />
+
+            <!--  Tipografi Kontras Tinggi (WCAG AA >= 4.5:1)  -->
+            <SolidColorBrush x:Key="TableHeaderTextBrush" Color="#E5E7EB" />
+            <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#CBD5E1" />
+            <SolidColorBrush x:Key="ChartGridBrush" Color="#2E94A3B8" />
             <SolidColorBrush x:Key="BrandAccentBrush" Color="#4CC2FF" />
             <SolidColorBrush x:Key="ChartSecondaryBrush" Color="#F59E42" />
-            <SolidColorBrush x:Key="ChartGridBrush" Color="#3894A3B8" />
-            <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#C8CBD5E1" />
 
+            <!--  Palet Kategorikal Grafik (Pie / Donut)  -->
+            <SolidColorBrush x:Key="ChartSeries1Brush" Color="#4CC2FF" />
+            <SolidColorBrush x:Key="ChartSeries2Brush" Color="#F59E42" />
+            <SolidColorBrush x:Key="ChartSeries3Brush" Color="#6DD58C" />
+            <SolidColorBrush x:Key="ChartSeries4Brush" Color="#B494FF" />
+            <SolidColorBrush x:Key="ChartSeries5Brush" Color="#F87171" />
+            <SolidColorBrush x:Key="ChartSeries6Brush" Color="#4FD1C5" />
+            <SolidColorBrush x:Key="ChartSeries7Brush" Color="#FBBF24" />
+            <SolidColorBrush x:Key="ChartSeriesOtherBrush" Color="#9CA3AF" />
+
+            <!--  Semantic Status Badges  -->
             <SolidColorBrush x:Key="StatusSuccessBgBrush" Color="#163824" />
             <SolidColorBrush x:Key="StatusSuccessFgBrush" Color="#6DD58C" />
             <SolidColorBrush x:Key="StatusWarningBgBrush" Color="#3B2E12" />
@@ -41,30 +81,49 @@
             <SolidColorBrush x:Key="StatusInfoBgBrush" Color="#1A2E4C" />
             <SolidColorBrush x:Key="StatusInfoFgBrush" Color="#7CACF8" />
             <SolidColorBrush x:Key="StatusNeutralBgBrush" Color="#2F343D" />
-            <SolidColorBrush x:Key="StatusNeutralFgBrush" Color="#9CA3AF" />
+            <SolidColorBrush x:Key="StatusNeutralFgBrush" Color="#CBD5E1" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Default">
-            <SolidColorBrush x:Key="PageCanvasBrush" Color="#F7F9FC" />
-            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="CardSubtleBrush" Color="#F1F5F9" />
-            <SolidColorBrush x:Key="CardBorderBrush" Color="#E5E7EB" />
-            <SolidColorBrush x:Key="BrandAccentBrush" Color="#0F6CBD" />
-            <SolidColorBrush x:Key="ChartSecondaryBrush" Color="#E07A22" />
-            <SolidColorBrush x:Key="ChartGridBrush" Color="#28788296" />
-            <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#C8646E7D" />
+            <!--  Permukaan & Depth (Fallback Default = Light)  -->
+            <SolidColorBrush x:Key="PageCanvasBrush" Color="#F3F5F9" />
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="#D9FFFFFF" />
+            <SolidColorBrush x:Key="CardSubtleBrush" Color="#120F172A" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="#1F0F172A" />
+            <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
 
+            <!--  Backdrop Tint Overlay  -->
+            <SolidColorBrush x:Key="BlurTintBrush" Color="#59F4F7FC" />
+            <SolidColorBrush x:Key="TransparentTintBrush" Color="#2EFFFFFF" />
+
+            <!--  Tipografi Kontras Tinggi  -->
+            <SolidColorBrush x:Key="TableHeaderTextBrush" Color="#1F2937" />
+            <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#475569" />
+            <SolidColorBrush x:Key="ChartGridBrush" Color="#240F172A" />
+            <SolidColorBrush x:Key="BrandAccentBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="ChartSecondaryBrush" Color="#D97706" />
+
+            <!--  Palet Kategorikal Grafik  -->
+            <SolidColorBrush x:Key="ChartSeries1Brush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="ChartSeries2Brush" Color="#E07A22" />
+            <SolidColorBrush x:Key="ChartSeries3Brush" Color="#107C41" />
+            <SolidColorBrush x:Key="ChartSeries4Brush" Color="#7A4FD1" />
+            <SolidColorBrush x:Key="ChartSeries5Brush" Color="#D13438" />
+            <SolidColorBrush x:Key="ChartSeries6Brush" Color="#008272" />
+            <SolidColorBrush x:Key="ChartSeries7Brush" Color="#CA5010" />
+            <SolidColorBrush x:Key="ChartSeriesOtherBrush" Color="#6B7280" />
+
+            <!--  Semantic Status Badges  -->
             <SolidColorBrush x:Key="StatusSuccessBgBrush" Color="#E6F4EA" />
             <SolidColorBrush x:Key="StatusSuccessFgBrush" Color="#137333" />
             <SolidColorBrush x:Key="StatusWarningBgBrush" Color="#FEF7E0" />
-            <SolidColorBrush x:Key="StatusWarningFgBrush" Color="#B06000" />
+            <SolidColorBrush x:Key="StatusWarningFgBrush" Color="#9A5400" />
             <SolidColorBrush x:Key="StatusDangerBgBrush" Color="#FCE8E6" />
             <SolidColorBrush x:Key="StatusDangerFgBrush" Color="#C5221F" />
             <SolidColorBrush x:Key="StatusInfoBgBrush" Color="#E8F0FE" />
             <SolidColorBrush x:Key="StatusInfoFgBrush" Color="#1967D2" />
-            <SolidColorBrush x:Key="StatusNeutralBgBrush" Color="#F1F3F4" />
-            <SolidColorBrush x:Key="StatusNeutralFgBrush" Color="#5F6368" />
+            <SolidColorBrush x:Key="StatusNeutralBgBrush" Color="#E9ECEF" />
+            <SolidColorBrush x:Key="StatusNeutralFgBrush" Color="#495057" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>
-

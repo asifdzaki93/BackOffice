@@ -1,7 +1,7 @@
 using System.Windows.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
+using WinUI3Template.Helpers;
 
 namespace WinUI3Template.Controls;
 
@@ -105,34 +105,24 @@ public sealed partial class SortableColumnHeader : UserControl
         bool isActive = !string.IsNullOrEmpty(ColumnKey) &&
                         string.Equals(ColumnKey, ActiveColumn, StringComparison.OrdinalIgnoreCase);
 
+        var theme = ThemeBrushHelper.GetEffectiveTheme(this);
         if (isActive)
         {
             SortGlyph.Glyph = IsDescending ? "\uE74B" : "\uE74A";
             SortGlyph.Opacity = 1.0;
-            var accent = ResolveBrush("BrandAccentBrush");
-            if (accent is not null)
-            {
-                LabelText.Foreground = accent;
-                SortGlyph.Foreground = accent;
-            }
+            var accent = ThemeBrushHelper.ResolveBrush("BrandAccentBrush", theme);
+            LabelText.Foreground = accent;
+            SortGlyph.Foreground = accent;
         }
         else
         {
             SortGlyph.Glyph = "\uE8CB";
-            SortGlyph.Opacity = 0.38;
-            var secondary = ResolveBrush("TextFillColorSecondaryBrush");
-            if (secondary is not null)
-            {
-                LabelText.Foreground = secondary;
-                SortGlyph.Foreground = secondary;
-            }
+            SortGlyph.Opacity = 0.55;
+            var headerBrush = ThemeBrushHelper.ResolveBrush("TableHeaderTextBrush", theme);
+            LabelText.Foreground = headerBrush;
+            SortGlyph.Foreground = headerBrush;
         }
     }
-
-    private static Brush? ResolveBrush(string key) =>
-        Application.Current?.Resources.TryGetValue(key, out var obj) == true && obj is Brush brush
-            ? brush
-            : null;
 
     private void HeaderBtn_Click(object sender, RoutedEventArgs e)
     {
