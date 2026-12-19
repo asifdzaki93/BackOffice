@@ -73,8 +73,10 @@ public sealed class PagedMeta
     public bool IsCurrencyChart { get; set; } = true;
     public string? BreakdownTitle { get; set; }
     public string? Footnote { get; set; }
+    public string? CategoryPieTitle { get; set; }
     public List<ReportChartPointDto>? ChartPoints { get; set; }
     public List<ReportBreakdownDto>? Breakdowns { get; set; }
+    public List<ReportPieSliceDto>? CategoryPie { get; set; }
 }
 
 public sealed class ReportChartPointDto
@@ -92,6 +94,17 @@ public sealed class ReportBreakdownDto
     public string AmountText { get; set; } = string.Empty;
     public string PercentText { get; set; } = string.Empty;
     public double ProgressPercent { get; set; }
+}
+
+public sealed class ReportPieSliceDto
+{
+    public string Key { get; set; } = string.Empty;
+    public string Label { get; set; } = string.Empty;
+    public decimal Value { get; set; }
+    public string ValueText { get; set; } = string.Empty;
+    public string PercentText { get; set; } = string.Empty;
+    public double Percent { get; set; }
+    public bool IsOther { get; set; }
 }
 
 // ==================== AUTH & APP ====================

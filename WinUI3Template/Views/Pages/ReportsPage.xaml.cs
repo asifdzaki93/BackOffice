@@ -49,6 +49,9 @@ public sealed partial class ReportsPage : Page
             await ViewModel.OpenProductDetailAsync(row);
     }
 
+    private async void CategoryPieChart_SliceClicked(object sender, string kodeKelompok) =>
+        await ViewModel.SelectCategorySliceCommand.ExecuteAsync(kodeKelompok);
+
     private async void ExportCsv_Click(object sender, RoutedEventArgs e)
     {
         var csv = await ViewModel.GetCsvContentAsync();
