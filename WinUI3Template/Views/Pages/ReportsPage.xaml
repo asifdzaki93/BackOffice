@@ -12,61 +12,87 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Padding="0,0,0,24" Spacing="12">
             <controls:PageHeaderBar
-                Subtitle="Analisis penjualan &amp; performa bisnis"
+                Subtitle="{x:Bind ViewModel.ReportSubtitle, Mode=OneWay}"
                 Title="Laporan &amp; Analisis"
                 UserLabel="{x:Bind ViewModel.UserLabel, Mode=OneWay}" />
 
-            <!-- Filter Bar -->
+            <!-- Adaptive Filter Bar -->
             <Grid ColumnSpacing="8">
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
                 <ComboBox
                     x:Name="ReportCombo"
-                    HorizontalAlignment="Stretch"
-                    SelectedIndex="0"
-                    SelectionChanged="ReportCombo_SelectionChanged"
+                    MinWidth="240"
+                    ItemsSource="{x:Bind ViewModel.ReportOptions, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.SelectedReportOption, Mode=TwoWay}"
                     ToolTipService.ToolTip="Pilih jenis laporan">
-                    <ComboBoxItem Tag="profit-loss" Content="Laba / Rugi Harian" />
-                    <ComboBoxItem Tag="posisi-stok" Content="Posisi Stok" />
-                    <ComboBoxItem Tag="sales-by-hour" Content="Penjualan per Jam" />
-                    <ComboBoxItem Tag="sales-by-division" Content="Penjualan per Divisi" />
-                    <ComboBoxItem Tag="sales-by-payment" Content="Penjualan per Cara Bayar" />
-                    <ComboBoxItem Tag="sales-by-card" Content="Penjualan per Kartu" />
-                    <ComboBoxItem Tag="top-items" Content="Barang Terlaris (Qty)" />
-                    <ComboBoxItem Tag="top-revenue" Content="Barang Omzet Tertinggi" />
-                    <ComboBoxItem Tag="low-stock" Content="Stok Minimum" />
-                    <ComboBoxItem Tag="over-stock" Content="Over Stok" />
-                    <ComboBoxItem Tag="zero-stock" Content="Stok Kosong" />
-                    <ComboBoxItem Tag="dead-stock" Content="Dead Stock (30 Hari)" />
-                    <ComboBoxItem Tag="stock-valuation" Content="Nilai Persediaan" />
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FilterOption">
+                            <TextBlock Text="{x:Bind Nama}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
                 </ComboBox>
 
-                <ComboBox
-                    Grid.Column="1"
-                    SelectedIndex="{x:Bind ViewModel.SelectedPeriodIndex, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Preset periode laporan">
-                    <ComboBoxItem Content="7 Hari" />
-                    <ComboBoxItem Content="30 Hari" />
-                    <ComboBoxItem Content="Bulan Ini" />
-                    <ComboBoxItem Content="Tahun Ini" />
-                    <ComboBoxItem Content="Kustom" />
-                </ComboBox>
+                <!-- Filter Kontekstual -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                    <!-- Filter Periode & Tanggal (untuk laporan berbasis transaksi) -->
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Visibility="{x:Bind ViewModel.IsDateFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ComboBox
+                            MinWidth="115"
+                            ItemsSource="{x:Bind ViewModel.PeriodOptions, Mode=OneWay}"
+                            SelectedItem="{x:Bind ViewModel.SelectedPeriodOption, Mode=TwoWay}"
+                            ToolTipService.ToolTip="Preset periode laporan">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="vm:FilterOption">
+                                    <TextBlock Text="{x:Bind Nama}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                        <CalendarDatePicker Date="{x:Bind ViewModel.FromDate, Mode=TwoWay}" ToolTipService.ToolTip="Dari tanggal" />
+                        <CalendarDatePicker Date="{x:Bind ViewModel.ToDate, Mode=TwoWay}" ToolTipService.ToolTip="Sampai tanggal" />
+                    </StackPanel>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
-                    <CalendarDatePicker Date="{x:Bind ViewModel.FromDate, Mode=TwoWay}" ToolTipService.ToolTip="Dari tanggal" />
-                    <CalendarDatePicker Date="{x:Bind ViewModel.ToDate, Mode=TwoWay}" ToolTipService.ToolTip="Sampai tanggal" />
+                    <!-- Filter Divisi (untuk laporan berbasis stok) -->
+                    <ComboBox
+                        MinWidth="175"
+                        ItemsSource="{x:Bind ViewModel.Divisions, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedDivisionOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Filter berdasarkan divisi / kategori"
+                        Visibility="{x:Bind ViewModel.IsDivisionFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <!-- Filter Ambang Hari Dead Stock -->
+                    <ComboBox
+                        MinWidth="110"
+                        ItemsSource="{x:Bind ViewModel.DeadStockDayOptions, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedDeadStockDaysOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Ambang hari tidak terjual"
+                        Visibility="{x:Bind ViewModel.IsDeadStockDaysVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                 </StackPanel>
 
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="6">
+                <!-- Tombol Aksi -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
                     <Button
                         Click="ExportCsv_Click"
-                        ToolTipService.ToolTip="Export laporan ke CSV"
-                        Visibility="{x:Bind ViewModel.CanExportCsv, Mode=OneWay}">
+                        ToolTipService.ToolTip="Export semua baris laporan ke file CSV">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xEDE1;" />
                             <TextBlock FontSize="12" Text="Export CSV" />
@@ -88,11 +114,11 @@
                 ErrorDetail="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                 ErrorKind="{x:Bind ViewModel.ErrorKind, Mode=OneWay}"
                 IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                LoadingText="Memuat laporan &amp; analisis..."
+                LoadingText="Menghitung &amp; memuat laporan..."
                 RetryClicked="Retry_Click" />
             <InfoBar IsClosable="True" IsOpen="{x:Bind ViewModel.StatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Severity="Success" />
 
-            <!-- 4 KPI Cards -->
+            <!-- 4 KPI Cards Dinamis -->
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -100,83 +126,291 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <controls:KpiCard Grid.Column="0" IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Title="Omzet Bersih" ValueText="{x:Bind ViewModel.KpiOmzetText, Mode=OneWay}" />
-                <controls:KpiCard Grid.Column="1" IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Title="Laba Kotor" ValueText="{x:Bind ViewModel.KpiLabaText, Mode=OneWay}" />
-                <controls:KpiCard Grid.Column="2" IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}" ProgressValue="{x:Bind ViewModel.KpiMarginPercent, Mode=OneWay}" ShowProgress="True" Title="Margin Rata-Rata" ValueText="{x:Bind ViewModel.KpiMarginText, Mode=OneWay}" />
-                <controls:KpiCard Grid.Column="3" FooterText="{x:Bind ViewModel.KpiTransSubText, Mode=OneWay}" IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Title="Rata-Rata Struk" ValueText="{x:Bind ViewModel.KpiAvgStrukText, Mode=OneWay}" />
+                <controls:KpiCard
+                    Grid.Column="0"
+                    FooterText="{x:Bind ViewModel.Kpi1Sub, Mode=OneWay}"
+                    IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                    Title="{x:Bind ViewModel.Kpi1Title, Mode=OneWay}"
+                    ValueText="{x:Bind ViewModel.Kpi1Value, Mode=OneWay}" />
+                <controls:KpiCard
+                    Grid.Column="1"
+                    FooterText="{x:Bind ViewModel.Kpi2Sub, Mode=OneWay}"
+                    IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                    Title="{x:Bind ViewModel.Kpi2Title, Mode=OneWay}"
+                    ValueText="{x:Bind ViewModel.Kpi2Value, Mode=OneWay}" />
+                <controls:KpiCard
+                    Grid.Column="2"
+                    FooterText="{x:Bind ViewModel.Kpi3Sub, Mode=OneWay}"
+                    IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                    ProgressValue="{x:Bind ViewModel.Kpi3Progress, Mode=OneWay}"
+                    ShowProgress="{x:Bind ViewModel.ShowKpi3Progress, Mode=OneWay}"
+                    Title="{x:Bind ViewModel.Kpi3Title, Mode=OneWay}"
+                    ValueText="{x:Bind ViewModel.Kpi3Value, Mode=OneWay}" />
+                <controls:KpiCard
+                    Grid.Column="3"
+                    FooterText="{x:Bind ViewModel.Kpi4Sub, Mode=OneWay}"
+                    IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                    Title="{x:Bind ViewModel.Kpi4Title, Mode=OneWay}"
+                    ValueText="{x:Bind ViewModel.Kpi4Value, Mode=OneWay}" />
             </Grid>
 
-            <!-- Combo Bar + Line Chart -->
+            <!-- Grafik Kontekstual (Hanya tampil untuk laporan deret waktu / perbandingan) -->
             <Border
                 Padding="18"
-                Style="{StaticResource CardContainerStyle}">
+                Style="{StaticResource CardContainerStyle}"
+                Visibility="{x:Bind ViewModel.HasChart, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <StackPanel Spacing="8">
                     <Grid>
                         <StackPanel>
-                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="Tren Penjualan vs Laba Kotor (Harian)" />
-                            <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" Text="Perbandingan Omzet (Batang Biru) &amp; Laba Kotor (Garis Oranye)" />
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="{x:Bind ViewModel.ChartTitle, Mode=OneWay}" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.ChartSubtitle, Mode=OneWay}" />
+                        </StackPanel>
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="12">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Width="10" Height="10" Background="{ThemeResource BrandAccentBrush}" CornerRadius="2" />
+                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.PrimarySeriesLabel, Mode=OneWay}" />
+                            </StackPanel>
+                            <StackPanel
+                                Orientation="Horizontal"
+                                Spacing="6"
+                                Visibility="{x:Bind ViewModel.ShowLineSeries, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <Ellipse Width="10" Height="10" Fill="{ThemeResource ChartSecondaryBrush}" />
+                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.SecondarySeriesLabel, Mode=OneWay}" />
+                            </StackPanel>
                         </StackPanel>
                     </Grid>
-                    <controls:ComboBarLineChart Items="{x:Bind ViewModel.ChartPoints, Mode=OneWay}" />
+                    <controls:ComboBarLineChart
+                        IsCurrencyAxis="{x:Bind ViewModel.IsCurrencyChart, Mode=OneWay}"
+                        Items="{x:Bind ViewModel.ChartPoints, Mode=OneWay}"
+                        PrimaryLabel="{x:Bind ViewModel.PrimarySeriesLabel, Mode=OneWay}"
+                        SecondaryLabel="{x:Bind ViewModel.SecondarySeriesLabel, Mode=OneWay}"
+                        ShowLine="{x:Bind ViewModel.ShowLineSeries, Mode=OneWay}" />
                 </StackPanel>
             </Border>
 
-            <!-- 2 Kolom Bawah: Divisi Terlaris & Tabel Detail Laporan -->
+            <!-- Konten Bawah: Ringkasan Breakdown & Tabel Rincian -->
             <Grid ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="380" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
+                <!-- Panel Komposisi / Peringkat -->
                 <Border
                     Grid.Column="0"
+                    Width="330"
                     Padding="18"
-                    Style="{StaticResource CardContainerStyle}">
+                    VerticalAlignment="Top"
+                    Style="{StaticResource CardContainerStyle}"
+                    Visibility="{x:Bind ViewModel.HasBreakdowns, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <StackPanel Spacing="10">
-                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="Divisi Terlaris" />
-                        <ListView ItemsSource="{x:Bind ViewModel.TopDivisions}" SelectionMode="None">
+                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="{x:Bind ViewModel.BreakdownTitle, Mode=OneWay}" />
+                        <ListView ItemsSource="{x:Bind ViewModel.Breakdowns, Mode=OneWay}" SelectionMode="None">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="MinHeight" Value="0" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="vm:DivisionRankItem">
                                     <StackPanel Padding="0,6" Spacing="4">
-                                        <Grid>
-                                            <TextBlock FontSize="12" FontWeight="Medium" Text="{x:Bind Name}" />
-                                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="12" FontWeight="Medium" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock
+                                                    FontSize="10"
+                                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                                    Text="{x:Bind Subtitle}"
+                                                    TextTrimming="CharacterEllipsis"
+                                                    Visibility="{x:Bind Subtitle, Converter={StaticResource StringToVisibilityConverter}}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
                                                 <TextBlock FontSize="12" FontWeight="SemiBold" Text="{x:Bind AmountText}" />
                                                 <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind PercentText}" />
                                             </StackPanel>
                                         </Grid>
-                                        <ProgressBar Height="6" Maximum="100" Minimum="0" Value="{x:Bind ProgressPercent}" />
+                                        <ProgressBar Height="5" Maximum="100" Minimum="0" Value="{x:Bind ProgressPercent}" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
+
+                        <Border
+                            Margin="0,4,0,0"
+                            Padding="10,8"
+                            Background="{ThemeResource CardSubtleBrush}"
+                            CornerRadius="6"
+                            Visibility="{x:Bind ViewModel.Footnote, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon VerticalAlignment="Top" Margin="0,1,0,0" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Foreground="{ThemeResource BrandAccentBrush}" Glyph="&#xE946;" />
+                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Footnote, Mode=OneWay}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </Border>
 
+                <!-- Tabel Rincian Laporan -->
                 <Border
                     Grid.Column="1"
                     Padding="18"
                     Style="{StaticResource CardContainerStyle}">
-                    <StackPanel Spacing="10">
-                        <TextBlock FontSize="15" FontWeight="SemiBold" Text="Data Laporan Terpilih" />
-                        <ListView MaxHeight="280" ItemsSource="{x:Bind ViewModel.Rows}" SelectionMode="None">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="{x:Bind ViewModel.TableTitle, Mode=OneWay}" />
+                            <TextBlock
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                FontSize="11"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Maks. 100 baris di layar · CSV lengkap" />
+                        </Grid>
+
+                        <!-- Header Kolom -->
+                        <Border
+                            Padding="10,8"
+                            Background="{ThemeResource CardSubtleBrush}"
+                            CornerRadius="6">
+                            <Grid ColumnSpacing="10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="125" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="125" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Col1Header, Mode=OneWay}" />
+                                <TextBlock Grid.Column="1" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Col2Header, Mode=OneWay}" />
+                                <TextBlock Grid.Column="2" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Col3Header, Mode=OneWay}" />
+                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Col4Header, Mode=OneWay}" />
+                                <TextBlock
+                                    Grid.Column="4"
+                                    Width="105"
+                                    HorizontalAlignment="Right"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.Col5Header, Mode=OneWay}"
+                                    TextAlignment="Right"
+                                    Visibility="{x:Bind ViewModel.ShowCol5, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <TextBlock
+                                    Grid.Column="5"
+                                    Width="120"
+                                    HorizontalAlignment="Right"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.Col6Header, Mode=OneWay}"
+                                    TextAlignment="Right"
+                                    Visibility="{x:Bind ViewModel.ShowCol6, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                <TextBlock
+                                    Grid.Column="6"
+                                    Width="80"
+                                    HorizontalAlignment="Center"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.StatusHeader, Mode=OneWay}"
+                                    TextAlignment="Center"
+                                    Visibility="{x:Bind ViewModel.ShowStatusCol, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            </Grid>
+                        </Border>
+
+                        <!-- Empty State -->
+                        <TextBlock
+                            Margin="0,24"
+                            HorizontalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="Tidak ada data untuk filter yang dipilih."
+                            Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+                        <!-- Isi Tabel -->
+                        <ListView
+                            MaxHeight="460"
+                            ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+                            SelectionMode="None">
+                            <ListView.ItemContainerStyle>
+                                <Style TargetType="ListViewItem">
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                    <Setter Property="Padding" Value="0" />
+                                    <Setter Property="MinHeight" Value="0" />
+                                </Style>
+                            </ListView.ItemContainerStyle>
                             <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:ReportRowModel">
-                                    <Grid Padding="4,6" ColumnSpacing="8">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="120" />
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" FontSize="12" Text="{x:Bind Col1}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="1" FontSize="12" Text="{x:Bind Col2}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="2" FontSize="12" Text="{x:Bind Col3}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Column="3" HorizontalAlignment="Right" FontSize="12" FontWeight="Medium" Text="{x:Bind Col4}" />
-                                    </Grid>
+                                <DataTemplate x:DataType="vm:ReportTableRow">
+                                    <Border
+                                        Padding="10,8"
+                                        BorderBrush="{ThemeResource CardBorderBrush}"
+                                        BorderThickness="0,0,0,1">
+                                        <Grid ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="125" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="125" />
+                                                <ColumnDefinition Width="110" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Col1}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Col2}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Col3}" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Grid.Column="3" VerticalAlignment="Center" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="{x:Bind Col4}" TextAlignment="Right" />
+                                            <TextBlock
+                                                Grid.Column="4"
+                                                Width="105"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                Text="{x:Bind Col5}"
+                                                TextAlignment="Right"
+                                                TextTrimming="CharacterEllipsis"
+                                                Visibility="{x:Bind ShowCol5, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <TextBlock
+                                                Grid.Column="5"
+                                                Width="120"
+                                                VerticalAlignment="Center"
+                                                FontSize="12"
+                                                FontWeight="SemiBold"
+                                                Text="{x:Bind Col6}"
+                                                TextAlignment="Right"
+                                                TextTrimming="CharacterEllipsis"
+                                                Visibility="{x:Bind ShowCol6, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                            <Border
+                                                Grid.Column="6"
+                                                Width="80"
+                                                Padding="8,3"
+                                                VerticalAlignment="Center"
+                                                Background="{x:Bind StatusText, Converter={StaticResource StatusBgBrushConverter}}"
+                                                CornerRadius="10"
+                                                Visibility="{x:Bind ShowStatus, Converter={StaticResource BoolToVisibilityConverter}}">
+                                                <TextBlock
+                                                    HorizontalAlignment="Center"
+                                                    FontSize="11"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="{x:Bind StatusText, Converter={StaticResource StatusFgBrushConverter}}"
+                                                    Text="{x:Bind StatusText}"
+                                                    TextTrimming="CharacterEllipsis" />
+                                            </Border>
+                                        </Grid>
+                                    </Border>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
+
+                        <!-- Footer Info -->
+                        <TextBlock
+                            Margin="2,4,0,0"
+                            FontSize="11"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind ViewModel.TableFooterText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
             </Grid>

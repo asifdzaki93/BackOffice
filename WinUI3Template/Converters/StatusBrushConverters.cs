@@ -29,9 +29,9 @@ internal static class StatusBrushHelper
         var s = (status ?? string.Empty).Trim().ToLowerInvariant();
         var prefix = s switch
         {
-            "aktif" or "selesai" or "diterima" or "lunas" or "berhasil" => "StatusSuccess",
-            "order (po)" or "dikirim" or "piutang" or "menunggu kirim" => "StatusWarning",
-            "belum lunas" or "stok kritis" or "habis" or "void" or "jatuh tempo" => "StatusDanger",
+            "aktif" or "selesai" or "diterima" or "lunas" or "berhasil" or "aman" or "cash" or "tunai" => "StatusSuccess",
+            "order (po)" or "dikirim" or "piutang" or "menunggu kirim" or "kurang" or "over" or "melimpah" or "dead stock" => "StatusWarning",
+            "belum lunas" or "stok kritis" or "kritis" or "habis" or "minus" or "void" or "jatuh tempo" => "StatusDanger",
             "nonaktif" => "StatusNeutral",
             _ => "StatusInfo"
         };

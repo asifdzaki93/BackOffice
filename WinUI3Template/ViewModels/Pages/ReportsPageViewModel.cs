@@ -9,199 +9,589 @@ using WinUI3Template.Infrastructure.Api.Models;
 
 namespace WinUI3Template.ViewModels.Pages;
 
-public sealed record ReportRowModel(string Col1, string Col2, string Col3, string Col4);
-public sealed record DivisionRankItem(string Name, string AmountText, string PercentText, double ProgressPercent);
+public sealed record ReportTableRow(
+    string Col1,
+    string Col2,
+    string Col3,
+    string Col4,
+    string Col5,
+    string Col6,
+    string StatusText = "",
+    bool ShowCol5 = true,
+    bool ShowCol6 = true,
+    bool ShowStatus = false);
+
+public sealed record DivisionRankItem(
+    string Name,
+    string Subtitle,
+    string AmountText,
+    string PercentText,
+    double ProgressPercent);
 
 public partial class ReportsPageViewModel : ObservableRecipient
 {
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
     private readonly IKasirApiClient _apiClient;
     private readonly ISessionService _sessionService;
+    private CancellationTokenSource? _loadCts;
+    private bool _divisionsLoaded;
+    private bool _isInitializing;
 
-    [ObservableProperty] private string _selectedReportKey = "profit-loss";
-    [ObservableProperty] private int _selectedPeriodIndex = 1;
+    public IReadOnlyList<FilterOption> ReportOptions { get; } =
+    [
+        new("profit-loss", "Laba / Rugi Harian"),
+        new("posisi-stok", "Posisi Stok"),
+        new("sales-by-hour", "Penjualan per Jam"),
+        new("sales-by-division", "Penjualan per Divisi"),
+        new("sales-by-payment", "Penjualan per Cara Bayar"),
+        new("sales-by-card", "Penjualan per Kartu"),
+        new("top-items", "Barang Terlaris (Qty)"),
+        new("top-revenue", "Barang Omzet Tertinggi"),
+        new("low-stock", "Stok Minimum"),
+        new("over-stock", "Over Stok"),
+        new("zero-stock", "Stok Kosong"),
+        new("dead-stock", "Dead Stock"),
+        new("stock-valuation", "Nilai Persediaan")
+    ];
+
+    public IReadOnlyList<FilterOption> PeriodOptions { get; } =
+    [
+        new("today", "Hari Ini"),
+        new("7d", "7 Hari"),
+        new("30d", "30 Hari"),
+        new("month", "Bulan Ini"),
+        new("year", "Tahun Ini"),
+        new("custom", "Kustom")
+    ];
+
+    public IReadOnlyList<FilterOption> DeadStockDayOptions { get; } =
+    [
+        new("30", "30 Hari"),
+        new("60", "60 Hari"),
+        new("90", "90 Hari"),
+        new("180", "180 Hari")
+    ];
+
+    public ObservableCollection<FilterOption> Divisions { get; } = [new("", "Semua Divisi")];
+    public ObservableCollection<ReportTableRow> Rows { get; } = [];
+    public ObservableCollection<DivisionRankItem> Breakdowns { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SelectedReportKey))]
+    [NotifyPropertyChangedFor(nameof(IsDateFilterVisible))]
+    [NotifyPropertyChangedFor(nameof(IsDivisionFilterVisible))]
+    [NotifyPropertyChangedFor(nameof(IsDeadStockDaysVisible))]
+    private FilterOption? _selectedReportOption;
+
+    [ObservableProperty] private FilterOption? _selectedPeriodOption;
+    [ObservableProperty] private FilterOption? _selectedDivisionOption;
+    [ObservableProperty] private FilterOption? _selectedDeadStockDaysOption;
     [ObservableProperty] private DateTimeOffset _fromDate = DateTimeOffset.Now.AddDays(-29);
     [ObservableProperty] private DateTimeOffset _toDate = DateTimeOffset.Now;
+
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private ApiErrorKind _errorKind = ApiErrorKind.None;
     [ObservableProperty] private string? _statusMessage;
     [ObservableProperty] private string? _errorMessage;
     [ObservableProperty] private string _userLabel = "Admin";
+    [ObservableProperty] private string _reportSubtitle = "Analisis penjualan, stok & performa bisnis";
 
-    // 4 KPI Cards
-    [ObservableProperty] private string _kpiOmzetText = "Rp 0";
-    [ObservableProperty] private string _kpiLabaText = "Rp 0";
-    [ObservableProperty] private string _kpiMarginText = "0,0%";
-    [ObservableProperty] private double _kpiMarginPercent;
-    [ObservableProperty] private string _kpiAvgStrukText = "Rp 0";
-    [ObservableProperty] private string _kpiTransSubText = "0 transaksi";
+    // 4 Dynamic KPI Cards
+    [ObservableProperty] private string _kpi1Title = "Omzet Bersih";
+    [ObservableProperty] private string _kpi1Value = "Rp 0";
+    [ObservableProperty] private string _kpi1Sub = string.Empty;
+    [ObservableProperty] private string _kpi2Title = "HPP Bersih";
+    [ObservableProperty] private string _kpi2Value = "Rp 0";
+    [ObservableProperty] private string _kpi2Sub = string.Empty;
+    [ObservableProperty] private string _kpi3Title = "Laba Kotor";
+    [ObservableProperty] private string _kpi3Value = "Rp 0";
+    [ObservableProperty] private string _kpi3Sub = string.Empty;
+    [ObservableProperty] private double _kpi3Progress;
+    [ObservableProperty] private bool _showKpi3Progress;
+    [ObservableProperty] private string _kpi4Title = "Rata-rata Struk";
+    [ObservableProperty] private string _kpi4Value = "Rp 0";
+    [ObservableProperty] private string _kpi4Sub = string.Empty;
 
-    // Combo Chart
+    // Contextual Chart
+    [ObservableProperty] private bool _hasChart;
+    [ObservableProperty] private string _chartTitle = "Tren Laporan";
+    [ObservableProperty] private string _chartSubtitle = string.Empty;
+    [ObservableProperty] private string _primarySeriesLabel = "Omzet";
+    [ObservableProperty] private string _secondarySeriesLabel = "Laba";
+    [ObservableProperty] private bool _showLineSeries = true;
+    [ObservableProperty] private bool _isCurrencyChart = true;
     [ObservableProperty] private IList<ComboPointItem> _chartPoints = [];
 
-    public ObservableCollection<ReportRowModel> Rows { get; } = [];
-    public ObservableCollection<DivisionRankItem> TopDivisions { get; } = [];
+    // Breakdown Panel
+    [ObservableProperty] private bool _hasBreakdowns;
+    [ObservableProperty] private string _breakdownTitle = "Ringkasan Komposisi";
+    [ObservableProperty] private string _footnote = string.Empty;
 
-    public bool CanExportCsv => SelectedReportKey is "posisi-stok" or "profit-loss";
+    // Dynamic Table Columns
+    [ObservableProperty] private string _tableTitle = "Data Laporan Terpilih";
+    [ObservableProperty] private string _col1Header = "Kode";
+    [ObservableProperty] private string _col2Header = "Keterangan";
+    [ObservableProperty] private string _col3Header = "Info";
+    [ObservableProperty] private string _col4Header = "Nilai 1";
+    [ObservableProperty] private string _col5Header = "Nilai 2";
+    [ObservableProperty] private string _col6Header = "Nilai 3";
+    [ObservableProperty] private string _statusHeader = "Status";
+    [ObservableProperty] private bool _showCol5 = true;
+    [ObservableProperty] private bool _showCol6 = true;
+    [ObservableProperty] private bool _showStatusCol;
+    [ObservableProperty] private string _tableFooterText = string.Empty;
+    [ObservableProperty] private bool _isEmpty;
+
+    public string SelectedReportKey => SelectedReportOption?.Kode ?? "profit-loss";
+
+    public bool IsDateFilterVisible => SelectedReportKey is
+        "profit-loss" or "sales-by-hour" or "sales-by-division" or
+        "sales-by-payment" or "sales-by-card" or "top-items" or "top-revenue";
+
+    public bool IsDivisionFilterVisible => SelectedReportKey is
+        "posisi-stok" or "low-stock" or "over-stock" or
+        "zero-stock" or "dead-stock" or "stock-valuation";
+
+    public bool IsDeadStockDaysVisible => SelectedReportKey == "dead-stock";
+
+    public bool CanExportCsv => true;
 
     public ReportsPageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
     {
         _apiClient = apiClient;
         _sessionService = sessionService;
         UserLabel = _sessionService.CurrentUser?.NamaKaryawan ?? "Admin";
+
+        _isInitializing = true;
+        SelectedReportOption = ReportOptions[0];
+        SelectedPeriodOption = PeriodOptions[2]; // 30 Hari
+        SelectedDivisionOption = Divisions[0];
+        SelectedDeadStockDaysOption = DeadStockDayOptions[0]; // 30 Hari
+        ApplyColumnHeaders(SelectedReportKey);
+        _isInitializing = false;
     }
 
-    partial void OnSelectedReportKeyChanged(string value)
+    partial void OnSelectedReportOptionChanged(FilterOption? value)
     {
-        OnPropertyChanged(nameof(CanExportCsv));
+        if (_isInitializing || value is null) return;
+        ApplyColumnHeaders(value.Kode);
         _ = LoadAsync();
     }
 
-    partial void OnSelectedPeriodIndexChanged(int value)
+    partial void OnSelectedPeriodOptionChanged(FilterOption? value)
     {
+        if (_isInitializing || value is null) return;
         var today = DateTimeOffset.Now.Date;
-        switch (value)
+        switch (value.Kode)
         {
-            case 0: FromDate = today.AddDays(-6); ToDate = today; break;
-            case 1: FromDate = today.AddDays(-29); ToDate = today; break;
-            case 2: FromDate = new DateTimeOffset(new DateTime(today.Year, today.Month, 1)); ToDate = today; break;
-            case 3: FromDate = new DateTimeOffset(new DateTime(today.Year, 1, 1)); ToDate = today; break;
+            case "today": FromDate = today; ToDate = today; break;
+            case "7d": FromDate = today.AddDays(-6); ToDate = today; break;
+            case "30d": FromDate = today.AddDays(-29); ToDate = today; break;
+            case "month": FromDate = new DateTimeOffset(new DateTime(today.Year, today.Month, 1)); ToDate = today; break;
+            case "year": FromDate = new DateTimeOffset(new DateTime(today.Year, 1, 1)); ToDate = today; break;
+            default: return;
         }
-        if (value != 4) _ = LoadAsync();
+        if (IsDateFilterVisible) _ = LoadAsync();
+    }
+
+    partial void OnSelectedDivisionOptionChanged(FilterOption? value)
+    {
+        if (_isInitializing || value is null) return;
+        if (IsDivisionFilterVisible) _ = LoadAsync();
+    }
+
+    partial void OnSelectedDeadStockDaysOptionChanged(FilterOption? value)
+    {
+        if (_isInitializing || value is null) return;
+        if (IsDeadStockDaysVisible) _ = LoadAsync();
+    }
+
+    private string BuildEndpoint(string key, bool asCsv)
+    {
+        var from = FromDate.ToString("yyyy-MM-dd");
+        var to = ToDate.ToString("yyyy-MM-dd");
+        var div = SelectedDivisionOption?.Kode ?? string.Empty;
+        var divQs = string.IsNullOrWhiteSpace(div) ? "" : $"&divisi={Uri.EscapeDataString(div)}";
+        var days = SelectedDeadStockDaysOption?.Kode ?? "30";
+
+        var tail = asCsv ? "format=csv" : "limit=100";
+
+        return key switch
+        {
+            "profit-loss" => $"/api/reports/profit-loss?from={from}&to={to}&{tail}",
+            "sales-by-hour" => $"/api/reports/sales-by-hour?from={from}&to={to}&{tail}",
+            "sales-by-division" => $"/api/reports/sales-by-division?from={from}&to={to}&{tail}",
+            "sales-by-payment" => $"/api/reports/sales-by-payment?from={from}&to={to}&{tail}",
+            "sales-by-card" => $"/api/reports/sales-by-card?from={from}&to={to}&{tail}",
+            "top-items" => $"/api/reports/top-items?from={from}&to={to}&{tail}",
+            "top-revenue" => $"/api/reports/top-revenue?from={from}&to={to}&{tail}",
+            "posisi-stok" => $"/api/reports/posisi-stok?{tail}{divQs}",
+            "low-stock" => $"/api/reports/low-stock?{tail}{divQs}",
+            "over-stock" => $"/api/reports/over-stock?{tail}{divQs}",
+            "zero-stock" => $"/api/reports/zero-stock?{tail}{divQs}",
+            "dead-stock" => $"/api/reports/dead-stock?days={days}&{tail}{divQs}",
+            "stock-valuation" => $"/api/reports/stock-valuation?{tail}{divQs}",
+            _ => $"/api/reports/profit-loss?from={from}&to={to}&{tail}"
+        };
+    }
+
+    private async Task EnsureDivisionsLoadedAsync(CancellationToken ct)
+    {
+        if (_divisionsLoaded) return;
+        var res = await _apiClient.GetRowsAsync("/api/master/divisions", ct);
+        if (ct.IsCancellationRequested || !res.Success || res.Data is null) return;
+
+        var prev = SelectedDivisionOption?.Kode ?? string.Empty;
+        _isInitializing = true;
+        try
+        {
+            Divisions.Clear();
+            var allOpt = new FilterOption("", "Semua Divisi");
+            Divisions.Add(allOpt);
+            foreach (var r in res.Data)
+            {
+                var kode = r.GetString("KODE_DIVISI", "").Trim();
+                var nama = r.GetString("NAMA_DIVISI", "").Trim();
+                if (!string.IsNullOrEmpty(kode))
+                    Divisions.Add(new(kode, string.IsNullOrEmpty(nama) ? kode : nama));
+            }
+            SelectedDivisionOption = Divisions.FirstOrDefault(d => string.Equals(d.Kode, prev, StringComparison.OrdinalIgnoreCase)) ?? allOpt;
+            _divisionsLoaded = true;
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
     }
 
     [RelayCommand]
     public async Task LoadAsync()
     {
-        if (IsBusy) return;
+        _loadCts?.Cancel();
+        _loadCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _loadCts = cts;
+        var ct = cts.Token;
+
         IsBusy = true;
         ErrorKind = ApiErrorKind.None;
         ErrorMessage = null;
+        StatusMessage = null;
 
         try
         {
-            var from = FromDate.ToString("yyyy-MM-dd");
-            var to = ToDate.ToString("yyyy-MM-dd");
+            var key = SelectedReportKey;
+            ApplyColumnHeaders(key);
 
-            var endpoint = SelectedReportKey switch
-            {
-                "posisi-stok" => "/api/reports/posisi-stok",
-                "profit-loss" => $"/api/reports/profit-loss?from={from}&to={to}",
-                "sales-by-hour" => $"/api/reports/sales-by-hour?from={from}&to={to}",
-                "sales-by-division" => $"/api/reports/sales-by-division?from={from}&to={to}",
-                "sales-by-payment" => $"/api/reports/sales-by-payment?from={from}&to={to}",
-                "sales-by-card" => $"/api/reports/sales-by-card?from={from}&to={to}",
-                "top-items" => "/api/reports/top-items?limit=25",
-                "top-revenue" => "/api/reports/top-revenue?limit=25",
-                "low-stock" => "/api/reports/low-stock",
-                "over-stock" => "/api/reports/over-stock",
-                "zero-stock" => "/api/reports/zero-stock",
-                "dead-stock" => "/api/reports/dead-stock?days=30",
-                "stock-valuation" => "/api/reports/stock-valuation",
-                _ => $"/api/reports/profit-loss?from={from}&to={to}"
-            };
+            if (IsDivisionFilterVisible && !_divisionsLoaded)
+                await EnsureDivisionsLoadedAsync(ct);
 
-            var reportTask = _apiClient.GetRowsAsync(endpoint);
-            var plTask = _apiClient.GetRowsAsync($"/api/reports/profit-loss?from={from}&to={to}");
-            var divTask = _apiClient.GetRowsAsync($"/api/reports/sales-by-division?from={from}&to={to}");
+            var endpoint = BuildEndpoint(key, asCsv: false);
+            var res = await _apiClient.GetRowsAsync(endpoint, ct);
+            if (ct.IsCancellationRequested) return;
 
-            await Task.WhenAll(reportTask, plTask, divTask);
-
-            // Populate Table
             Rows.Clear();
-            var res = await reportTask;
+            Breakdowns.Clear();
+
             if (!res.Success || res.Data is null)
             {
                 ErrorKind = res.ErrorKind;
-                ErrorMessage = res.Error ?? "Gagal memuat laporan.";
+                ErrorMessage = res.Error ?? "Gagal memuat data laporan.";
+                HasChart = false;
+                HasBreakdowns = false;
+                ChartPoints = [];
+                IsEmpty = true;
+                TableFooterText = "Gagal memuat data.";
+                return;
+            }
+
+            foreach (var r in res.Data)
+                Rows.Add(MapRowForReport(key, r));
+
+            IsEmpty = Rows.Count == 0;
+
+            var meta = res.Meta;
+            if (meta is not null)
+            {
+                ReportSubtitle = string.IsNullOrWhiteSpace(meta.Subtitle)
+                    ? (SelectedReportOption?.Nama ?? "Laporan & Analisis")
+                    : meta.Subtitle;
+
+                Kpi1Title = meta.Kpi1Title ?? "Metrik 1";
+                Kpi1Value = meta.Kpi1Value ?? "-";
+                Kpi1Sub = meta.Kpi1Sub ?? string.Empty;
+
+                Kpi2Title = meta.Kpi2Title ?? "Metrik 2";
+                Kpi2Value = meta.Kpi2Value ?? "-";
+                Kpi2Sub = meta.Kpi2Sub ?? string.Empty;
+
+                Kpi3Title = meta.Kpi3Title ?? "Metrik 3";
+                Kpi3Value = meta.Kpi3Value ?? "-";
+                Kpi3Sub = meta.Kpi3Sub ?? string.Empty;
+                Kpi3Progress = meta.Kpi3Progress;
+                ShowKpi3Progress = meta.ShowKpi3Progress;
+
+                Kpi4Title = meta.Kpi4Title ?? "Metrik 4";
+                Kpi4Value = meta.Kpi4Value ?? "-";
+                Kpi4Sub = meta.Kpi4Sub ?? string.Empty;
+
+                var pts = meta.ChartPoints?.Select(p => new ComboPointItem(p.Label, p.BarValue, p.LineValue)).ToList() ?? [];
+                HasChart = pts.Count > 0;
+                ChartTitle = meta.ChartTitle ?? "Visualisasi Grafik";
+                ChartSubtitle = meta.ChartSubtitle ?? string.Empty;
+                PrimarySeriesLabel = meta.PrimarySeriesLabel ?? "Omzet";
+                SecondarySeriesLabel = meta.SecondarySeriesLabel ?? "Laba";
+                ShowLineSeries = meta.ShowLineSeries;
+                IsCurrencyChart = meta.IsCurrencyChart;
+                ChartPoints = pts;
+
+                BreakdownTitle = meta.BreakdownTitle ?? "Ringkasan Komposisi";
+                Footnote = meta.Footnote ?? string.Empty;
+                if (meta.Breakdowns is not null)
+                {
+                    foreach (var b in meta.Breakdowns)
+                    {
+                        Breakdowns.Add(new DivisionRankItem(
+                            b.Name,
+                            b.Subtitle,
+                            b.AmountText,
+                            b.PercentText,
+                            b.ProgressPercent));
+                    }
+                }
+                HasBreakdowns = Breakdowns.Count > 0;
+
+                int total = meta.Total > 0 ? meta.Total : Rows.Count;
+                int shown = meta.Displayed > 0 ? meta.Displayed : Rows.Count;
+                TableFooterText = total > shown
+                    ? $"Menampilkan {shown:N0} dari {total:N0} baris teratas · Klik Export CSV untuk mengunduh semua data lengkap."
+                    : $"Menampilkan {total:N0} baris data lengkap.";
             }
             else
             {
-                foreach (var r in res.Data)
-                {
-                    var keys = r.Fields.Keys.ToList();
-                    var c1 = keys.Count > 0 ? r.GetString(keys[0]) : "-";
-                    var c2 = keys.Count > 1 ? r.GetString(keys[1]) : "-";
-                    var c3 = keys.Count > 2 ? r.GetString(keys[2]) : "-";
-                    var c4 = keys.Count > 3 ? r.GetString(keys[3]) : "-";
-                    Rows.Add(new ReportRowModel(c1, c2, c3, c4));
-                }
+                HasChart = false;
+                HasBreakdowns = false;
+                ChartPoints = [];
+                TableFooterText = $"Menampilkan {Rows.Count:N0} baris.";
             }
-
-            // Populate KPI + Combo Chart from profit-loss
-            var plRes = await plTask;
-            var chart = new List<ComboPointItem>();
-            if (plRes.Success && plRes.Data is not null)
-            {
-                decimal sumOmzet = 0m, sumLaba = 0m;
-                int sumTx = 0;
-
-                foreach (var r in plRes.Data.OrderBy(x => x.GetString("TGL_TRANS")))
-                {
-                    var omz = r.GetDecimal("TOTAL_PENJUALAN");
-                    var laba = r.GetDecimal("LABA_RUGI");
-                    var tx = r.GetInt("JML_TRANSAKSI");
-                    sumOmzet += omz;
-                    sumLaba += laba;
-                    sumTx += tx;
-
-                    var tgl = r.GetString("TGL_TRANS").Split('T')[0];
-                    if (tgl.Length >= 10) tgl = tgl[5..10];
-                    chart.Add(new ComboPointItem(tgl, omz, laba));
-                }
-
-                KpiOmzetText = $"Rp {sumOmzet.ToString("N0", IdCulture)}";
-                KpiLabaText = $"Rp {sumLaba.ToString("N0", IdCulture)}";
-                double margin = sumOmzet > 0 ? (double)(sumLaba / sumOmzet * 100m) : 0d;
-                KpiMarginText = $"{margin:N1}%";
-                KpiMarginPercent = Math.Clamp(margin, 0, 100);
-                decimal avg = sumTx > 0 ? sumOmzet / sumTx : 0m;
-                KpiAvgStrukText = $"Rp {avg.ToString("N0", IdCulture)}";
-                KpiTransSubText = $"{sumTx:N0} transaksi";
-            }
-            ChartPoints = chart;
-
-            // Populate Top Divisions
-            TopDivisions.Clear();
-            var divRes = await divTask;
-            if (divRes.Success && divRes.Data is not null && divRes.Data.Count > 0)
-            {
-                decimal totalDiv = divRes.Data.Sum(x => x.GetDecimal("TOTAL"));
-                if (totalDiv <= 0) totalDiv = 1m;
-
-                int idx = 1;
-                foreach (var d in divRes.Data.OrderByDescending(x => x.GetDecimal("TOTAL")).Take(6))
-                {
-                    var name = d.GetString("NAMA_DIVISI", d.GetString("KODE_DIVISI", "Lainnya"));
-                    var amt = d.GetDecimal("TOTAL");
-                    double pct = (double)(amt / totalDiv * 100m);
-                    TopDivisions.Add(new DivisionRankItem($"{idx++}. {name}", $"Rp {amt.ToString("N0", IdCulture)}", $"{pct:N1}%", pct));
-                }
-            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Permintaan lama dibatalkan karena filter berubah.
+        }
+        catch (Exception ex)
+        {
+            if (!ct.IsCancellationRequested)
+                ErrorMessage = ex.Message;
         }
         finally
         {
-            IsBusy = false;
+            if (!ct.IsCancellationRequested)
+                IsBusy = false;
         }
     }
 
     public async Task<string?> GetCsvContentAsync()
     {
-        if (!CanExportCsv) return null;
-        var from = FromDate.ToString("yyyy-MM-dd");
-        var to = ToDate.ToString("yyyy-MM-dd");
-        var ep = SelectedReportKey == "posisi-stok"
-            ? "/api/reports/posisi-stok?format=csv"
-            : $"/api/reports/profit-loss?from={from}&to={to}&format=csv";
-
         try
         {
-            return await _apiClient.DownloadCsvAsync(ep);
+            return await _apiClient.DownloadCsvAsync(BuildEndpoint(SelectedReportKey, asCsv: true));
         }
         catch (Exception ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = $"Gagal mengekspor CSV: {ex.Message}";
             return null;
         }
     }
+
+    private void ApplyColumnHeaders(string key)
+    {
+        TableTitle = SelectedReportOption?.Nama ?? "Rincian Laporan";
+        switch (key)
+        {
+            case "profit-loss":
+                SetHeaders("Tanggal", "Transaksi", "Margin", "Omzet Bersih", "HPP Bersih", "Laba Kotor", "", true, true, false);
+                break;
+            case "posisi-stok":
+                SetHeaders("SKU", "Nama Barang", "Divisi", "Stok", "Harga Jual", "", "Status", true, false, true);
+                break;
+            case "sales-by-hour":
+                SetHeaders("Jam", "Segmen", "Transaksi", "Total Omzet", "Rata Struk", "Porsi", "", true, true, false);
+                break;
+            case "sales-by-division":
+                SetHeaders("Kode", "Nama Divisi", "Struk / Unit", "Omzet Bersih", "Laba Kotor", "Porsi", "", true, true, false);
+                break;
+            case "sales-by-payment":
+                SetHeaders("Cara Bayar", "Transaksi", "Porsi", "Total Nilai", "Rata Nilai", "", "Kategori", true, false, true);
+                break;
+            case "sales-by-card":
+                SetHeaders("Bank / Kanal", "Jenis", "Transaksi", "Biaya Admin", "Total Nilai", "Porsi", "", true, true, false);
+                break;
+            case "top-items":
+                SetHeaders("Rank / SKU", "Nama Barang", "Divisi", "Qty Terjual", "Omzet Bersih", "Laba Kotor", "", true, true, false);
+                break;
+            case "top-revenue":
+                SetHeaders("Rank / SKU", "Nama Barang", "Divisi", "Qty", "Omzet Bersih", "Laba Kotor", "", true, true, false);
+                break;
+            case "low-stock":
+                SetHeaders("SKU", "Nama Barang", "Divisi", "Stok / Min", "Saran PO", "Est. Modal", "Status", true, true, true);
+                break;
+            case "over-stock":
+                SetHeaders("SKU", "Nama Barang", "Divisi", "Stok / Maks", "Kelebihan", "Nilai Over", "", true, true, false);
+                break;
+            case "zero-stock":
+                SetHeaders("SKU", "Nama Barang", "Divisi · Pemasok", "Terakhir Jual", "Stok", "", "Status", true, false, true);
+                break;
+            case "dead-stock":
+                SetHeaders("SKU", "Nama Barang", "Divisi", "Terakhir Jual", "Stok", "Modal Mengendap", "", true, true, false);
+                break;
+            case "stock-valuation":
+                SetHeaders("SKU", "Nama Barang", "Divisi", "Stok", "Harga Beli", "Nilai Modal", "", true, true, false);
+                break;
+            default:
+                SetHeaders("Kolom 1", "Kolom 2", "Kolom 3", "Kolom 4", "", "", "", false, false, false);
+                break;
+        }
+    }
+
+    private void SetHeaders(string c1, string c2, string c3, string c4, string c5, string c6, string st, bool show5, bool show6, bool showSt)
+    {
+        Col1Header = c1;
+        Col2Header = c2;
+        Col3Header = c3;
+        Col4Header = c4;
+        Col5Header = c5;
+        Col6Header = c6;
+        StatusHeader = st;
+        ShowCol5 = show5;
+        ShowCol6 = show6;
+        ShowStatusCol = showSt;
+    }
+
+    private static string Rp(decimal value) => $"Rp {Math.Round(value, 0).ToString("N0", IdCulture)}";
+    private static string Num(decimal value) => value.ToString(value % 1 == 0 ? "N0" : "N2", IdCulture);
+    private static string Num(int value) => value.ToString("N0", IdCulture);
+    private static string Pct(decimal value) => $"{value.ToString("N1", IdCulture)}%";
+
+    private static ReportTableRow MapRowForReport(string key, DataRowItem r) => key switch
+    {
+        "profit-loss" => new(
+            r.GetString("TGL_TRANS"),
+            $"{Num(r.GetInt("JML_TRANSAKSI"))} trx" + (r.GetInt("JML_RETUR") > 0 ? $" · {Num(r.GetInt("JML_RETUR"))} ret" : ""),
+            Pct(r.GetDecimal("MARGIN_PERSEN")),
+            Rp(r.GetDecimal("OMZET_BERSIH")),
+            Rp(r.GetDecimal("TOTAL_HPP")),
+            Rp(r.GetDecimal("LABA_KOTOR"))),
+
+        "posisi-stok" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_DIVISI"),
+            $"{Num(r.GetDecimal("STOK_AKHIR"))} {r.GetString("SATUAN", "")}".Trim(),
+            Rp(r.GetDecimal("HRG_JUAL")),
+            "",
+            r.GetString("STATUS_STOK", "Aman"),
+            ShowCol5: true, ShowCol6: false, ShowStatus: true),
+
+        "sales-by-hour" => new(
+            r.GetString("JAM"),
+            r.GetString("SEGMEN"),
+            $"{Num(r.GetInt("JML_TRANSAKSI"))} trx",
+            Rp(r.GetDecimal("TOTAL_OMZET")),
+            Rp(r.GetDecimal("RATA_STRUK")),
+            Pct(r.GetDecimal("PORSI_PERSEN"))),
+
+        "sales-by-division" => new(
+            r.GetString("KODE_DIVISI"),
+            r.GetString("NAMA_DIVISI"),
+            $"{Num(r.GetInt("JML_TRANSAKSI"))} trx · {Num(r.GetDecimal("QTY_TERJUAL"))} pcs",
+            Rp(r.GetDecimal("TOTAL")),
+            Rp(r.GetDecimal("LABA_KOTOR")),
+            Pct(r.GetDecimal("PORSI_PERSEN"))),
+
+        "sales-by-payment" => new(
+            r.GetString("CARA_BAYAR"),
+            $"{Num(r.GetInt("JML_TRANSAKSI"))} trx",
+            Pct(r.GetDecimal("PORSI_PERSEN")),
+            Rp(r.GetDecimal("TOTAL")),
+            Rp(r.GetDecimal("RATA_NILAI")),
+            "",
+            r.GetString("KATEGORI", "Non-Cash"),
+            ShowCol5: true, ShowCol6: false, ShowStatus: true),
+
+        "sales-by-card" => new(
+            r.GetString("NAMA_BANK"),
+            r.GetString("JENIS_KARTU"),
+            $"{Num(r.GetInt("JML_TRANSAKSI"))} trx",
+            Rp(r.GetDecimal("BIAYA_ADMIN")),
+            Rp(r.GetDecimal("TOTAL_NILAI")),
+            Pct(r.GetDecimal("PORSI_PERSEN"))),
+
+        "top-items" => new(
+            $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_DIVISI"),
+            $"{Num(r.GetDecimal("QTY_TERJUAL"))} {r.GetString("SATUAN", "")}".Trim(),
+            Rp(r.GetDecimal("TOTAL_OMZET")),
+            Rp(r.GetDecimal("LABA_KOTOR"))),
+
+        "top-revenue" => new(
+            $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_DIVISI"),
+            Num(r.GetDecimal("QTY_TERJUAL")),
+            Rp(r.GetDecimal("TOTAL_OMZET")),
+            Rp(r.GetDecimal("LABA_KOTOR"))),
+
+        "low-stock" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_DIVISI"),
+            $"{Num(r.GetDecimal("STOK_AKHIR"))} / {Num(r.GetDecimal("STOK_MIN"))}",
+            $"+{Num(r.GetDecimal("REKOMENDASI_PO"))}",
+            Rp(r.GetDecimal("ESTIMASI_MODAL")),
+            r.GetString("STATUS", "Kurang"),
+            ShowCol5: true, ShowCol6: true, ShowStatus: true),
+
+        "over-stock" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_DIVISI"),
+            $"{Num(r.GetDecimal("STOK_AKHIR"))} / {Num(r.GetDecimal("STOK_MAKS"))}",
+            $"+{Num(r.GetDecimal("KELEBIHAN_QTY"))}",
+            Rp(r.GetDecimal("NILAI_OVER_STOK"))),
+
+        "zero-stock" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            $"{r.GetString("NAMA_DIVISI")} · {r.GetString("NAMA_PEMASOK")}",
+            r.GetString("TGL_JUAL_AKHIR"),
+            Num(r.GetDecimal("STOK_AKHIR")),
+            "",
+            r.GetString("STATUS", "Habis"),
+            ShowCol5: true, ShowCol6: false, ShowStatus: true),
+
+        "dead-stock" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_DIVISI"),
+            $"{r.GetString("TGL_JUAL_AKHIR")} ({r.GetString("HARI_TIDAK_TERJUAL")})",
+            Num(r.GetDecimal("STOK_AKHIR")),
+            Rp(r.GetDecimal("NILAI_MENGENDAP"))),
+
+        "stock-valuation" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_DIVISI"),
+            $"{Num(r.GetDecimal("STOK_AKHIR"))} {r.GetString("SATUAN", "")}".Trim(),
+            Rp(r.GetDecimal("HRG_BELI")),
+            $"{Rp(r.GetDecimal("NILAI_PERSEDIAAN"))} ({Pct(r.GetDecimal("PORSI_PERSEN"))})"),
+
+        _ => new(
+            r.Fields.Keys.ElementAtOrDefault(0) is string k1 ? r.GetString(k1) : "-",
+            r.Fields.Keys.ElementAtOrDefault(1) is string k2 ? r.GetString(k2) : "-",
+            r.Fields.Keys.ElementAtOrDefault(2) is string k3 ? r.GetString(k3) : "-",
+            r.Fields.Keys.ElementAtOrDefault(3) is string k4 ? r.GetString(k4) : "-",
+            "", "", "", false, false, false)
+    };
 }

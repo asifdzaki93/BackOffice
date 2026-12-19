@@ -16,7 +16,7 @@
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-            Text="Belum ada data tren harian pada periode ini."
+            Text="Belum ada data grafik untuk ditampilkan."
             Visibility="Collapsed" />
     </Grid>
 </UserControl>

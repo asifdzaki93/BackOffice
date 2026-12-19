@@ -1,3 +1,4 @@
+using System.Text;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -28,13 +29,6 @@ public sealed partial class ReportsPage : Page
         }
     }
 
-    private void ReportCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (!IsLoaded) return;
-        if (ReportCombo.SelectedItem is ComboBoxItem item && item.Tag is string key)
-            ViewModel.SelectedReportKey = key;
-    }
-
     private async void Retry_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.LoadCommand.ExecuteAsync(null);
 
@@ -51,7 +45,7 @@ public sealed partial class ReportsPage : Page
         var file = await picker.PickSaveFileAsync();
         if (file is not null)
         {
-            await File.WriteAllTextAsync(file.Path, csv);
+            await File.WriteAllTextAsync(file.Path, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
             ViewModel.StatusMessage = $"Berhasil diekspor ke {file.Name}.";
         }
     }

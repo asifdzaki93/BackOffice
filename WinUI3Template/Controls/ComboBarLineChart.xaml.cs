@@ -31,12 +31,52 @@ public sealed partial class ComboBarLineChart : UserControl
 
     public static readonly DependencyProperty ItemsProperty =
         DependencyProperty.Register(nameof(Items), typeof(IList<ComboPointItem>), typeof(ComboBarLineChart),
-            new PropertyMetadata(null, OnItemsChanged));
+            new PropertyMetadata(null, OnVisualPropertyChanged));
+
+    public static readonly DependencyProperty PrimaryLabelProperty =
+        DependencyProperty.Register(nameof(PrimaryLabel), typeof(string), typeof(ComboBarLineChart),
+            new PropertyMetadata("Omzet", OnVisualPropertyChanged));
+
+    public static readonly DependencyProperty SecondaryLabelProperty =
+        DependencyProperty.Register(nameof(SecondaryLabel), typeof(string), typeof(ComboBarLineChart),
+            new PropertyMetadata("Laba", OnVisualPropertyChanged));
+
+    public static readonly DependencyProperty ShowLineProperty =
+        DependencyProperty.Register(nameof(ShowLine), typeof(bool), typeof(ComboBarLineChart),
+            new PropertyMetadata(true, OnVisualPropertyChanged));
+
+    public static readonly DependencyProperty IsCurrencyAxisProperty =
+        DependencyProperty.Register(nameof(IsCurrencyAxis), typeof(bool), typeof(ComboBarLineChart),
+            new PropertyMetadata(true, OnVisualPropertyChanged));
 
     public IList<ComboPointItem>? Items
     {
         get => (IList<ComboPointItem>?)GetValue(ItemsProperty);
         set => SetValue(ItemsProperty, value);
+    }
+
+    public string PrimaryLabel
+    {
+        get => (string)GetValue(PrimaryLabelProperty);
+        set => SetValue(PrimaryLabelProperty, value);
+    }
+
+    public string SecondaryLabel
+    {
+        get => (string)GetValue(SecondaryLabelProperty);
+        set => SetValue(SecondaryLabelProperty, value);
+    }
+
+    public bool ShowLine
+    {
+        get => (bool)GetValue(ShowLineProperty);
+        set => SetValue(ShowLineProperty, value);
+    }
+
+    public bool IsCurrencyAxis
+    {
+        get => (bool)GetValue(IsCurrencyAxisProperty);
+        set => SetValue(IsCurrencyAxisProperty, value);
     }
 
     public ComboBarLineChart()
@@ -45,7 +85,7 @@ public sealed partial class ComboBarLineChart : UserControl
         ActualThemeChanged += (_, _) => RenderChart();
     }
 
-    private static void OnItemsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    private static void OnVisualPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is ComboBarLineChart chart)
             chart.RenderChart();
@@ -75,8 +115,15 @@ public sealed partial class ComboBarLineChart : UserControl
         double plotW = width - padLeft - padRight;
         double plotH = height - padTop - padBottom;
 
-        decimal maxVal = data.Max(x => Math.Max(x.BarValue, x.LineValue));
-        if (maxVal <= 0) maxVal = 100_000m;
+        bool showLine = ShowLine;
+        bool isCurrency = IsCurrencyAxis;
+        string primaryLabel = string.IsNullOrWhiteSpace(PrimaryLabel) ? "Nilai" : PrimaryLabel;
+        string secondaryLabel = string.IsNullOrWhiteSpace(SecondaryLabel) ? "Pembanding" : SecondaryLabel;
+
+        decimal maxVal = showLine
+            ? data.Max(x => Math.Max(x.BarValue, x.LineValue))
+            : data.Max(x => x.BarValue);
+        if (maxVal <= 0) maxVal = isCurrency ? 100_000m : 10m;
 
         var gridBrush = ResolveBrush("ChartGridBrush", Color.FromArgb(40, 120, 130, 150));
         var labelBrush = ResolveBrush("ChartAxisTextBrush", Color.FromArgb(200, 100, 110, 125));
@@ -88,7 +135,7 @@ public sealed partial class ComboBarLineChart : UserControl
         {
             double y = padTop + plotH * (1.0 - i / 2.0);
             ChartCanvas.Children.Add(new Line { X1 = padLeft, Y1 = y, X2 = width - padRight, Y2 = y, Stroke = gridBrush, StrokeThickness = 1 });
-            var tb = new TextBlock { Text = FormatShortCurrency(maxVal * i / 2m), FontSize = 11, Foreground = labelBrush };
+            var tb = new TextBlock { Text = FormatAxisValue(maxVal * i / 2m, isCurrency), FontSize = 11, Foreground = labelBrush };
             Canvas.SetLeft(tb, 4);
             Canvas.SetTop(tb, y - 8);
             ChartCanvas.Children.Add(tb);
@@ -97,12 +144,13 @@ public sealed partial class ComboBarLineChart : UserControl
         double slotW = plotW / data.Count;
         double barW = Math.Clamp(slotW * 0.52, 6, 36);
         var linePts = new List<Point>(data.Count);
-        int labelStep = Math.Max(1, data.Count / 8);
+        int labelStep = Math.Max(1, data.Count / 10);
 
         for (int i = 0; i < data.Count; i++)
         {
             double cx = padLeft + slotW * i + slotW / 2.0;
-            double barH = Math.Max(2, plotH * (double)(data[i].BarValue / maxVal));
+            double barVal = (double)Math.Max(0, data[i].BarValue);
+            double barH = Math.Max(barVal > 0 ? 2 : 0, plotH * (barVal / (double)maxVal));
             double barY = padTop + plotH - barH;
 
             var rect = new Rectangle
@@ -113,25 +161,30 @@ public sealed partial class ComboBarLineChart : UserControl
                 RadiusY = 3,
                 Fill = barBrush
             };
-            ToolTipService.SetToolTip(rect,
-                $"{data[i].Label}\nOmzet: Rp {data[i].BarValue.ToString("N0", IdCulture)}\nLaba: Rp {data[i].LineValue.ToString("N0", IdCulture)}");
+            var tip = showLine
+                ? $"{data[i].Label}\n{primaryLabel}: {FormatTooltipValue(data[i].BarValue, isCurrency)}\n{secondaryLabel}: {FormatTooltipValue(data[i].LineValue, isCurrency)}"
+                : $"{data[i].Label}\n{primaryLabel}: {FormatTooltipValue(data[i].BarValue, isCurrency)}";
+            ToolTipService.SetToolTip(rect, tip);
             Canvas.SetLeft(rect, cx - barW / 2.0);
             Canvas.SetTop(rect, barY);
             ChartCanvas.Children.Add(rect);
 
-            double lineY = padTop + plotH * (1.0 - (double)(Math.Max(0, data[i].LineValue) / maxVal));
-            linePts.Add(new Point(cx, lineY));
+            if (showLine)
+            {
+                double lineY = padTop + plotH * (1.0 - (double)(Math.Max(0, data[i].LineValue) / maxVal));
+                linePts.Add(new Point(cx, lineY));
+            }
 
             if (i % labelStep == 0 || i == data.Count - 1)
             {
                 var xLbl = new TextBlock { Text = data[i].Label, FontSize = 10, Foreground = labelBrush };
-                Canvas.SetLeft(xLbl, Math.Max(padLeft, cx - 16));
+                Canvas.SetLeft(xLbl, Math.Max(padLeft, cx - 18));
                 Canvas.SetTop(xLbl, padTop + plotH + 6);
                 ChartCanvas.Children.Add(xLbl);
             }
         }
 
-        if (linePts.Count > 1)
+        if (showLine && linePts.Count > 1)
         {
             var fig = new PathFigure { StartPoint = linePts[0], IsClosed = false };
             for (int i = 1; i < linePts.Count; i++)
@@ -141,19 +194,22 @@ public sealed partial class ComboBarLineChart : UserControl
             ChartCanvas.Children.Add(new Path { Data = geo, Stroke = lineBrush, StrokeThickness = 2 });
         }
 
-        foreach (var pt in linePts)
+        if (showLine)
         {
-            var dot = new Ellipse
+            foreach (var pt in linePts)
             {
-                Width = 8,
-                Height = 8,
-                Fill = lineBrush,
-                Stroke = surfaceBrush,
-                StrokeThickness = 1.5
-            };
-            Canvas.SetLeft(dot, pt.X - 4);
-            Canvas.SetTop(dot, pt.Y - 4);
-            ChartCanvas.Children.Add(dot);
+                var dot = new Ellipse
+                {
+                    Width = 8,
+                    Height = 8,
+                    Fill = lineBrush,
+                    Stroke = surfaceBrush,
+                    StrokeThickness = 1.5
+                };
+                Canvas.SetLeft(dot, pt.X - 4);
+                Canvas.SetTop(dot, pt.Y - 4);
+                ChartCanvas.Children.Add(dot);
+            }
         }
     }
 
@@ -164,11 +220,20 @@ public sealed partial class ComboBarLineChart : UserControl
         return new SolidColorBrush(fallback);
     }
 
-    private static string FormatShortCurrency(decimal val)
+    private static string FormatAxisValue(decimal val, bool isCurrency)
     {
-        if (val >= 1_000_000m) return $"Rp {val / 1_000_000m:N1}M";
-        if (val >= 1_000m) return $"Rp {val / 1_000m:N0}K";
-        return $"Rp {val:N0}";
+        if (isCurrency)
+        {
+            if (val >= 1_000_000m) return $"Rp {val / 1_000_000m:N1}M";
+            if (val >= 1_000m) return $"Rp {val / 1_000m:N0}K";
+            return $"Rp {val:N0}";
+        }
+        if (val >= 1_000_000m) return $"{val / 1_000_000m:N1}M";
+        if (val >= 1_000m) return $"{val / 1_000m:N1}K";
+        return val.ToString("N0", IdCulture);
     }
+
+    private static string FormatTooltipValue(decimal val, bool isCurrency) =>
+        isCurrency ? $"Rp {Math.Round(val, 0).ToString("N0", IdCulture)}" : val.ToString(val % 1 == 0 ? "N0" : "N2", IdCulture);
 }
 

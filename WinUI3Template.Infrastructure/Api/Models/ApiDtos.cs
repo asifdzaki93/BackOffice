@@ -46,6 +46,52 @@ public sealed class PagedMeta
     public int ReceivedCount { get; set; }
     public decimal TotalBeli { get; set; }
     public decimal TotalHutang { get; set; }
+
+    // Summary fields for Reports
+    public int Displayed { get; set; }
+    public string? ReportTitle { get; set; }
+    public string? Subtitle { get; set; }
+    public string? Kpi1Title { get; set; }
+    public string? Kpi1Value { get; set; }
+    public string? Kpi1Sub { get; set; }
+    public string? Kpi2Title { get; set; }
+    public string? Kpi2Value { get; set; }
+    public string? Kpi2Sub { get; set; }
+    public string? Kpi3Title { get; set; }
+    public string? Kpi3Value { get; set; }
+    public string? Kpi3Sub { get; set; }
+    public string? Kpi4Title { get; set; }
+    public string? Kpi4Value { get; set; }
+    public string? Kpi4Sub { get; set; }
+    public double Kpi3Progress { get; set; }
+    public bool ShowKpi3Progress { get; set; }
+    public string? ChartTitle { get; set; }
+    public string? ChartSubtitle { get; set; }
+    public string? PrimarySeriesLabel { get; set; }
+    public string? SecondarySeriesLabel { get; set; }
+    public bool ShowLineSeries { get; set; } = true;
+    public bool IsCurrencyChart { get; set; } = true;
+    public string? BreakdownTitle { get; set; }
+    public string? Footnote { get; set; }
+    public List<ReportChartPointDto>? ChartPoints { get; set; }
+    public List<ReportBreakdownDto>? Breakdowns { get; set; }
+}
+
+public sealed class ReportChartPointDto
+{
+    public string Label { get; set; } = string.Empty;
+    public decimal BarValue { get; set; }
+    public decimal LineValue { get; set; }
+}
+
+public sealed class ReportBreakdownDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string Subtitle { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public string AmountText { get; set; } = string.Empty;
+    public string PercentText { get; set; } = string.Empty;
+    public double ProgressPercent { get; set; }
 }
 
 // ==================== AUTH & APP ====================
