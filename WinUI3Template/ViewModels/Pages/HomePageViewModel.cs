@@ -7,6 +7,7 @@ using WinUI3Template.Controls;
 using WinUI3Template.Core.Contracts.Services;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
+using WinUI3Template.Infrastructure.Helpers;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -53,6 +54,8 @@ public partial class HomePageViewModel : ObservableRecipient
 
     // Bottom Cards
     [ObservableProperty] private int _actionTabIndex;
+    [ObservableProperty] private string _sortColumn = "waktu";
+    [ObservableProperty] private bool _sortDescending = true;
     public ObservableCollection<DashboardActionItem> ActionItems { get; } = [];
     public ObservableCollection<DashboardRecentSaleItem> RecentSales { get; } = [];
 
@@ -231,6 +234,37 @@ public partial class HomePageViewModel : ObservableRecipient
         ActionItems.Clear();
         var src = ActionTabIndex == 0 ? _lowStockAlerts : _dueAlerts;
         foreach (var item in src) ActionItems.Add(item);
+    }
+
+    [RelayCommand]
+    private void SortRecentBy(string? columnKey)
+    {
+        if (string.IsNullOrWhiteSpace(columnKey)) return;
+        if (string.Equals(SortColumn, columnKey, StringComparison.OrdinalIgnoreCase))
+            SortDescending = !SortDescending;
+        else
+        {
+            SortColumn = columnKey;
+            SortDescending = columnKey is "waktu" or "total";
+        }
+        ApplyRecentSort();
+    }
+
+    private void ApplyRecentSort()
+    {
+        Func<DashboardRecentSaleItem, string?> selector = SortColumn switch
+        {
+            "waktu" => r => r.Waktu,
+            "nostruk" => r => r.NoStruk,
+            "total" => r => r.TotalText,
+            "metode" => r => r.Metode,
+            "status" => r => r.Status,
+            _ => r => r.Waktu
+        };
+        var sorted = NaturalSortHelper.Sort(RecentSales.ToList(), selector, SortDescending);
+        RecentSales.Clear();
+        foreach (var item in sorted)
+            RecentSales.Add(item);
     }
 
     [RelayCommand]

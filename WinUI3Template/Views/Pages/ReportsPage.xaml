@@ -303,7 +303,7 @@
                     <!-- Header Kolom (Tetap di atas saat isi tabel di-scroll) -->
                     <Border
                         Grid.Row="1"
-                        Padding="10,8"
+                        Padding="10,6"
                         Background="{ThemeResource CardSubtleBrush}"
                         CornerRadius="6">
                         <Grid ColumnSpacing="10">
@@ -316,39 +316,64 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Col1Header, Mode=OneWay}" />
-                            <TextBlock Grid.Column="1" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Col2Header, Mode=OneWay}" />
-                            <TextBlock Grid.Column="2" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Col3Header, Mode=OneWay}" />
-                            <TextBlock Grid.Column="3" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.Col4Header, Mode=OneWay}" />
-                            <TextBlock
+                            <controls:SortableColumnHeader
+                                Grid.Column="0"
+                                ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                ColumnKey="col1"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.Col1Header, Mode=OneWay}" />
+                            <controls:SortableColumnHeader
+                                Grid.Column="1"
+                                ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                ColumnKey="col2"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.Col2Header, Mode=OneWay}" />
+                            <controls:SortableColumnHeader
+                                Grid.Column="2"
+                                ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                ColumnKey="col3"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.Col3Header, Mode=OneWay}" />
+                            <controls:SortableColumnHeader
+                                Grid.Column="3"
+                                ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                AlignRight="True"
+                                ColumnKey="col4"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
+                                Text="{x:Bind ViewModel.Col4Header, Mode=OneWay}" />
+                            <controls:SortableColumnHeader
                                 Grid.Column="4"
                                 Width="105"
-                                HorizontalAlignment="Right"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                AlignRight="True"
+                                ColumnKey="col5"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
                                 Text="{x:Bind ViewModel.Col5Header, Mode=OneWay}"
-                                TextAlignment="Right"
                                 Visibility="{x:Bind ViewModel.ShowCol5, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <TextBlock
+                            <controls:SortableColumnHeader
                                 Grid.Column="5"
                                 Width="120"
-                                HorizontalAlignment="Right"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                AlignRight="True"
+                                ColumnKey="col6"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
                                 Text="{x:Bind ViewModel.Col6Header, Mode=OneWay}"
-                                TextAlignment="Right"
                                 Visibility="{x:Bind ViewModel.ShowCol6, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
-                            <TextBlock
+                            <controls:SortableColumnHeader
                                 Grid.Column="6"
                                 Width="80"
-                                HorizontalAlignment="Center"
-                                FontSize="11"
-                                FontWeight="SemiBold"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}"
+                                AlignCenter="True"
+                                ColumnKey="status"
+                                Command="{x:Bind ViewModel.SortByCommand}"
+                                IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}"
                                 Text="{x:Bind ViewModel.StatusHeader, Mode=OneWay}"
-                                TextAlignment="Center"
                                 Visibility="{x:Bind ViewModel.ShowStatusCol, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </Grid>
                     </Border>

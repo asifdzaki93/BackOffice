@@ -7,6 +7,7 @@ using WinUI3Template.Core.Contracts.Services;
 using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
+using WinUI3Template.Infrastructure.Helpers;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -53,6 +54,8 @@ public partial class PurchasingPageViewModel : ObservableRecipient
     [ObservableProperty] private string _detailTotal = "Rp 0";
     [ObservableProperty] private bool _detailCanReceive;
     [ObservableProperty] private bool _detailCanPay;
+    [ObservableProperty] private string _sortColumn = "col2";
+    [ObservableProperty] private bool _sortDescending = true;
     private PurchasingRowModel? _selectedRow;
 
     [ObservableProperty]
@@ -76,9 +79,25 @@ public partial class PurchasingPageViewModel : ObservableRecipient
     partial void OnSelectedTabIndexChanged(int value)
     {
         IsDetailOpen = false;
+        SortColumn = "col2";
+        SortDescending = true;
         OnPropertyChanged(nameof(CanAddInCurrentTab));
         OnPropertyChanged(nameof(IsDateFilterVisible));
         _ = LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task SortByAsync(string? columnKey)
+    {
+        if (string.IsNullOrWhiteSpace(columnKey)) return;
+        if (string.Equals(SortColumn, columnKey, StringComparison.OrdinalIgnoreCase))
+            SortDescending = !SortDescending;
+        else
+        {
+            SortColumn = columnKey;
+            SortDescending = columnKey is "col2" or "col5";
+        }
+        await LoadAsync();
     }
 
     [RelayCommand]
@@ -114,9 +133,11 @@ public partial class PurchasingPageViewModel : ObservableRecipient
         var to = ToDate.ToString("yyyy-MM-dd");
         var qParam = string.IsNullOrWhiteSpace(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery.Trim())}";
 
+        var sortParam = string.IsNullOrWhiteSpace(SortColumn) ? "" : $"&sortBy={Uri.EscapeDataString(SortColumn)}&sortDir={(SortDescending ? "desc" : "asc")}";
+
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>(async (page, limit) =>
         {
-            var res = await _apiClient.GetRowsAsync($"/api/purchasing/receipts?from={from}&to={to}&page={page}&limit={limit}{qParam}");
+            var res = await _apiClient.GetRowsAsync($"/api/purchasing/receipts?from={from}&to={to}&page={page}&limit={limit}{qParam}{sortParam}");
             if (!res.Success || res.Data is null)
             {
                 ErrorKind = res.ErrorKind;
@@ -188,6 +209,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 r));
         }
 
+        list = SortPurchasingRows(list);
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
         {
             var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
@@ -224,6 +246,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 false,
                 r));
         }
+        list = SortPurchasingRows(list);
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
         {
             var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
@@ -257,6 +280,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 false,
                 r));
         }
+        list = SortPurchasingRows(list);
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
         {
             var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
@@ -265,6 +289,21 @@ public partial class PurchasingPageViewModel : ObservableRecipient
         await collection.LoadMoreItemsAsync(50);
         Rows = collection;
         SubtitleText = $"Menampilkan bertahap ({list.Count:N0} bilyet giro)";
+    }
+
+    private List<PurchasingRowModel> SortPurchasingRows(List<PurchasingRowModel> list)
+    {
+        Func<PurchasingRowModel, string?> selector = SortColumn switch
+        {
+            "col1" => r => r.Nomor,
+            "col2" => r => r.Tanggal,
+            "col3" => r => r.Pihak,
+            "col4" => r => r.Info,
+            "col5" => r => r.TotalText,
+            "col6" => r => r.StatusText,
+            _ => r => r.Tanggal
+        };
+        return NaturalSortHelper.Sort(list, selector, SortDescending);
     }
 
     public async Task OpenDetailAsync(PurchasingRowModel row)

@@ -153,4 +153,23 @@ public sealed class KasirApiClientTests
         Assert.Equal(25000m, row.GetTotalJual());
         Assert.Equal("Kartu", row.GetCaraBayar());
     }
+
+    [Fact]
+    public void NaturalSortHelper_SortsCurrencyNegativeAndPercentAccurately()
+    {
+        var rupiah = new[] { "Rp 77.500", "Rp 1.250.000", "Rp 8.000" };
+        var rupiahAsc = WinUI3Template.Infrastructure.Helpers.NaturalSortHelper.Sort(rupiah, x => x, descending: false);
+        Assert.Equal(new[] { "Rp 8.000", "Rp 77.500", "Rp 1.250.000" }, rupiahAsc);
+
+        var rupiahDesc = WinUI3Template.Infrastructure.Helpers.NaturalSortHelper.Sort(rupiah, x => x, descending: true);
+        Assert.Equal(new[] { "Rp 1.250.000", "Rp 77.500", "Rp 8.000" }, rupiahDesc);
+
+        var nums = new[] { "12", "-2", "0" };
+        var numsAsc = WinUI3Template.Infrastructure.Helpers.NaturalSortHelper.Sort(nums, x => x, descending: false);
+        Assert.Equal(new[] { "-2", "0", "12" }, numsAsc);
+
+        var pcts = new[] { "44,8%", "3,4%", "100,0%" };
+        var pctsAsc = WinUI3Template.Infrastructure.Helpers.NaturalSortHelper.Sort(pcts, x => x, descending: false);
+        Assert.Equal(new[] { "3,4%", "44,8%", "100,0%" }, pctsAsc);
+    }
 }

@@ -7,6 +7,7 @@ using WinUI3Template.Core.Contracts.Services;
 using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
+using WinUI3Template.Infrastructure.Helpers;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -64,6 +65,8 @@ public partial class SalesPageViewModel : ObservableRecipient
     [ObservableProperty] private string _detailKembali = "Rp 0";
     [ObservableProperty] private string _detailStatus = "Selesai";
     [ObservableProperty] private bool _detailCanPay;
+    [ObservableProperty] private string _sortColumn = "col2";
+    [ObservableProperty] private bool _sortDescending = true;
     private SalesRowModel? _selectedRow;
 
     [ObservableProperty]
@@ -85,8 +88,24 @@ public partial class SalesPageViewModel : ObservableRecipient
     partial void OnSelectedTabIndexChanged(int value)
     {
         IsDetailOpen = false;
+        SortColumn = "col2";
+        SortDescending = true;
         OnPropertyChanged(nameof(IsSalesHistoryTab));
         _ = LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task SortByAsync(string? columnKey)
+    {
+        if (string.IsNullOrWhiteSpace(columnKey)) return;
+        if (string.Equals(SortColumn, columnKey, StringComparison.OrdinalIgnoreCase))
+            SortDescending = !SortDescending;
+        else
+        {
+            SortColumn = columnKey;
+            SortDescending = columnKey is "col2" or "col5" or "col6";
+        }
+        await LoadAsync();
     }
 
     [RelayCommand]
@@ -121,9 +140,11 @@ public partial class SalesPageViewModel : ObservableRecipient
         var to = ToDate.ToString("yyyy-MM-dd");
         var qParam = string.IsNullOrWhiteSpace(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery.Trim())}";
 
+        var sortParam = string.IsNullOrWhiteSpace(SortColumn) ? "" : $"&sortBy={Uri.EscapeDataString(SortColumn)}&sortDir={(SortDescending ? "desc" : "asc")}";
+
         var collection = new IncrementalLoadingCollection<SalesRowModel>(async (page, limit) =>
         {
-            var res = await _apiClient.GetRowsAsync($"/api/pos/sales?from={from}&to={to}&page={page}&limit={limit}{qParam}");
+            var res = await _apiClient.GetRowsAsync($"/api/pos/sales?from={from}&to={to}&page={page}&limit={limit}{qParam}{sortParam}");
             if (!res.Success || res.Data is null)
             {
                 ErrorKind = res.ErrorKind;
@@ -200,6 +221,7 @@ public partial class SalesPageViewModel : ObservableRecipient
                 false,
                 r));
         }
+        list = SortSalesRows(list);
         Rows = new IncrementalLoadingCollection<SalesRowModel>((_, _) => Task.FromResult<(IReadOnlyList<SalesRowModel>, bool)>((list, false)), 200);
         await Rows.LoadMoreItemsAsync(200);
         KpiTotalText = $"Rp {sumRetur.ToString("N0", IdCulture)}";
@@ -233,6 +255,7 @@ public partial class SalesPageViewModel : ObservableRecipient
                 r));
         }
 
+        list = SortSalesRows(list);
         var collection = new IncrementalLoadingCollection<SalesRowModel>((page, limit) =>
         {
             var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
@@ -243,6 +266,21 @@ public partial class SalesPageViewModel : ObservableRecipient
         KpiPiutangText = $"Rp {totalSaldo.ToString("N0", IdCulture)}";
         KpiPiutangSub = $"{list.Count:N0} tagihan";
         SubtitleText = $"Menampilkan bertahap ({list.Count:N0} piutang pelanggan)";
+    }
+
+    private List<SalesRowModel> SortSalesRows(List<SalesRowModel> list)
+    {
+        Func<SalesRowModel, string?> selector = SortColumn switch
+        {
+            "col1" => r => r.Notrans,
+            "col2" => r => r.Tanggal,
+            "col3" => r => r.Pelanggan,
+            "col4" => r => r.CaraBayar,
+            "col5" => r => r.TotalText,
+            "col6" => r => r.SaldoText,
+            _ => r => r.Tanggal
+        };
+        return NaturalSortHelper.Sort(list, selector, SortDescending);
     }
 
     public async Task OpenDetailAsync(SalesRowModel row)

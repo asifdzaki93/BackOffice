@@ -144,6 +144,9 @@ public partial class ReportsPageViewModel : ObservableRecipient
     [ObservableProperty] private string _tableFooterText = string.Empty;
     [ObservableProperty] private string _tableBadgeText = "Memuat bertahap · CSV lengkap";
     [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private string _sortColumn = string.Empty;
+    [ObservableProperty] private bool _sortDescending;
+    private bool _forceServerRefresh = true;
 
     public string SelectedReportKey => SelectedReportOption?.Kode ?? "profit-loss";
 
@@ -177,6 +180,9 @@ public partial class ReportsPageViewModel : ObservableRecipient
     partial void OnSelectedReportOptionChanged(FilterOption? value)
     {
         if (_isInitializing || value is null) return;
+        SortColumn = string.Empty;
+        SortDescending = false;
+        _forceServerRefresh = true;
         ApplyColumnHeaders(value.Kode);
         _ = LoadAsync();
     }
@@ -194,19 +200,52 @@ public partial class ReportsPageViewModel : ObservableRecipient
             case "year": FromDate = new DateTimeOffset(new DateTime(today.Year, 1, 1)); ToDate = today; break;
             default: return;
         }
+        SortColumn = string.Empty;
+        SortDescending = false;
+        _forceServerRefresh = true;
         if (IsDateFilterVisible) _ = LoadAsync();
     }
 
     partial void OnSelectedDivisionOptionChanged(FilterOption? value)
     {
         if (_isInitializing || value is null) return;
+        SortColumn = string.Empty;
+        SortDescending = false;
+        _forceServerRefresh = true;
         if (IsDivisionFilterVisible) _ = LoadAsync();
     }
 
     partial void OnSelectedDeadStockDaysOptionChanged(FilterOption? value)
     {
         if (_isInitializing || value is null) return;
+        SortColumn = string.Empty;
+        SortDescending = false;
+        _forceServerRefresh = true;
         if (IsDeadStockDaysVisible) _ = LoadAsync();
+    }
+
+    [RelayCommand]
+    private async Task SortByAsync(string? columnKey)
+    {
+        if (string.IsNullOrWhiteSpace(columnKey)) return;
+        if (string.Equals(SortColumn, columnKey, StringComparison.OrdinalIgnoreCase))
+        {
+            SortDescending = !SortDescending;
+        }
+        else
+        {
+            SortColumn = columnKey;
+            SortDescending = columnKey is "col4" or "col5" or "col6";
+        }
+        _forceServerRefresh = false;
+        try
+        {
+            await LoadAsync();
+        }
+        finally
+        {
+            _forceServerRefresh = true;
+        }
     }
 
     private string BuildEndpoint(string key, int page, int limit, bool asCsv)
@@ -218,6 +257,10 @@ public partial class ReportsPageViewModel : ObservableRecipient
         var days = SelectedDeadStockDaysOption?.Kode ?? "30";
 
         var tail = asCsv ? "format=csv" : $"page={page}&limit={limit}";
+        if (!string.IsNullOrWhiteSpace(SortColumn))
+            tail += $"&sortBy={Uri.EscapeDataString(SortColumn)}&sortDir={(SortDescending ? "desc" : "asc")}";
+        if (!asCsv && page == 1 && _forceServerRefresh)
+            tail += "&refresh=true";
 
         return key switch
         {

@@ -7,6 +7,7 @@ using WinUI3Template.Core.Contracts.Services;
 using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
+using WinUI3Template.Infrastructure.Helpers;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -42,6 +43,14 @@ public partial class InventoryPageViewModel : ObservableRecipient
     [ObservableProperty]
     private IncrementalLoadingCollection<InventoryRowModel>? _rows;
 
+    [ObservableProperty] private string _sortColumn = "col2";
+    [ObservableProperty] private bool _sortDescending;
+    [ObservableProperty] private string _col1Header = "Kode";
+    [ObservableProperty] private string _col2Header = "Nama Barang";
+    [ObservableProperty] private string _col3Header = "Gudang";
+    [ObservableProperty] private string _col4Header = "Stok Akhir";
+    [ObservableProperty] private string _col5Header = "Satuan";
+
     public bool CanKartuStok => _sessionService.HasMenuAccess("MN0128");
     public bool CanOpname => _sessionService.HasMenuAccess("MN0047");
     public bool CanWarehouseMut => _sessionService.HasMenuAccess("MN0042");
@@ -55,12 +64,43 @@ public partial class InventoryPageViewModel : ObservableRecipient
     {
         _apiClient = apiClient;
         _sessionService = sessionService;
+        ApplyTabHeaders(0);
     }
 
     partial void OnSelectedTabIndexChanged(int value)
     {
         OnPropertyChanged(nameof(CanAddInTab));
+        SortColumn = value == 1 ? "col1" : "col2";
+        SortDescending = value is 1 or 2;
+        ApplyTabHeaders(value);
         _ = LoadAsync();
+    }
+
+    private void ApplyTabHeaders(int tabIndex)
+    {
+        (Col1Header, Col2Header, Col3Header, Col4Header, Col5Header) = tabIndex switch
+        {
+            0 => ("Kode", "Nama Barang", "Gudang", "Stok Akhir", "Satuan"),
+            1 => ("Tanggal", "No. Trans", "Periode", "Masuk / Keluar", "Saldo"),
+            2 => ("No. Mutasi", "Tanggal", "Jenis", "Rute Cabang", "Catatan"),
+            3 => ("Kode Barang", "Jenis Diskon", "Syarat Qty", "Tipe", "Status"),
+            4 => ("Kode Voucher", "Nilai", "Kuota", "Masa Berlaku", "Status"),
+            _ => ("Kode", "Keterangan", "Info", "Detail", "Status")
+        };
+    }
+
+    [RelayCommand]
+    private async Task SortByAsync(string? columnKey)
+    {
+        if (string.IsNullOrWhiteSpace(columnKey)) return;
+        if (string.Equals(SortColumn, columnKey, StringComparison.OrdinalIgnoreCase))
+            SortDescending = !SortDescending;
+        else
+        {
+            SortColumn = columnKey;
+            SortDescending = columnKey is "col4" or "col5" && SelectedTabIndex is 0 or 1;
+        }
+        await LoadAsync();
     }
 
     [RelayCommand]
@@ -92,10 +132,11 @@ public partial class InventoryPageViewModel : ObservableRecipient
     {
         var gParam = string.IsNullOrWhiteSpace(WarehouseCode) ? "" : $"&gudang={Uri.EscapeDataString(WarehouseCode.Trim())}";
         var qParam = string.IsNullOrWhiteSpace(SearchOrCode) ? "" : $"&q={Uri.EscapeDataString(SearchOrCode.Trim())}";
+        var sortParam = string.IsNullOrWhiteSpace(SortColumn) ? "" : $"&sortBy={Uri.EscapeDataString(SortColumn)}&sortDir={(SortDescending ? "desc" : "asc")}";
 
         var collection = new IncrementalLoadingCollection<InventoryRowModel>(async (page, limit) =>
         {
-            var res = await _apiClient.GetRowsAsync($"/api/inventory/gudang-stock?page={page}&limit={limit}{gParam}{qParam}");
+            var res = await _apiClient.GetRowsAsync($"/api/inventory/gudang-stock?page={page}&limit={limit}{gParam}{qParam}{sortParam}");
             if (!res.Success || res.Data is null)
             {
                 ErrorKind = res.ErrorKind;
@@ -132,9 +173,10 @@ public partial class InventoryPageViewModel : ObservableRecipient
         }
 
         var kode = Uri.EscapeDataString(SearchOrCode.Trim());
+        var sortParam = string.IsNullOrWhiteSpace(SortColumn) ? "" : $"&sortBy={Uri.EscapeDataString(SortColumn)}&sortDir={(SortDescending ? "desc" : "asc")}";
         var collection = new IncrementalLoadingCollection<InventoryRowModel>(async (page, limit) =>
         {
-            var res = await _apiClient.GetRowsAsync($"/api/inventory/kartu-stok/{kode}?page={page}&limit={limit}");
+            var res = await _apiClient.GetRowsAsync($"/api/inventory/kartu-stok/{kode}?page={page}&limit={limit}{sortParam}");
             if (!res.Success || res.Data is null)
             {
                 ErrorKind = res.ErrorKind;
@@ -145,11 +187,15 @@ public partial class InventoryPageViewModel : ObservableRecipient
             var list = new List<InventoryRowModel>(res.Data.Count);
             foreach (var r in res.Data)
             {
+                var masuk = r.GetDecimal("STOK_MASUK");
+                if (masuk == 0) masuk = r.GetDecimal("MASUK");
+                var keluar = r.GetDecimal("STOK_KELUAR");
+                if (keluar == 0) keluar = r.GetDecimal("KELUAR");
                 list.Add(new InventoryRowModel(
                     r.GetString("TGL_TRANS").Split('T')[0],
-                    r.GetString("NO_TRANS"),
-                    r.GetString("JENIS_TRANS"),
-                    $"M: {r.GetDecimal("MASUK"):N0} | K: {r.GetDecimal("KELUAR"):N0}",
+                    r.GetString("NOTRANS", r.GetString("NO_TRANS")),
+                    r.GetString("KODE_PERIODE", r.GetString("JENIS_TRANS", "-")),
+                    $"M: {masuk:N0} | K: {keluar:N0}",
                     $"Saldo: {r.GetDecimal("STOK_AKHIR"):N0}"));
             }
             return (list, res.Meta?.HasMore == true);
@@ -174,8 +220,23 @@ public partial class InventoryPageViewModel : ObservableRecipient
                 $"{r.GetString("CABANG_ASAL")} -> {r.GetString("CABANG_TUJUAN")}",
                 r.GetString("CATATAN")));
         }
+        list = SortInventoryRows(list);
         Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
         await Rows.LoadMoreItemsAsync(100);
+    }
+
+    private List<InventoryRowModel> SortInventoryRows(List<InventoryRowModel> list)
+    {
+        Func<InventoryRowModel, string?> selector = SortColumn switch
+        {
+            "col1" => r => r.Col1,
+            "col2" => r => r.Col2,
+            "col3" => r => r.Col3,
+            "col4" => r => r.Col4,
+            "col5" => r => r.Col5,
+            _ => r => r.Col1
+        };
+        return NaturalSortHelper.Sort(list, selector, SortDescending);
     }
 
     private async Task LoadPromosAsync()
@@ -196,6 +257,7 @@ public partial class InventoryPageViewModel : ObservableRecipient
                 list.Add(new InventoryRowModel(kb, jns, $"{op} {jml}", "Diskon Jumlah", st));
             }
         }
+        list = SortInventoryRows(list);
         Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
         await Rows.LoadMoreItemsAsync(100);
     }
@@ -215,6 +277,7 @@ public partial class InventoryPageViewModel : ObservableRecipient
                 $"{r.GetString("TGL_MULAI").Split('T')[0]} s/d {r.GetString("TGL_AKHIR").Split('T')[0]}",
                 r.GetInt("STATUS") == 1 ? "Aktif" : "Nonaktif"));
         }
+        list = SortInventoryRows(list);
         Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
         await Rows.LoadMoreItemsAsync(100);
     }

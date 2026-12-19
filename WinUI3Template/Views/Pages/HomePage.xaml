@@ -195,21 +195,27 @@
                         <Button Grid.Column="1" Command="{x:Bind ViewModel.GoToSalesCommand}" Content="Lihat Semua Transaksi" FontSize="12" Padding="10,4" />
                     </Grid>
 
-                    <!-- Header Kolom Tetap -->
-                    <Grid Grid.Row="1" Padding="8,4" ColumnSpacing="8" Opacity="0.65">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="55" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="95" />
-                            <ColumnDefinition Width="75" />
-                            <ColumnDefinition Width="65" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Grid.Column="0" FontSize="11" Text="Waktu" />
-                        <TextBlock Grid.Column="1" FontSize="11" Text="No. Struk" />
-                        <TextBlock Grid.Column="2" FontSize="11" Text="Total" />
-                        <TextBlock Grid.Column="3" FontSize="11" Text="Metode" />
-                        <TextBlock Grid.Column="4" FontSize="11" Text="Status" />
-                    </Grid>
+                    <!-- Header Kolom Tetap & Sortable -->
+                    <Border
+                        Grid.Row="1"
+                        Padding="8,5"
+                        Background="{ThemeResource CardSubtleBrush}"
+                        CornerRadius="6">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="65" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="105" />
+                                <ColumnDefinition Width="80" />
+                                <ColumnDefinition Width="75" />
+                            </Grid.ColumnDefinitions>
+                            <controls:SortableColumnHeader Grid.Column="0" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="waktu" Command="{x:Bind ViewModel.SortRecentByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Waktu" />
+                            <controls:SortableColumnHeader Grid.Column="1" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="nostruk" Command="{x:Bind ViewModel.SortRecentByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="No. Struk" />
+                            <controls:SortableColumnHeader Grid.Column="2" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="total" Command="{x:Bind ViewModel.SortRecentByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Total" />
+                            <controls:SortableColumnHeader Grid.Column="3" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="metode" Command="{x:Bind ViewModel.SortRecentByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Metode" />
+                            <controls:SortableColumnHeader Grid.Column="4" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignCenter="True" ColumnKey="status" Command="{x:Bind ViewModel.SortRecentByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Status" />
+                        </Grid>
+                    </Border>
 
                     <ListView
                         Grid.Row="2"
@@ -220,17 +226,17 @@
                             <DataTemplate x:DataType="vm:DashboardRecentSaleItem">
                                 <Grid Padding="4,6" ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="55" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="95" />
-                                        <ColumnDefinition Width="75" />
                                         <ColumnDefinition Width="65" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="105" />
+                                        <ColumnDefinition Width="80" />
+                                        <ColumnDefinition Width="75" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Grid.Column="0" FontSize="12" Text="{x:Bind Waktu}" />
                                     <TextBlock Grid.Column="1" FontSize="12" Text="{x:Bind NoStruk}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="2" FontSize="12" FontWeight="Medium" Text="{x:Bind TotalText}" />
+                                    <TextBlock Grid.Column="2" HorizontalAlignment="Right" FontSize="12" FontWeight="Medium" Text="{x:Bind TotalText}" />
                                     <TextBlock Grid.Column="3" FontSize="12" Text="{x:Bind Metode}" />
-                                    <TextBlock Grid.Column="4" FontSize="12" Foreground="{x:Bind Status, Converter={StaticResource StatusFgBrushConverter}}" Text="{x:Bind Status}" />
+                                    <TextBlock Grid.Column="4" HorizontalAlignment="Center" FontSize="12" Foreground="{x:Bind Status, Converter={StaticResource StatusFgBrushConverter}}" Text="{x:Bind Status}" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>

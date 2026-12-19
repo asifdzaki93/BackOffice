@@ -6,6 +6,7 @@ using WinUI3Template.Core.Contracts.Services;
 using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
+using WinUI3Template.Infrastructure.Helpers;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -60,6 +61,10 @@ public partial class MasterPageViewModel : ObservableRecipient
     [ObservableProperty] private string _pageInfoText = "Halaman 1 dari 1";
     [ObservableProperty] private string _subtitleText = "Kelola katalog produk & master data";
     [ObservableProperty] private string _userLabel = "Admin";
+    [ObservableProperty] private string _sortColumn = "nama";
+    [ObservableProperty] private bool _sortDescending;
+    [ObservableProperty] private string _genericSortColumn = "col2";
+    [ObservableProperty] private bool _genericSortDescending;
 
     // Master-Detail Panel Produk
     [ObservableProperty] private bool _isDetailOpen;
@@ -190,7 +195,83 @@ public partial class MasterPageViewModel : ObservableRecipient
     partial void OnSelectedSortOptionItemChanged(FilterOption? value)
     {
         if (_isUpdatingFilters || value is null) return;
+        (SortColumn, SortDescending) = value.Kode switch
+        {
+            "nama_desc" => ("nama", true),
+            "stok_asc" => ("stok", false),
+            "stok_desc" => ("stok", true),
+            "harga_asc" => ("harga", false),
+            "harga_desc" => ("harga", true),
+            "kode_asc" => ("kode", false),
+            _ => ("nama", false)
+        };
         _ = ReloadItemsFromFilterAsync();
+    }
+
+    [RelayCommand]
+    private async Task SortItemsByAsync(string? columnKey)
+    {
+        if (string.IsNullOrWhiteSpace(columnKey)) return;
+        if (string.Equals(SortColumn, columnKey, StringComparison.OrdinalIgnoreCase))
+        {
+            SortDescending = !SortDescending;
+        }
+        else
+        {
+            SortColumn = columnKey;
+            SortDescending = columnKey is "stok" or "harga";
+        }
+
+        // Sinkronkan dropdown Urutkan bila cocok dengan preset
+        var presetKode = (SortColumn, SortDescending) switch
+        {
+            ("nama", false) => "nama_asc",
+            ("nama", true) => "nama_desc",
+            ("stok", false) => "stok_asc",
+            ("stok", true) => "stok_desc",
+            ("harga", false) => "harga_asc",
+            ("harga", true) => "harga_desc",
+            ("kode", false) => "kode_asc",
+            _ => null
+        };
+        if (presetKode is not null)
+        {
+            var match = SortOptions.FirstOrDefault(o => o.Kode == presetKode);
+            if (match is not null)
+            {
+                _isUpdatingFilters = true;
+                try { SelectedSortOptionItem = match; }
+                finally { _isUpdatingFilters = false; }
+            }
+        }
+
+        await ReloadItemsFromFilterAsync();
+    }
+
+    [RelayCommand]
+    private void SortGenericBy(string? columnKey)
+    {
+        if (string.IsNullOrWhiteSpace(columnKey)) return;
+        if (string.Equals(GenericSortColumn, columnKey, StringComparison.OrdinalIgnoreCase))
+            GenericSortDescending = !GenericSortDescending;
+        else
+        {
+            GenericSortColumn = columnKey;
+            GenericSortDescending = false;
+        }
+
+        Func<MasterRowModel, string?> selector = GenericSortColumn switch
+        {
+            "col1" => r => r.Kode,
+            "col2" => r => r.Nama,
+            "col3" => r => r.Info1,
+            "col4" => r => r.Info3,
+            _ => r => r.Nama
+        };
+        var sorted = NaturalSortHelper.Sort(Rows.ToList(), selector, GenericSortDescending);
+        Rows.Clear();
+        foreach (var item in sorted)
+            Rows.Add(item);
     }
 
     partial void OnIncludeInactiveChanged(bool value)
@@ -427,18 +508,8 @@ public partial class MasterPageViewModel : ObservableRecipient
         var divisiKode = SelectedDivisiOption?.Kode;
         var kelompokKode = SelectedKelompokOption?.Kode;
         var stockStatus = SelectedStockOption?.Kode ?? "all";
-        var sortKey = SelectedSortOptionItem?.Kode ?? "nama_asc";
-
-        var (sortBy, sortDir) = sortKey switch
-        {
-            "nama_desc" => ((string?)null, "desc"),
-            "stok_asc" => ("stok", "asc"),
-            "stok_desc" => ("stok", "desc"),
-            "harga_asc" => ("harga", "asc"),
-            "harga_desc" => ("harga", "desc"),
-            "kode_asc" => ("kode", "asc"),
-            _ => ((string?)null, "asc")
-        };
+        var sortBy = string.IsNullOrWhiteSpace(SortColumn) ? "nama" : SortColumn;
+        var sortDir = SortDescending ? "desc" : "asc";
 
         var collection = new IncrementalLoadingCollection<ItemDto>(async (page, limit) =>
         {

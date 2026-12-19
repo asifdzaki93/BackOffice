@@ -78,7 +78,7 @@
             HorizontalAlignment="Left"
             VerticalAlignment="Top"
             Style="{StaticResource CardContainerStyle}"
-            Visibility="{x:Bind ViewModel.IsSettingsTab, Mode=OneWay}">
+            Visibility="{x:Bind ViewModel.IsSettingsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
             <StackPanel Spacing="12">
                 <TextBox Header="Nama Perusahaan / Toko" Text="{x:Bind ViewModel.NamaPerusahaan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <TextBox Header="Alamat" Text="{x:Bind ViewModel.AlamatPerusahaan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
@@ -93,41 +93,70 @@
             Grid.Row="3"
             Padding="12"
             Style="{StaticResource CardContainerStyle}"
-            Visibility="{x:Bind ViewModel.IsListTab, Mode=OneWay}">
-            <ListView
-                IncrementalLoadingThreshold="2"
-                IncrementalLoadingTrigger="Edge"
-                ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
-                SelectionMode="None">
-                <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="vm:AdminRowModel">
-                        <Grid Padding="6,8" ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="130" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="140" />
-                                <ColumnDefinition Width="140" />
-                                <ColumnDefinition Width="110" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Col1}" />
-                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col2}" TextTrimming="CharacterEllipsis" />
-                            <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col3}" />
-                            <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col4}" TextTrimming="CharacterEllipsis" />
-                            <StackPanel Grid.Column="4" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="2" Visibility="{x:Bind ShowUserActions, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <Button Click="EditUser_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Ubah user">
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE70F;" />
-                                </Button>
-                                <Button Click="UserMenus_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Atur hak akses menu">
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE8D7;" />
-                                </Button>
-                                <Button Click="DeleteUser_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Nonaktifkan user">
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE74D;" />
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-                    </DataTemplate>
-                </ListView.ItemTemplate>
-            </ListView>
+            Visibility="{x:Bind ViewModel.IsListTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid RowSpacing="8">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <Border
+                    Grid.Row="0"
+                    Padding="10,6"
+                    Background="{ThemeResource CardSubtleBrush}"
+                    CornerRadius="6">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="140" />
+                            <ColumnDefinition Width="110" />
+                        </Grid.ColumnDefinitions>
+                        <controls:SortableColumnHeader Grid.Column="0" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col1" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="{x:Bind ViewModel.Col1Header, Mode=OneWay}" />
+                        <controls:SortableColumnHeader Grid.Column="1" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col2" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="{x:Bind ViewModel.Col2Header, Mode=OneWay}" />
+                        <controls:SortableColumnHeader Grid.Column="2" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col3" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="{x:Bind ViewModel.Col3Header, Mode=OneWay}" />
+                        <controls:SortableColumnHeader Grid.Column="3" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col4" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="{x:Bind ViewModel.Col4Header, Mode=OneWay}" />
+                        <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Aksi" Visibility="{x:Bind ViewModel.ShowActionsHeader, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                    </Grid>
+                </Border>
+
+                <ListView
+                    Grid.Row="1"
+                    IncrementalLoadingThreshold="2"
+                    IncrementalLoadingTrigger="Edge"
+                    ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
+                    SelectionMode="None">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:AdminRowModel">
+                            <Grid Padding="6,8" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="140" />
+                                    <ColumnDefinition Width="110" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Col1}" />
+                                <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col2}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col3}" />
+                                <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Col4}" TextTrimming="CharacterEllipsis" />
+                                <StackPanel Grid.Column="4" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="2" Visibility="{x:Bind ShowUserActions, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button Click="EditUser_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Ubah user">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE70F;" />
+                                    </Button>
+                                    <Button Click="UserMenus_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Atur hak akses menu">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE8D7;" />
+                                    </Button>
+                                    <Button Click="DeleteUser_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Nonaktifkan user">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE74D;" />
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
         </Border>
     </Grid>
 </Page>

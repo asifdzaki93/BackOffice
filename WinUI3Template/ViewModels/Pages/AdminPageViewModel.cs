@@ -5,6 +5,7 @@ using WinUI3Template.Core.Contracts.Services;
 using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
+using WinUI3Template.Infrastructure.Helpers;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -48,6 +49,14 @@ public partial class AdminPageViewModel : ObservableRecipient
     [ObservableProperty]
     private IncrementalLoadingCollection<AdminRowModel>? _rows;
 
+    [ObservableProperty] private string _sortColumn = "col1";
+    [ObservableProperty] private bool _sortDescending;
+    [ObservableProperty] private string _col1Header = "ID User";
+    [ObservableProperty] private string _col2Header = "Nama Karyawan";
+    [ObservableProperty] private string _col3Header = "Level";
+    [ObservableProperty] private string _col4Header = "Status";
+    [ObservableProperty] private bool _showActionsHeader = true;
+
     public bool CanUsers => _sessionService.HasMenuAccess("MN0146");
     public bool CanSettings => _sessionService.HasMenuAccess("MN0147");
     public bool CanLogs => _sessionService.HasMenuAccess("MN0150");
@@ -63,6 +72,7 @@ public partial class AdminPageViewModel : ObservableRecipient
     {
         _apiClient = apiClient;
         _sessionService = sessionService;
+        ApplyTabHeaders(0);
     }
 
     partial void OnSelectedTabIndexChanged(int value)
@@ -72,7 +82,36 @@ public partial class AdminPageViewModel : ObservableRecipient
         OnPropertyChanged(nameof(IsLogsTab));
         OnPropertyChanged(nameof(IsMaintenanceTab));
         OnPropertyChanged(nameof(IsListTab));
+        SortColumn = value == 3 ? "col3" : "col1";
+        SortDescending = value is 2 or 3;
+        ApplyTabHeaders(value);
         _ = LoadAsync();
+    }
+
+    private void ApplyTabHeaders(int tabIndex)
+    {
+        ShowActionsHeader = tabIndex == 0;
+        (Col1Header, Col2Header, Col3Header, Col4Header) = tabIndex switch
+        {
+            0 => ("ID User", "Nama Karyawan", "Level", "Status"),
+            2 => ("Tanggal", "User", "No. Ref", "Aktivitas"),
+            3 => ("Nama File", "Ukuran", "Waktu Dibuat", "Tipe"),
+            _ => ("Kolom 1", "Kolom 2", "Kolom 3", "Kolom 4")
+        };
+    }
+
+    [RelayCommand]
+    private async Task SortByAsync(string? columnKey)
+    {
+        if (string.IsNullOrWhiteSpace(columnKey)) return;
+        if (string.Equals(SortColumn, columnKey, StringComparison.OrdinalIgnoreCase))
+            SortDescending = !SortDescending;
+        else
+        {
+            SortColumn = columnKey;
+            SortDescending = SelectedTabIndex == 2 && columnKey == "col1";
+        }
+        await LoadAsync();
     }
 
     [RelayCommand]
@@ -104,13 +143,13 @@ public partial class AdminPageViewModel : ObservableRecipient
         var res = await _apiClient.GetRowsAsync("/api/admin/users");
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat daftar user."; return; }
 
-        var list = res.Data.Select(r => new AdminRowModel(
+        var list = SortAdminRows(res.Data.Select(r => new AdminRowModel(
             r.GetString("USR_ID"),
             r.GetString("NAMA_KARYAWAN"),
             r.GetString("USR_LEVEL"),
             r.GetInt("AKTIF") == 1 ? "Aktif" : "Nonaktif",
             true,
-            r)).ToList();
+            r)).ToList());
 
         var collection = new IncrementalLoadingCollection<AdminRowModel>((page, limit) =>
         {
@@ -134,9 +173,10 @@ public partial class AdminPageViewModel : ObservableRecipient
 
     private async Task LoadLogsAsync()
     {
+        var sortParam = string.IsNullOrWhiteSpace(SortColumn) ? "" : $"&sortBy={Uri.EscapeDataString(SortColumn)}&sortDir={(SortDescending ? "desc" : "asc")}";
         var collection = new IncrementalLoadingCollection<AdminRowModel>(async (page, limit) =>
         {
-            var res = await _apiClient.GetRowsAsync($"/api/admin/logs?page={page}&limit={limit}");
+            var res = await _apiClient.GetRowsAsync($"/api/admin/logs?page={page}&limit={limit}{sortParam}");
             if (!res.Success || res.Data is null)
             {
                 if (page == 1)
@@ -148,10 +188,10 @@ public partial class AdminPageViewModel : ObservableRecipient
             }
 
             var batch = res.Data.Select(r => new AdminRowModel(
-                r.GetString("TGL", r.GetString("WAKTU", "-")).Split('T')[0],
-                r.GetString("USR_ID", r.GetString("IDUSER", "-")),
-                r.GetString("MODUL", r.GetString("NOREF", "-")),
-                r.GetString("KETERANGAN", r.GetString("ACTIVITY", "-")))).ToList();
+                r.GetString("DATELOG", r.GetString("TGL", r.GetString("WAKTU", "-"))).Split('T')[0],
+                r.GetString("IDUSER", r.GetString("USR_ID", "-")),
+                r.GetString("NOREF", r.GetString("MODUL", "-")),
+                r.GetString("ACTIVITY", r.GetString("KETERANGAN", "-")))).ToList();
 
             return (batch, res.Meta?.HasMore == true && batch.Count > 0);
         }, pageSize: 50);
@@ -165,13 +205,13 @@ public partial class AdminPageViewModel : ObservableRecipient
         var res = await _apiClient.GetRowsAsync("/api/admin/backups");
         if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat daftar backup."; return; }
 
-        var list = res.Data.Select(r => new AdminRowModel(
+        var list = SortAdminRows(res.Data.Select(r => new AdminRowModel(
             r.GetString("fileName", r.GetString("NAME")),
-            r.GetString("sizeFormatted", r.GetString("SIZE")),
-            r.GetString("createdAt", "-"),
+            r.GetString("sizeFormatted", r.GetString("SIZE", r.GetString("LENGTH", "-"))),
+            r.GetString("createdAt", r.GetString("CREATIONTIME", "-")),
             "Backup",
             false,
-            r)).ToList();
+            r)).ToList());
 
         var collection = new IncrementalLoadingCollection<AdminRowModel>((page, limit) =>
         {
@@ -180,6 +220,19 @@ public partial class AdminPageViewModel : ObservableRecipient
         }, pageSize: 50);
         await collection.LoadMoreItemsAsync(50);
         Rows = collection;
+    }
+
+    private List<AdminRowModel> SortAdminRows(List<AdminRowModel> list)
+    {
+        Func<AdminRowModel, string?> selector = SortColumn switch
+        {
+            "col1" => r => r.Col1,
+            "col2" => r => r.Col2,
+            "col3" => r => r.Col3,
+            "col4" => r => r.Col4,
+            _ => r => r.Col1
+        };
+        return NaturalSortHelper.Sort(list, selector, SortDescending);
     }
 
     [RelayCommand]
