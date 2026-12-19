@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinUI3Template.Controls;
@@ -20,7 +21,19 @@ public sealed record ReportTableRow(
     string StatusText = "",
     bool ShowCol5 = true,
     bool ShowCol6 = true,
-    bool ShowStatus = false);
+    bool ShowStatus = false,
+    string RawKey = "");
+
+public sealed record ProductTransactionItem(
+    string Notrans,
+    string TanggalJam,
+    string PelangganKasir,
+    string Metode,
+    string QtyHarga,
+    string DiskonText,
+    string Subtotal,
+    string Tipe,
+    bool HasDiskon);
 
 public sealed record DivisionRankItem(
     string Name,
@@ -35,6 +48,7 @@ public partial class ReportsPageViewModel : ObservableRecipient
     private readonly IKasirApiClient _apiClient;
     private readonly ISessionService _sessionService;
     private CancellationTokenSource? _loadCts;
+    private CancellationTokenSource? _detailCts;
     private bool _divisionsLoaded;
     private bool _isInitializing;
 
@@ -46,6 +60,7 @@ public partial class ReportsPageViewModel : ObservableRecipient
         new("sales-by-division", "Penjualan per Divisi"),
         new("sales-by-payment", "Penjualan per Cara Bayar"),
         new("sales-by-card", "Penjualan per Kartu"),
+        new("sales-by-product", "Penjualan per Produk"),
         new("top-items", "Barang Terlaris (Qty)"),
         new("top-revenue", "Barang Omzet Tertinggi"),
         new("low-stock", "Stok Minimum"),
@@ -77,12 +92,14 @@ public partial class ReportsPageViewModel : ObservableRecipient
     [ObservableProperty]
     private IncrementalLoadingCollection<ReportTableRow>? _rows;
     public ObservableCollection<DivisionRankItem> Breakdowns { get; } = [];
+    public ObservableCollection<ProductTransactionItem> ProductTransactions { get; } = [];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(SelectedReportKey))]
     [NotifyPropertyChangedFor(nameof(IsDateFilterVisible))]
     [NotifyPropertyChangedFor(nameof(IsDivisionFilterVisible))]
     [NotifyPropertyChangedFor(nameof(IsDeadStockDaysVisible))]
+    [NotifyPropertyChangedFor(nameof(IsProductSalesReport))]
     private FilterOption? _selectedReportOption;
 
     [ObservableProperty] private FilterOption? _selectedPeriodOption;
@@ -90,6 +107,31 @@ public partial class ReportsPageViewModel : ObservableRecipient
     [ObservableProperty] private FilterOption? _selectedDeadStockDaysOption;
     [ObservableProperty] private DateTimeOffset _fromDate = DateTimeOffset.Now.AddDays(-29);
     [ObservableProperty] private DateTimeOffset _toDate = DateTimeOffset.Now;
+
+    // Filter khusus Penjualan per Produk
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProductSearchQuery))]
+    private string _productSearchQuery = string.Empty;
+    [ObservableProperty] private bool _includeZeroSales;
+
+    // Panel Samping Kanan Drill-down Produk
+    [ObservableProperty] private bool _isProductDetailOpen;
+    [ObservableProperty] private bool _isProductDetailBusy;
+    [ObservableProperty] private string? _productDetailError;
+    [ObservableProperty] private string _detailKode = string.Empty;
+    [ObservableProperty] private string _detailBarcode = string.Empty;
+    [ObservableProperty] private string _detailNama = string.Empty;
+    [ObservableProperty] private string _detailMetaLine = string.Empty;
+    [ObservableProperty] private string _detailQtyJual = "0";
+    [ObservableProperty] private string _detailQtyRetur = "0";
+    [ObservableProperty] private string _detailQtyBersih = "0";
+    [ObservableProperty] private string _detailDiskon = "Rp 0";
+    [ObservableProperty] private string _detailOmzet = "Rp 0";
+    [ObservableProperty] private string _detailHpp = "Rp 0";
+    [ObservableProperty] private string _detailLaba = "Rp 0";
+    [ObservableProperty] private string _detailMargin = "0%";
+    [ObservableProperty] private string _detailTxFooter = string.Empty;
+    [ObservableProperty] private bool _isProductDetailEmpty;
 
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private ApiErrorKind _errorKind = ApiErrorKind.None;
@@ -150,12 +192,16 @@ public partial class ReportsPageViewModel : ObservableRecipient
 
     public string SelectedReportKey => SelectedReportOption?.Kode ?? "profit-loss";
 
+    public bool IsProductSalesReport => SelectedReportKey == "sales-by-product";
+    public bool HasProductSearchQuery => !string.IsNullOrWhiteSpace(ProductSearchQuery);
+
     public bool IsDateFilterVisible => SelectedReportKey is
         "profit-loss" or "sales-by-hour" or "sales-by-division" or
-        "sales-by-payment" or "sales-by-card" or "top-items" or "top-revenue";
+        "sales-by-payment" or "sales-by-card" or "sales-by-product" or
+        "top-items" or "top-revenue";
 
     public bool IsDivisionFilterVisible => SelectedReportKey is
-        "posisi-stok" or "low-stock" or "over-stock" or
+        "sales-by-product" or "posisi-stok" or "low-stock" or "over-stock" or
         "zero-stock" or "dead-stock" or "stock-valuation";
 
     public bool IsDeadStockDaysVisible => SelectedReportKey == "dead-stock";
@@ -183,6 +229,14 @@ public partial class ReportsPageViewModel : ObservableRecipient
         SortColumn = string.Empty;
         SortDescending = false;
         _forceServerRefresh = true;
+        CloseProductDetail();
+        if (value.Kode != "sales-by-product")
+        {
+            _isInitializing = true;
+            ProductSearchQuery = string.Empty;
+            IncludeZeroSales = false;
+            _isInitializing = false;
+        }
         ApplyColumnHeaders(value.Kode);
         _ = LoadAsync();
     }
@@ -211,8 +265,233 @@ public partial class ReportsPageViewModel : ObservableRecipient
         if (_isInitializing || value is null) return;
         SortColumn = string.Empty;
         SortDescending = false;
-        _forceServerRefresh = true;
-        if (IsDivisionFilterVisible) _ = LoadAsync();
+        _forceServerRefresh = !IsProductSalesReport;
+        if (IsDivisionFilterVisible) _ = LoadFromFilterChangeAsync(_forceServerRefresh);
+    }
+
+    partial void OnIncludeZeroSalesChanged(bool value)
+    {
+        if (_isInitializing || !IsProductSalesReport) return;
+        SortColumn = string.Empty;
+        SortDescending = false;
+        _ = LoadFromFilterChangeAsync(forceRefresh: false);
+    }
+
+    [RelayCommand]
+    private async Task ApplyProductSearchAsync()
+    {
+        if (!IsProductSalesReport) return;
+        SortColumn = string.Empty;
+        SortDescending = false;
+        await LoadFromFilterChangeAsync(forceRefresh: false);
+    }
+
+    [RelayCommand]
+    private async Task ClearProductSearchAsync()
+    {
+        if (string.IsNullOrEmpty(ProductSearchQuery)) return;
+        ProductSearchQuery = string.Empty;
+        if (IsProductSalesReport)
+            await LoadFromFilterChangeAsync(forceRefresh: false);
+    }
+
+    private async Task LoadFromFilterChangeAsync(bool forceRefresh)
+    {
+        _forceServerRefresh = forceRefresh;
+        try
+        {
+            await LoadAsync();
+        }
+        finally
+        {
+            _forceServerRefresh = true;
+        }
+    }
+
+    [RelayCommand]
+    private void CloseProductDetail()
+    {
+        _detailCts?.Cancel();
+        _detailCts?.Dispose();
+        _detailCts = null;
+        IsProductDetailOpen = false;
+        IsProductDetailBusy = false;
+        ProductDetailError = null;
+    }
+
+    [RelayCommand]
+    public async Task OpenProductDetailAsync(ReportTableRow? row)
+    {
+        if (!IsProductSalesReport || row is null || string.IsNullOrWhiteSpace(row.RawKey)) return;
+
+        _detailCts?.Cancel();
+        _detailCts?.Dispose();
+        var cts = new CancellationTokenSource();
+        _detailCts = cts;
+        var ct = cts.Token;
+
+        var kode = row.RawKey;
+        DetailKode = kode;
+        DetailNama = row.Col2;
+        DetailBarcode = string.Empty;
+        DetailMetaLine = row.Col3;
+        DetailQtyJual = "0";
+        DetailQtyRetur = "0";
+        DetailQtyBersih = row.Col4;
+        DetailDiskon = "Rp 0";
+        DetailOmzet = row.Col5;
+        DetailHpp = "Rp 0";
+        DetailLaba = row.Col6;
+        DetailMargin = "-";
+        DetailTxFooter = string.Empty;
+        ProductDetailError = null;
+        IsProductDetailEmpty = false;
+        ProductTransactions.Clear();
+        IsProductDetailOpen = true;
+        IsProductDetailBusy = true;
+
+        try
+        {
+            var from = FromDate.ToString("yyyy-MM-dd");
+            var to = ToDate.ToString("yyyy-MM-dd");
+            var ep = $"/api/reports/sales-by-product/{Uri.EscapeDataString(kode)}/transactions?from={from}&to={to}&limit=150";
+            var res = await _apiClient.GetRowAsync(ep, ct);
+            if (ct.IsCancellationRequested) return;
+
+            if (!res.Success || res.Data is null)
+            {
+                ProductDetailError = res.Error ?? "Gagal memuat rincian transaksi produk.";
+                return;
+            }
+
+            if (TryGetProp(res.Data.Fields, "summary", out var sumEl) && sumEl.ValueKind == JsonValueKind.Object)
+            {
+                var nama = GetJsonStr(sumEl, "namaBarang");
+                if (!string.IsNullOrWhiteSpace(nama)) DetailNama = nama;
+                var barcode = GetJsonStr(sumEl, "barcode");
+                var divisi = GetJsonStr(sumEl, "namaDivisi");
+                var sat = GetJsonStr(sumEl, "satuan");
+                decimal stok = GetJsonDec(sumEl, "stokAkhir");
+                DetailBarcode = barcode;
+                DetailMetaLine = string.IsNullOrWhiteSpace(barcode)
+                    ? $"{divisi} · Stok {Num(stok)} {sat}".Trim()
+                    : $"{divisi} · {barcode} · Stok {Num(stok)} {sat}".Trim();
+
+                DetailQtyJual = $"{Num(GetJsonDec(sumEl, "qtyJual"))} {sat}".Trim();
+                DetailQtyRetur = $"{Num(GetJsonDec(sumEl, "qtyRetur"))} {sat}".Trim();
+                DetailQtyBersih = $"{Num(GetJsonDec(sumEl, "qtyBersih"))} {sat}".Trim();
+                DetailDiskon = Rp(GetJsonDec(sumEl, "totalDiskon"));
+                DetailOmzet = Rp(GetJsonDec(sumEl, "omzetBersih"));
+                DetailHpp = Rp(GetJsonDec(sumEl, "hppBersih"));
+                DetailLaba = Rp(GetJsonDec(sumEl, "labaKotor"));
+                DetailMargin = Pct(GetJsonDec(sumEl, "marginPersen"));
+
+                int totalBaris = GetJsonInt(sumEl, "totalBaris");
+                int displayed = GetJsonInt(sumEl, "displayed");
+                int totalTx = GetJsonInt(sumEl, "totalTransaksi");
+                DetailTxFooter = totalBaris > displayed
+                    ? $"Menampilkan {displayed:N0} terbaru dari {totalBaris:N0} baris ({totalTx:N0} struk)"
+                    : $"{totalBaris:N0} baris pada {totalTx:N0} struk";
+            }
+
+            if (TryGetProp(res.Data.Fields, "transactions", out var txArr) && txArr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var it in txArr.EnumerateArray())
+                {
+                    var no = GetJsonStr(it, "notrans");
+                    var tgl = GetJsonStr(it, "tanggal");
+                    var jam = GetJsonStr(it, "jam");
+                    var tipe = GetJsonStr(it, "tipe");
+                    var pel = GetJsonStr(it, "pelanggan");
+                    var kasir = GetJsonStr(it, "kasir");
+                    var metode = GetJsonStr(it, "caraBayar");
+                    decimal qty = GetJsonDec(it, "qty");
+                    decimal hrg = GetJsonDec(it, "hargaJual");
+                    decimal disc = GetJsonDec(it, "diskon");
+                    decimal sub = GetJsonDec(it, "subtotal");
+
+                    ProductTransactions.Add(new ProductTransactionItem(
+                        no,
+                        string.IsNullOrWhiteSpace(jam) ? tgl : $"{tgl} · {jam}",
+                        $"{pel} · Kasir: {kasir}",
+                        metode,
+                        $"{Num(qty)} × {Rp(hrg)}",
+                        disc > 0 ? $"Diskon -{Rp(disc)}" : string.Empty,
+                        sub < 0 ? $"-{Rp(Math.Abs(sub))}" : Rp(sub),
+                        string.IsNullOrWhiteSpace(tipe) ? "Jual" : tipe,
+                        disc > 0));
+                }
+            }
+
+            IsProductDetailEmpty = ProductTransactions.Count == 0;
+        }
+        catch (OperationCanceledException)
+        {
+            // Klik baris berpindah sebelum permintaan selesai.
+        }
+        catch (Exception ex)
+        {
+            if (!ct.IsCancellationRequested)
+                ProductDetailError = ex.Message;
+        }
+        finally
+        {
+            if (!ct.IsCancellationRequested)
+                IsProductDetailBusy = false;
+        }
+    }
+
+    private static bool TryGetProp(IReadOnlyDictionary<string, JsonElement> dict, string key, out JsonElement value)
+    {
+        if (dict.TryGetValue(key, out value)) return true;
+        foreach (var kv in dict)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase))
+            {
+                value = kv.Value;
+                return true;
+            }
+        }
+        value = default;
+        return false;
+    }
+
+    private static string GetJsonStr(JsonElement el, string prop)
+    {
+        foreach (var p in el.EnumerateObject())
+        {
+            if (string.Equals(p.Name, prop, StringComparison.OrdinalIgnoreCase))
+                return p.Value.ValueKind == JsonValueKind.Null ? string.Empty : p.Value.ToString();
+        }
+        return string.Empty;
+    }
+
+    private static decimal GetJsonDec(JsonElement el, string prop)
+    {
+        foreach (var p in el.EnumerateObject())
+        {
+            if (string.Equals(p.Name, prop, StringComparison.OrdinalIgnoreCase))
+            {
+                if (p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetDecimal(out var d)) return d;
+                if (p.Value.ValueKind == JsonValueKind.String && decimal.TryParse(p.Value.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var s)) return s;
+                return 0m;
+            }
+        }
+        return 0m;
+    }
+
+    private static int GetJsonInt(JsonElement el, string prop)
+    {
+        foreach (var p in el.EnumerateObject())
+        {
+            if (string.Equals(p.Name, prop, StringComparison.OrdinalIgnoreCase))
+            {
+                if (p.Value.ValueKind == JsonValueKind.Number && p.Value.TryGetInt32(out var i)) return i;
+                if (p.Value.ValueKind == JsonValueKind.String && int.TryParse(p.Value.GetString(), out var s)) return s;
+                return 0;
+            }
+        }
+        return 0;
     }
 
     partial void OnSelectedDeadStockDaysOptionChanged(FilterOption? value)
@@ -269,6 +548,9 @@ public partial class ReportsPageViewModel : ObservableRecipient
             "sales-by-division" => $"/api/reports/sales-by-division?from={from}&to={to}&{tail}",
             "sales-by-payment" => $"/api/reports/sales-by-payment?from={from}&to={to}&{tail}",
             "sales-by-card" => $"/api/reports/sales-by-card?from={from}&to={to}&{tail}",
+            "sales-by-product" => $"/api/reports/sales-by-product?from={from}&to={to}&{tail}{divQs}" +
+                (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}") +
+                (IncludeZeroSales ? "&includeZeroSales=true" : ""),
             "top-items" => $"/api/reports/top-items?from={from}&to={to}&{tail}",
             "top-revenue" => $"/api/reports/top-revenue?from={from}&to={to}&{tail}",
             "posisi-stok" => $"/api/reports/posisi-stok?{tail}{divQs}",
@@ -492,6 +774,9 @@ public partial class ReportsPageViewModel : ObservableRecipient
             case "sales-by-card":
                 SetHeaders("Bank / Kanal", "Jenis", "Transaksi", "Biaya Admin", "Total Nilai", "Porsi", "", true, true, false);
                 break;
+            case "sales-by-product":
+                SetHeaders("SKU", "Nama Produk", "Divisi", "Qty Bersih", "Omzet Bersih", "Laba (Margin)", "Status", true, true, true);
+                break;
             case "top-items":
                 SetHeaders("Rank / SKU", "Nama Barang", "Divisi", "Qty Terjual", "Omzet Bersih", "Laba Kotor", "", true, true, false);
                 break;
@@ -591,6 +876,17 @@ public partial class ReportsPageViewModel : ObservableRecipient
             Rp(r.GetDecimal("BIAYA_ADMIN")),
             Rp(r.GetDecimal("TOTAL_NILAI")),
             Pct(r.GetDecimal("PORSI_PERSEN"))),
+
+        "sales-by-product" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_DIVISI"),
+            $"{Num(r.GetDecimal("QTY_BERSIH"))} {r.GetString("SATUAN", "")}".Trim(),
+            Rp(r.GetDecimal("OMZET_BERSIH")),
+            $"{Rp(r.GetDecimal("LABA_KOTOR"))} ({Pct(r.GetDecimal("MARGIN_PERSEN"))})",
+            r.GetString("STATUS", "Terjual"),
+            ShowCol5: true, ShowCol6: true, ShowStatus: true,
+            RawKey: r.GetString("KODE_BARANG")),
 
         "top-items" => new(
             $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",

@@ -2,7 +2,9 @@ using System.Text;
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Windows.Storage.Pickers;
+using Windows.System;
 using WinUI3Template.ViewModels.Pages;
 
 namespace WinUI3Template.Views.Pages;
@@ -31,6 +33,21 @@ public sealed partial class ReportsPage : Page
 
     private async void Retry_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.LoadCommand.ExecuteAsync(null);
+
+    private async void ProductSearch_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            await ViewModel.ApplyProductSearchCommand.ExecuteAsync(null);
+        }
+    }
+
+    private async void ReportList_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (ViewModel.IsProductSalesReport && e.ClickedItem is ReportTableRow row)
+            await ViewModel.OpenProductDetailAsync(row);
+    }
 
     private async void ExportCsv_Click(object sender, RoutedEventArgs e)
     {
