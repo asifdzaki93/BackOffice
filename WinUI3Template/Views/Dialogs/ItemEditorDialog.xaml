@@ -8,6 +8,7 @@
     xmlns:models="using:WinUI3Template.Infrastructure.Api.Models"
     xmlns:vm="using:WinUI3Template.ViewModels.Pages"
     DefaultButton="None"
+    KeyboardAcceleratorPlacementMode="Hidden"
     Loaded="Dialog_Loaded"
     Opened="Dialog_Opened"
     mc:Ignorable="d">
@@ -731,6 +732,7 @@
                 Grid.Column="3"
                 Click="Cancel_Click"
                 Padding="12,6"
+                ToolTipService.ToolTip="Tutup dialog (Esc)"
                 Content="Tutup" />
         </Grid>
     </Grid>

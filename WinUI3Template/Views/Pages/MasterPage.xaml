@@ -7,6 +7,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:models="using:WinUI3Template.Infrastructure.Api.Models"
     xmlns:vm="using:WinUI3Template.ViewModels.Pages"
+    KeyboardAcceleratorPlacementMode="Hidden"
     Loaded="Page_Loaded"
     mc:Ignorable="d">
 
