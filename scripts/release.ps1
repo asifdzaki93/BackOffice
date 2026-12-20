@@ -36,6 +36,7 @@ vpk pack `
     --packDir $pubDir `
     --mainExe WinUI3Template.exe `
     --packTitle "SIMPOS BackOffice" `
+    --runtime win-x64 `
     --outputDir $outDir
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
