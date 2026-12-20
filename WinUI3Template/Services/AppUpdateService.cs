@@ -7,7 +7,7 @@ namespace WinUI3Template.Services;
 
 public sealed class AppUpdateService
 {
-    private const string DefaultRepoUrl = "https://github.com/gentongduit96-ops/BackOffice";
+    private const string DefaultRepoUrl = "https://github.com/asifdzaki93/BackOffice";
     private readonly ILogger _log = Log.ForContext<AppUpdateService>();
     private readonly string _repoUrl;
     private readonly string? _token;
