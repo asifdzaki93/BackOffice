@@ -340,6 +340,20 @@
                 <!--  About  -->
                 <TextBlock x:Uid="Settings_About" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
 
+                <controls:SettingsCard Description="{x:Bind ViewModel.UpdateStatusText, Mode=OneWay}" Header="Pembaruan Otomatis (Velopack)">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE895;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            Command="{x:Bind ViewModel.ApplyAppUpdateNowCommand}"
+                            Content="Restart &amp; Pasang"
+                            Style="{StaticResource AccentButtonStyle}"
+                            Visibility="{x:Bind ViewModel.IsUpdateReady, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <Button Command="{x:Bind ViewModel.CheckAppUpdateCommand}" Content="Cek Update" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
                 <controls:SettingsExpander x:Uid="Settings_AboutApp_Expander" Header="{x:Bind ViewModel.AppDisplayName, Mode=OneTime}">
                     <controls:SettingsExpander.HeaderIcon>
                         <BitmapIcon ShowAsMonochrome="False" UriSource="ms-appx:///Assets/Icon.ico" />

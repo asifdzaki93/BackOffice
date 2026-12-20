@@ -362,3 +362,5 @@ MigrationBackup/
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
 /Files.App/UserControls/TabBar/TabBar.xaml
+_releases/
+_publish_velopack/

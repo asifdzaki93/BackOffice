@@ -1,8 +1,9 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Serilog;
+using Velopack;
 using Windows.Win32;
 using Windows.Win32.Security;
 using Windows.Win32.System.Com;
@@ -36,6 +37,9 @@ public class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Velopack install/update/uninstall hook (must run first)
+        VelopackApp.Build().Run();
+
         // Initialize core helpers
         LocalSettingsHelper.Initialize();
 

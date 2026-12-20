@@ -113,24 +113,55 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
     [ObservableProperty] private double _loyaltyPromoVcrMasa = 30;
     [ObservableProperty] private string? _loyaltyStatusMessage;
 
+    // Auto-Update Status (Velopack)
+    [ObservableProperty] private string _updateStatusText = string.Empty;
+    [ObservableProperty] private bool _isUpdateReady;
+
     #endregion
 
     private readonly IAppSettingsService _appSettingsService;
     private readonly IBackdropSelectorService _backdropSelectorService;
     private readonly IThemeSelectorService _themeSelectorService;
     private readonly IKasirApiClient _apiClient;
+    private readonly AppUpdateService _updateService;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueue _dispatcherQueue;
 
     private bool _isInitialized;
 
-    public SettingsPageViewModel(IAppSettingsService appSettingsService, IBackdropSelectorService backdropSelectorService, IThemeSelectorService themeSelectorService, IKasirApiClient apiClient)
+    public SettingsPageViewModel(
+        IAppSettingsService appSettingsService,
+        IBackdropSelectorService backdropSelectorService,
+        IThemeSelectorService themeSelectorService,
+        IKasirApiClient apiClient,
+        AppUpdateService updateService,
+        Microsoft.UI.Dispatching.DispatcherQueue dispatcherQueue)
     {
         _appSettingsService = appSettingsService;
         _backdropSelectorService = backdropSelectorService;
         _themeSelectorService = themeSelectorService;
         _apiClient = apiClient;
+        _updateService = updateService;
+        _dispatcherQueue = dispatcherQueue;
+
+        UpdateStatusText = _updateService.StatusText;
+        IsUpdateReady = _updateService.IsUpdateReady;
+        _updateService.StatusChanged += (_, _) =>
+        {
+            _dispatcherQueue.TryEnqueue(() =>
+            {
+                UpdateStatusText = _updateService.StatusText;
+                IsUpdateReady = _updateService.IsUpdateReady;
+            });
+        };
 
         InitializeSettings();
     }
+
+    [RelayCommand]
+    private async Task CheckAppUpdateAsync() => await _updateService.CheckAndDownloadSilentlyAsync(manual: true);
+
+    [RelayCommand]
+    private void ApplyAppUpdateNow() => _updateService.ApplyNowAndRestart();
 
     private void InitializeSettings()
     {

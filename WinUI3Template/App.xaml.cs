@@ -166,6 +166,7 @@ public partial class App : Application
                     return new KasirApiClient(factory.CreateClient("KasirApi"));
                 });
                 services.AddSingleton<ISessionService, SessionService>();
+                services.AddSingleton<AppUpdateService>();
 
                 #endregion
 
@@ -269,6 +270,8 @@ public partial class App : Application
 #endif
 
             _log.Information($"App launched. Launch args type: {args.GetType().Name}.");
+
+            Ioc.Default.GetRequiredService<AppUpdateService>().StartBackgroundLoop();
 
 #if SPLASH_SCREEN
             static async Task WithTimeoutAsync(Task task, TimeSpan timeout)
