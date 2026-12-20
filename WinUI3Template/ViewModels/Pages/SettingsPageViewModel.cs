@@ -2,6 +2,10 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
+using WinUI3Template.Helpers;
+using WinUI3Template.Infrastructure.Api;
+using WinUI3Template.Infrastructure.Api.Models;
+using WinUI3Template.Infrastructure.Models;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -41,19 +45,89 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
     [ObservableProperty]
     private string _copyRight = $"{InfoHelper.GetCopyright()}";
 
+    // Printer & Label Retail Settings
+    public ObservableCollection<FilterOption> InstalledPrinters { get; } = [];
+    public IReadOnlyList<LabelPresetOption> LabelPresets { get; } = BarcodePrinterSettings.AllPresets;
+    public IReadOnlyList<string> CodeSourceOptions { get; } = ["barcode", "plu"];
+    public IReadOnlyList<string> PointOperatorOptions { get; } = [">=", ">", "="];
+    public IReadOnlyList<FilterOption> PriceTagTemplateOptions { get; } =
+    [
+        new("pricetag_normal", "Normal Lengkap (Multi-Satuan + Grosir)"),
+        new("pricetag_compact", "Normal Ringkas (Rak Kecil)"),
+        new("pricetag_promo", "Promosi (Harga Coret + Min/Max)")
+    ];
+    public IReadOnlyList<FilterOption> LabelTopInfoOptions { get; } =
+    [
+        new("alias", "Alias (Brcd_Info)"),
+        new("nama", "Nama Barang"),
+        new("barcode2", "Barcode 2"),
+        new("none", "Kosong")
+    ];
+
+    [ObservableProperty] private string _printerStoreName = string.Empty;
+    [ObservableProperty] private FilterOption? _priceTagPrinterOption;
+    [ObservableProperty] private FilterOption? _priceTagTemplateOption;
+    [ObservableProperty] private LabelPresetOption? _priceTagPreset;
+    [ObservableProperty] private double _priceTagWidthMm = 70;
+    [ObservableProperty] private double _priceTagHeightMm = 37;
+    [ObservableProperty] private double _priceTagColumns = 3;
+    [ObservableProperty] private double _priceTagGapHMm;
+    [ObservableProperty] private double _priceTagMarginLeftMm;
+    [ObservableProperty] private double _priceTagMarginTopMm = 0.5;
+    [ObservableProperty] private bool _priceTagShowStore = true;
+    [ObservableProperty] private bool _priceTagShowRack = true;
+    [ObservableProperty] private bool _priceTagShowWholesale;
+    [ObservableProperty] private bool _priceTagShowPlu = true;
+
+    [ObservableProperty] private FilterOption? _barcodeLabelPrinterOption;
+    [ObservableProperty] private LabelPresetOption? _barcodeLabelPreset;
+    [ObservableProperty] private double _barcodeLabelWidthMm = 33;
+    [ObservableProperty] private double _barcodeLabelHeightMm = 15;
+    [ObservableProperty] private double _barcodeLabelColumns = 3;
+    [ObservableProperty] private double _barcodeLabelGapHMm = 2;
+    [ObservableProperty] private double _barcodeLabelMarginLeftMm = 1.5;
+    [ObservableProperty] private double _barcodeLabelMarginTopMm;
+    [ObservableProperty] private bool _barcodeLabelShowName = true;
+    [ObservableProperty] private bool _barcodeLabelShowPrice = true;
+    [ObservableProperty] private bool _barcodeLabelShowUnit;
+    [ObservableProperty] private bool _barcodeLabelShowPlu = true;
+    [ObservableProperty] private string _barcodeLabelCodeSource = "barcode";
+    [ObservableProperty] private FilterOption? _barcodeLabelTopInfoOption;
+    [ObservableProperty] private string? _printerStatusMessage;
+
+    // Loyalty Settings (SETING)
+    [ObservableProperty] private double _loyaltyNilaiPoin = 750;
+    [ObservableProperty] private double _loyaltyMinBeliVoucher = 100000;
+    [ObservableProperty] private bool _loyaltyPoinDariTotalJual = true;
+    [ObservableProperty] private string _loyaltyOperatorPoin = ">=";
+    [ObservableProperty] private double _loyaltyNominalPoin = 20000;
+    [ObservableProperty] private double _loyaltyPoinBonus = 1;
+    [ObservableProperty] private bool _loyaltyHadiahMember;
+    [ObservableProperty] private bool _loyaltyAktifLevel = true;
+    [ObservableProperty] private bool _loyaltyHrgLevelDgnPersen;
+    [ObservableProperty] private bool _loyaltyIjinUserUpdateDiskon = true;
+    [ObservableProperty] private bool _loyaltyAktifPromo = true;
+    [ObservableProperty] private bool _loyaltyPromoVcrAktif;
+    [ObservableProperty] private double _loyaltyPromoVcrMinTrans = 100000;
+    [ObservableProperty] private double _loyaltyPromoVcrNominal = 5000;
+    [ObservableProperty] private double _loyaltyPromoVcrMasa = 30;
+    [ObservableProperty] private string? _loyaltyStatusMessage;
+
     #endregion
 
     private readonly IAppSettingsService _appSettingsService;
     private readonly IBackdropSelectorService _backdropSelectorService;
     private readonly IThemeSelectorService _themeSelectorService;
+    private readonly IKasirApiClient _apiClient;
 
     private bool _isInitialized;
 
-    public SettingsPageViewModel(IAppSettingsService appSettingsService, IBackdropSelectorService backdropSelectorService, IThemeSelectorService themeSelectorService)
+    public SettingsPageViewModel(IAppSettingsService appSettingsService, IBackdropSelectorService backdropSelectorService, IThemeSelectorService themeSelectorService, IKasirApiClient apiClient)
     {
         _appSettingsService = appSettingsService;
         _backdropSelectorService = backdropSelectorService;
         _themeSelectorService = themeSelectorService;
+        _apiClient = apiClient;
 
         InitializeSettings();
     }
@@ -63,7 +137,185 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
         ThemeIndex = (int)_themeSelectorService.Theme;
         BackdropTypeIndex = (int)_appSettingsService.BackdropType;
 
+        RefreshPrinters();
+        LoadPrinterSettings();
+        _ = LoadLoyaltySettingsAsync();
+
         _isInitialized = true;
+    }
+
+    private async Task LoadLoyaltySettingsAsync()
+    {
+        var res = await _apiClient.GetLoyaltySettingsAsync();
+        if (!res.Success || res.Data is not { } d) return;
+        LoyaltyNilaiPoin = (double)d.NilaiPoin;
+        LoyaltyMinBeliVoucher = (double)d.MinBeliVoucher;
+        LoyaltyPoinDariTotalJual = d.PoinDariTotalJual == 1;
+        LoyaltyOperatorPoin = string.IsNullOrWhiteSpace(d.OperatorPoin) ? ">=" : d.OperatorPoin;
+        LoyaltyNominalPoin = (double)d.NominalPoin;
+        LoyaltyPoinBonus = d.PoinBonus;
+        LoyaltyHadiahMember = d.HadiahMember == 1;
+        LoyaltyAktifLevel = d.AktifLevel == 1;
+        LoyaltyHrgLevelDgnPersen = d.HrgLevelDgnPersen == 1;
+        LoyaltyIjinUserUpdateDiskon = d.IjinUserUpdateDiskon == 1;
+        LoyaltyAktifPromo = d.AktifPromo == 1;
+        LoyaltyPromoVcrAktif = d.PromoVcrAktif == 1;
+        LoyaltyPromoVcrMinTrans = (double)d.PromoVcrMinTrans;
+        LoyaltyPromoVcrNominal = (double)d.PromoVcrNominal;
+        LoyaltyPromoVcrMasa = d.PromoVcrMasa;
+    }
+
+    [RelayCommand]
+    private async Task SaveLoyaltySettingsAsync()
+    {
+        var req = new LoyaltySettingsDto
+        {
+            NilaiPoin = (decimal)(double.IsNaN(LoyaltyNilaiPoin) ? 0 : LoyaltyNilaiPoin),
+            MinBeliVoucher = (decimal)(double.IsNaN(LoyaltyMinBeliVoucher) ? 0 : LoyaltyMinBeliVoucher),
+            PoinDariTotalJual = LoyaltyPoinDariTotalJual ? 1 : 0,
+            OperatorPoin = string.IsNullOrWhiteSpace(LoyaltyOperatorPoin) ? ">=" : LoyaltyOperatorPoin,
+            NominalPoin = (decimal)(double.IsNaN(LoyaltyNominalPoin) ? 0 : LoyaltyNominalPoin),
+            PoinBonus = Math.Max(0, (int)Math.Round(double.IsNaN(LoyaltyPoinBonus) ? 0 : LoyaltyPoinBonus)),
+            HadiahMember = LoyaltyHadiahMember ? 1 : 0,
+            AktifLevel = LoyaltyAktifLevel ? 1 : 0,
+            HrgLevelDgnPersen = LoyaltyHrgLevelDgnPersen ? 1 : 0,
+            IjinUserUpdateDiskon = LoyaltyIjinUserUpdateDiskon ? 1 : 0,
+            AktifPromo = LoyaltyAktifPromo ? 1 : 0,
+            PromoVcrAktif = LoyaltyPromoVcrAktif ? 1 : 0,
+            PromoVcrMinTrans = (decimal)(double.IsNaN(LoyaltyPromoVcrMinTrans) ? 0 : LoyaltyPromoVcrMinTrans),
+            PromoVcrNominal = (decimal)(double.IsNaN(LoyaltyPromoVcrNominal) ? 0 : LoyaltyPromoVcrNominal),
+            PromoVcrMasa = Math.Max(1, (int)Math.Round(double.IsNaN(LoyaltyPromoVcrMasa) ? 30 : LoyaltyPromoVcrMasa))
+        };
+        var res = await _apiClient.UpdateLoyaltySettingsAsync(req);
+        LoyaltyStatusMessage = res.Success
+            ? "Pengaturan poin, voucher & member berhasil disimpan ke SETING (tercatat di USR_LOG)."
+            : $"Gagal menyimpan: {res.Error}";
+    }
+
+    private void LoadPrinterSettings()
+    {
+        var s = BarcodePrinterSettings.Load();
+        PrinterStoreName = s.StoreName;
+
+        var pt = s.PriceTagProfile;
+        PriceTagPrinterOption = InstalledPrinters.FirstOrDefault(x => string.Equals(x.Kode, pt.PrinterName, StringComparison.OrdinalIgnoreCase)) ?? InstalledPrinters.FirstOrDefault();
+        PriceTagTemplateOption = PriceTagTemplateOptions.FirstOrDefault(x => x.Kode == pt.Template) ?? PriceTagTemplateOptions[0];
+        PriceTagPreset = LabelPresets.FirstOrDefault(p => p.Code == pt.Preset) ?? LabelPresets[0];
+        PriceTagWidthMm = pt.LabelWidthMm;
+        PriceTagHeightMm = pt.LabelHeightMm;
+        PriceTagColumns = pt.Columns;
+        PriceTagGapHMm = pt.HorizontalGapMm;
+        PriceTagMarginLeftMm = pt.PageMarginLeftMm;
+        PriceTagMarginTopMm = pt.PageMarginTopMm;
+        PriceTagShowStore = pt.ShowStoreName;
+        PriceTagShowRack = pt.ShowRackCode;
+        PriceTagShowWholesale = pt.ShowWholesalePrice;
+        PriceTagShowPlu = pt.ShowPlu;
+
+        var bl = s.BarcodeLabelProfile;
+        BarcodeLabelPrinterOption = InstalledPrinters.FirstOrDefault(x => string.Equals(x.Kode, bl.PrinterName, StringComparison.OrdinalIgnoreCase)) ?? InstalledPrinters.FirstOrDefault();
+        BarcodeLabelPreset = LabelPresets.FirstOrDefault(p => p.Code == bl.Preset) ?? LabelPresets.FirstOrDefault(p => p.Code == "roll_3c_33x15") ?? LabelPresets[0];
+        BarcodeLabelWidthMm = bl.LabelWidthMm;
+        BarcodeLabelHeightMm = bl.LabelHeightMm;
+        BarcodeLabelColumns = bl.Columns;
+        BarcodeLabelGapHMm = bl.HorizontalGapMm;
+        BarcodeLabelMarginLeftMm = bl.PageMarginLeftMm;
+        BarcodeLabelMarginTopMm = bl.PageMarginTopMm;
+        BarcodeLabelShowName = bl.ShowName;
+        BarcodeLabelShowPrice = bl.ShowPrice;
+        BarcodeLabelShowUnit = bl.ShowUnit;
+        BarcodeLabelShowPlu = bl.ShowPlu;
+        BarcodeLabelCodeSource = string.IsNullOrWhiteSpace(bl.CodeSource) ? "barcode" : bl.CodeSource;
+        BarcodeLabelTopInfoOption = LabelTopInfoOptions.FirstOrDefault(x => x.Kode == bl.LabelTopInfo) ?? LabelTopInfoOptions[0];
+    }
+
+    partial void OnPriceTagPresetChanged(LabelPresetOption? value)
+    {
+        if (!_isInitialized || value is null || value.Code == "custom") return;
+        PriceTagWidthMm = value.WidthMm;
+        PriceTagHeightMm = value.HeightMm;
+        PriceTagColumns = value.Columns;
+        PriceTagGapHMm = value.GapHMm;
+        PriceTagMarginLeftMm = value.MarginLeftMm;
+        PriceTagMarginTopMm = value.MarginTopMm;
+    }
+
+    partial void OnBarcodeLabelPresetChanged(LabelPresetOption? value)
+    {
+        if (!_isInitialized || value is null || value.Code == "custom") return;
+        BarcodeLabelWidthMm = value.WidthMm;
+        BarcodeLabelHeightMm = value.HeightMm;
+        BarcodeLabelColumns = value.Columns;
+        BarcodeLabelGapHMm = value.GapHMm;
+        BarcodeLabelMarginLeftMm = value.MarginLeftMm;
+        BarcodeLabelMarginTopMm = value.MarginTopMm;
+    }
+
+    [RelayCommand]
+    private void RefreshPrinters()
+    {
+        var prevPt = PriceTagPrinterOption?.Kode ?? string.Empty;
+        var prevBl = BarcodeLabelPrinterOption?.Kode ?? string.Empty;
+        InstalledPrinters.Clear();
+        InstalledPrinters.Add(new FilterOption(string.Empty, "Printer default Windows"));
+        foreach (var p in PrinterPrintHelper.GetInstalledPrinters())
+            InstalledPrinters.Add(new FilterOption(p, p));
+        PriceTagPrinterOption = InstalledPrinters.FirstOrDefault(x => string.Equals(x.Kode, prevPt, StringComparison.OrdinalIgnoreCase)) ?? InstalledPrinters[0];
+        BarcodeLabelPrinterOption = InstalledPrinters.FirstOrDefault(x => string.Equals(x.Kode, prevBl, StringComparison.OrdinalIgnoreCase)) ?? InstalledPrinters[0];
+    }
+
+    [RelayCommand]
+    private void SavePrinterSettings()
+    {
+        var s = new BarcodePrinterSettings
+        {
+            StoreName = PrinterStoreName?.Trim() ?? string.Empty,
+            PriceTagProfile = new BarcodeLabelProfile
+            {
+                PrinterName = PriceTagPrinterOption?.Kode ?? string.Empty,
+                PaperMode = PriceTagPreset?.PaperMode ?? "a4",
+                Preset = PriceTagPreset?.Code ?? "a4_3x8",
+                Template = PriceTagTemplateOption?.Kode ?? "pricetag_normal",
+                LabelWidthMm = (float)Math.Clamp(PriceTagWidthMm, 15, 210),
+                LabelHeightMm = (float)Math.Clamp(PriceTagHeightMm, 10, 297),
+                Columns = (int)Math.Clamp(PriceTagColumns, 1, 6),
+                HorizontalGapMm = (float)Math.Clamp(PriceTagGapHMm, 0, 20),
+                PageMarginLeftMm = (float)Math.Clamp(PriceTagMarginLeftMm, 0, 30),
+                PageMarginTopMm = (float)Math.Clamp(PriceTagMarginTopMm, 0, 30),
+                ShowStoreName = PriceTagShowStore,
+                ShowName = true,
+                ShowPrice = true,
+                ShowUnit = true,
+                ShowPlu = PriceTagShowPlu,
+                ShowRackCode = PriceTagShowRack,
+                ShowWholesalePrice = PriceTagShowWholesale,
+                CodeSource = "barcode"
+            },
+            BarcodeLabelProfile = new BarcodeLabelProfile
+            {
+                PrinterName = BarcodeLabelPrinterOption?.Kode ?? string.Empty,
+                PaperMode = BarcodeLabelPreset?.PaperMode ?? "roll",
+                Preset = BarcodeLabelPreset?.Code ?? "roll_3c_33x15",
+                Template = "barcode_label",
+                LabelWidthMm = (float)Math.Clamp(BarcodeLabelWidthMm, 15, 210),
+                LabelHeightMm = (float)Math.Clamp(BarcodeLabelHeightMm, 10, 297),
+                Columns = (int)Math.Clamp(BarcodeLabelColumns, 1, 6),
+                HorizontalGapMm = (float)Math.Clamp(BarcodeLabelGapHMm, 0, 20),
+                PageMarginLeftMm = (float)Math.Clamp(BarcodeLabelMarginLeftMm, 0, 30),
+                PageMarginTopMm = (float)Math.Clamp(BarcodeLabelMarginTopMm, 0, 30),
+                ShowStoreName = false,
+                ShowName = BarcodeLabelShowName,
+                ShowPrice = BarcodeLabelShowPrice,
+                ShowUnit = BarcodeLabelShowUnit,
+                ShowPlu = BarcodeLabelShowPlu,
+                ShowRackCode = false,
+                ShowWholesalePrice = false,
+                CodeSource = BarcodeLabelCodeSource,
+                LabelTopInfo = BarcodeLabelTopInfoOption?.Kode ?? "alias"
+            }
+        };
+        s.Save();
+        PrinterStatusMessage = $"Pengaturan printer & label tersimpan ({DateTime.Now:HH:mm:ss}).";
     }
 
     #region INavigationAware

@@ -8,6 +8,7 @@ using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 using WinUI3Template.Infrastructure.Helpers;
+using WinUI3Template.Models;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -45,6 +46,15 @@ public partial class MasterPageViewModel : ObservableRecipient
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
     private FilterOption? _selectedKelompokOption;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private FilterOption? _selectedSatuanOption;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private FilterOption? _selectedRakOption;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private FilterOption? _selectedPemasokOption;
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
     [NotifyPropertyChangedFor(nameof(AdvancedFilterCount))]
@@ -123,6 +133,10 @@ public partial class MasterPageViewModel : ObservableRecipient
     public ObservableCollection<MasterRowModel> Rows { get; } = [];
     public ObservableCollection<FilterOption> Divisions { get; } = [new("", "Semua Divisi")];
     public ObservableCollection<FilterOption> FilteredGroups { get; } = [new("", "Semua Kelompok")];
+    public IReadOnlyList<FilterOption> AllGroups => _allGroups;
+    public ObservableCollection<FilterOption> Units { get; } = [new("", "Semua Satuan")];
+    public ObservableCollection<FilterOption> Racks { get; } = [new("", "Semua Rak")];
+    public ObservableCollection<FilterOption> Suppliers { get; } = [new("", "Semua Pemasok")];
     public IReadOnlyList<FilterOption> JenisFilterOptions { get; } =
     [
         new("all", "Semua Jenis"),
@@ -173,9 +187,128 @@ public partial class MasterPageViewModel : ObservableRecipient
     public bool HasAdvancedFilters => AdvancedFilterCount > 0;
     public string AdvancedFilterBadge => AdvancedFilterCount.ToString();
 
+    // Multiple Select State (persisten lintas scroll/pagination, terikat ke filter aktif)
+    private readonly HashSet<string> _selectedCodes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, ItemDto> _selectedItemsCache = new(StringComparer.OrdinalIgnoreCase);
+    private bool _isAllFilteredSelected;
+    private string _lastFilterSignature = string.Empty;
+    public bool IsAllFilteredSelected => _isAllFilteredSelected;
+    public int SelectedCount => _selectedCodes.Count;
+    public bool HasSelection => _selectedCodes.Count > 0;
+    public string SelectionSummaryText => _isAllFilteredSelected
+        ? $"{_selectedCodes.Count:N0} barang dipilih (semua terfilter)"
+        : $"{_selectedCodes.Count:N0} barang dipilih";
+
+    public bool IsItemSelected(string? kode) =>
+        !string.IsNullOrWhiteSpace(kode) && _selectedCodes.Contains(kode.Trim());
+
+    public void SetItemSelected(ItemDto item, bool isSelected)
+    {
+        var k = item.KodeBarang?.Trim();
+        if (string.IsNullOrEmpty(k)) return;
+        if (isSelected)
+        {
+            _selectedCodes.Add(k);
+            _selectedItemsCache[k] = item;
+        }
+        else
+        {
+            _selectedCodes.Remove(k);
+            _selectedItemsCache.Remove(k);
+            _isAllFilteredSelected = false;
+        }
+        NotifySelectionChanged();
+    }
+
+    public async Task SetAllFilteredSelectedAsync(bool selectAll)
+    {
+        if (!selectAll)
+        {
+            ClearSelection();
+            return;
+        }
+
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            var divisiKode = SelectedDivisiOption?.Kode;
+            var kelompokKode = SelectedKelompokOption?.Kode;
+            var satuanKode = SelectedSatuanOption?.Kode;
+            var rakKode = SelectedRakOption?.Kode;
+            var pemasokKode = SelectedPemasokOption?.Kode;
+            var jenisKode = SelectedJenisOption?.Kode;
+            var konsiKode = SelectedKonsinyasiOption?.Kode;
+            var stockStatus = SelectedStockOption?.Kode ?? "all";
+            var sortBy = string.IsNullOrWhiteSpace(SortColumn) ? "nama" : SortColumn;
+            var sortDir = SortDescending ? "desc" : "asc";
+
+            var res = await _apiClient.GetAllFilteredItemsAsync(
+                query: SearchQuery,
+                includeInactive: IncludeInactive,
+                divisi: string.IsNullOrWhiteSpace(divisiKode) ? null : divisiKode,
+                kelompok: string.IsNullOrWhiteSpace(kelompokKode) ? null : kelompokKode,
+                jenis: jenisKode is null or "all" ? null : jenisKode,
+                konsinyasi: konsiKode is null or "all" ? null : konsiKode,
+                stockStatus: stockStatus,
+                sortBy: sortBy,
+                sortDir: sortDir,
+                satuan: string.IsNullOrWhiteSpace(satuanKode) ? null : satuanKode,
+                rak: string.IsNullOrWhiteSpace(rakKode) ? null : rakKode,
+                pemasok: string.IsNullOrWhiteSpace(pemasokKode) ? null : pemasokKode);
+
+            if (!res.Success || res.Data is null)
+            {
+                ErrorKind = res.ErrorKind;
+                ErrorMessage = res.Error ?? "Gagal memuat seluruh data terfilter.";
+                return;
+            }
+
+            _selectedCodes.Clear();
+            _selectedItemsCache.Clear();
+            foreach (var item in res.Data)
+            {
+                var k = item.KodeBarang?.Trim();
+                if (string.IsNullOrEmpty(k)) continue;
+                _selectedCodes.Add(k);
+                _selectedItemsCache[k] = item;
+            }
+            _isAllFilteredSelected = _selectedCodes.Count > 0;
+            NotifySelectionChanged();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public List<string> GetSelectedCodes() => _selectedCodes.ToList();
+
+    public List<ItemDto> GetSelectedItems() => _selectedItemsCache.Values.ToList();
+
+    [RelayCommand]
+    public void ClearSelection()
+    {
+        _selectedCodes.Clear();
+        _selectedItemsCache.Clear();
+        _isAllFilteredSelected = false;
+        NotifySelectionChanged();
+    }
+
+    private void NotifySelectionChanged()
+    {
+        OnPropertyChanged(nameof(IsAllFilteredSelected));
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectionSummaryText));
+    }
+
     public bool HasActiveFilters =>
         !string.IsNullOrEmpty(SelectedDivisiOption?.Kode) ||
         !string.IsNullOrEmpty(SelectedKelompokOption?.Kode) ||
+        !string.IsNullOrEmpty(SelectedSatuanOption?.Kode) ||
+        !string.IsNullOrEmpty(SelectedRakOption?.Kode) ||
+        !string.IsNullOrEmpty(SelectedPemasokOption?.Kode) ||
         (SelectedJenisOption?.Kode ?? "all") != "all" ||
         (SelectedKonsinyasiOption?.Kode ?? "all") != "all" ||
         (SelectedStockOption?.Kode ?? "all") != "all" ||
@@ -190,9 +323,11 @@ public partial class MasterPageViewModel : ObservableRecipient
     public bool CanReferences => _sessionService.HasAnyMenuAccess("MN0071", "MN0072", "MN0073", "MN0074", "MN0075", "MN0076", "MN0077");
 
     public bool IsItemsTab => SelectedTabIndex == 0;
-    public bool IsGenericTab => SelectedTabIndex > 0;
+    public bool IsSuppliersTab => SelectedTabIndex == 1;
+    public bool IsCustomersTab => SelectedTabIndex == 2;
     public bool IsEmployeesTab => SelectedTabIndex == 3;
     public bool IsReferencesTab => SelectedTabIndex == 4;
+    public bool IsGenericTab => SelectedTabIndex == 4;
 
     public MasterPageViewModel(IKasirApiClient apiClient, ISessionService sessionService, INavigationService navigationService)
     {
@@ -204,6 +339,9 @@ public partial class MasterPageViewModel : ObservableRecipient
         _isUpdatingFilters = true;
         SelectedDivisiOption = Divisions[0];
         SelectedKelompokOption = FilteredGroups[0];
+        SelectedSatuanOption = Units[0];
+        SelectedRakOption = Racks[0];
+        SelectedPemasokOption = Suppliers[0];
         SelectedJenisOption = JenisFilterOptions[0];
         SelectedKonsinyasiOption = KonsinyasiOptions[0];
         SelectedStockOption = StockOptions[0];
@@ -215,6 +353,8 @@ public partial class MasterPageViewModel : ObservableRecipient
     {
         IsDetailOpen = false;
         OnPropertyChanged(nameof(IsItemsTab));
+        OnPropertyChanged(nameof(IsSuppliersTab));
+        OnPropertyChanged(nameof(IsCustomersTab));
         OnPropertyChanged(nameof(IsGenericTab));
         OnPropertyChanged(nameof(IsEmployeesTab));
         OnPropertyChanged(nameof(IsReferencesTab));
@@ -242,6 +382,24 @@ public partial class MasterPageViewModel : ObservableRecipient
     }
 
     partial void OnSelectedKelompokOptionChanged(FilterOption? value)
+    {
+        if (_isUpdatingFilters || value is null) return;
+        _ = ReloadItemsFromFilterAsync();
+    }
+
+    partial void OnSelectedSatuanOptionChanged(FilterOption? value)
+    {
+        if (_isUpdatingFilters || value is null) return;
+        _ = ReloadItemsFromFilterAsync();
+    }
+
+    partial void OnSelectedRakOptionChanged(FilterOption? value)
+    {
+        if (_isUpdatingFilters || value is null) return;
+        _ = ReloadItemsFromFilterAsync();
+    }
+
+    partial void OnSelectedPemasokOptionChanged(FilterOption? value)
     {
         if (_isUpdatingFilters || value is null) return;
         _ = ReloadItemsFromFilterAsync();
@@ -294,6 +452,15 @@ public partial class MasterPageViewModel : ObservableRecipient
 
     [RelayCommand]
     private void NavigateToPdfReports() => _navigationService.NavigateTo(typeof(PdfReportsPageViewModel).FullName!);
+
+    public void NavigateToPurchasing(string supplierCode, string? noTrans = null) =>
+        _navigationService.NavigateTo(typeof(PurchasingPageViewModel).FullName!, new PurchasingNavigationArgs(supplierCode, noTrans, true));
+
+    public void NavigateToSales(string? customerCode = null, string? cashierCode = null, string? noTrans = null) =>
+        _navigationService.NavigateTo(typeof(SalesPageViewModel).FullName!, new SalesNavigationArgs(customerCode, cashierCode, noTrans, true));
+
+    public void NavigateToInventoryKartuStok(string kodeBarang) =>
+        _navigationService.NavigateTo(typeof(InventoryPageViewModel).FullName!, new InventoryNavigationArgs(kodeBarang, 1));
 
     [RelayCommand]
     private void QuickFilterStock(string? status)
@@ -418,6 +585,9 @@ public partial class MasterPageViewModel : ObservableRecipient
             SelectedDivisiOption = Divisions[0];
             RebuildFilteredGroups(string.Empty);
             SelectedKelompokOption = FilteredGroups[0];
+            SelectedSatuanOption = Units[0];
+            SelectedRakOption = Racks[0];
+            SelectedPemasokOption = Suppliers[0];
             SelectedJenisOption = JenisFilterOptions[0];
             SelectedKonsinyasiOption = KonsinyasiOptions[0];
             SelectedStockOption = StockOptions[0];
@@ -469,6 +639,40 @@ public partial class MasterPageViewModel : ObservableRecipient
                 }
             }
             RebuildFilteredGroups();
+
+            var prevSat = SelectedSatuanOption?.Kode ?? string.Empty;
+            Units.Clear();
+            var allSat = new FilterOption("", "Semua Satuan");
+            Units.Add(allSat);
+            foreach (var u in res.Data.Units)
+            {
+                if (!string.IsNullOrEmpty(u.Kode))
+                    Units.Add(new(u.Kode, string.IsNullOrEmpty(u.Nama) ? u.Kode : u.Nama));
+            }
+            SelectedSatuanOption = Units.FirstOrDefault(x => string.Equals(x.Kode, prevSat, StringComparison.OrdinalIgnoreCase)) ?? allSat;
+
+            var prevRak = SelectedRakOption?.Kode ?? string.Empty;
+            Racks.Clear();
+            var allRak = new FilterOption("", "Semua Rak");
+            Racks.Add(allRak);
+            foreach (var r in res.Data.Racks)
+            {
+                if (!string.IsNullOrEmpty(r.Kode))
+                    Racks.Add(new(r.Kode, string.IsNullOrEmpty(r.Nama) ? r.Kode : r.Nama));
+            }
+            SelectedRakOption = Racks.FirstOrDefault(x => string.Equals(x.Kode, prevRak, StringComparison.OrdinalIgnoreCase)) ?? allRak;
+
+            var prevSup = SelectedPemasokOption?.Kode ?? string.Empty;
+            Suppliers.Clear();
+            var allSup = new FilterOption("", "Semua Pemasok");
+            Suppliers.Add(allSup);
+            foreach (var s in res.Data.Suppliers)
+            {
+                if (!string.IsNullOrEmpty(s.Kode))
+                    Suppliers.Add(new(s.Kode, string.IsNullOrEmpty(s.Nama) ? s.Kode : s.Nama));
+            }
+            SelectedPemasokOption = Suppliers.FirstOrDefault(x => string.Equals(x.Kode, prevSup, StringComparison.OrdinalIgnoreCase)) ?? allSup;
+
             _filtersLoaded = true;
         }
         finally
@@ -477,6 +681,9 @@ public partial class MasterPageViewModel : ObservableRecipient
         }
         OnPropertyChanged(nameof(SelectedDivisiOption));
         OnPropertyChanged(nameof(SelectedKelompokOption));
+        OnPropertyChanged(nameof(SelectedSatuanOption));
+        OnPropertyChanged(nameof(SelectedRakOption));
+        OnPropertyChanged(nameof(SelectedPemasokOption));
     }
 
     public void SelectItemForPreview(ItemDto item)
@@ -587,11 +794,23 @@ public partial class MasterPageViewModel : ObservableRecipient
 
         var divisiKode = SelectedDivisiOption?.Kode;
         var kelompokKode = SelectedKelompokOption?.Kode;
+        var satuanKode = SelectedSatuanOption?.Kode;
+        var rakKode = SelectedRakOption?.Kode;
+        var pemasokKode = SelectedPemasokOption?.Kode;
         var jenisKode = SelectedJenisOption?.Kode;
         var konsiKode = SelectedKonsinyasiOption?.Kode;
         var stockStatus = SelectedStockOption?.Kode ?? "all";
         var sortBy = string.IsNullOrWhiteSpace(SortColumn) ? "nama" : SortColumn;
         var sortDir = SortDescending ? "desc" : "asc";
+
+        // Bersihkan pilihan jika filter atau pencarian berubah (keamanan aksi massal)
+        var filterSig = $"{SearchQuery?.Trim()}|{IncludeInactive}|{divisiKode}|{kelompokKode}|{satuanKode}|{rakKode}|{pemasokKode}|{jenisKode}|{konsiKode}|{stockStatus}";
+        if (!string.Equals(_lastFilterSignature, filterSig, StringComparison.OrdinalIgnoreCase))
+        {
+            _lastFilterSignature = filterSig;
+            if (_selectedCodes.Count > 0 || _isAllFilteredSelected)
+                ClearSelection();
+        }
 
         // Muat KPI summary secara paralel agar cepat
         var summaryTask = _apiClient.GetItemsSummaryAsync(
@@ -603,7 +822,10 @@ public partial class MasterPageViewModel : ObservableRecipient
             konsinyasi: konsiKode is null or "all" ? null : konsiKode,
             stockStatus: stockStatus,
             refresh: forceRefresh,
-            ct: ct);
+            ct: ct,
+            satuan: string.IsNullOrWhiteSpace(satuanKode) ? null : satuanKode,
+            rak: string.IsNullOrWhiteSpace(rakKode) ? null : rakKode,
+            pemasok: string.IsNullOrWhiteSpace(pemasokKode) ? null : pemasokKode);
 
         var collection = new IncrementalLoadingCollection<ItemDto>(async (page, limit) =>
         {
@@ -620,7 +842,10 @@ public partial class MasterPageViewModel : ObservableRecipient
                 sortBy: sortBy,
                 sortDir: sortDir,
                 refresh: forceRefresh && page == 1,
-                ct: ct);
+                ct: ct,
+                satuan: string.IsNullOrWhiteSpace(satuanKode) ? null : satuanKode,
+                rak: string.IsNullOrWhiteSpace(rakKode) ? null : rakKode,
+                pemasok: string.IsNullOrWhiteSpace(pemasokKode) ? null : pemasokKode);
 
             if (ct.IsCancellationRequested)
                 return ([], false);
@@ -764,6 +989,7 @@ public partial class MasterPageViewModel : ObservableRecipient
                     "racks" => r.GetString("KODE_RAK"),
                     "banks" => r.GetString("KODE_BANK"),
                     "branches" => r.GetString("KODE_CABANG"),
+                    "services" => r.GetString("KODE_SERVICE"),
                     _ => "-"
                 };
                 var nama = SelectedRefEntity switch
@@ -775,9 +1001,15 @@ public partial class MasterPageViewModel : ObservableRecipient
                     "racks" => r.GetString("NAMA_RAK"),
                     "banks" => r.GetString("NAMA_BANK"),
                     "branches" => r.GetString("NAMA_CABANG"),
+                    "services" => r.GetString("NAMA_SERVICE"),
                     _ => "-"
                 };
-                var extra = SelectedRefEntity == "groups" ? r.GetString("KODE_DIVISI") : "-";
+                var extra = SelectedRefEntity switch
+                {
+                    "groups" => r.GetString("KODE_DIVISI"),
+                    "services" => $"Rp {r.GetDecimal("BIAYA").ToString("N0", IdCulture)}",
+                    _ => "-"
+                };
                 Rows.Add(new MasterRowModel(kode, nama, extra, "-", "-", "Aktif", r));
             }
             SubtitleText = $"Total: {Rows.Count:N0} referensi";
@@ -824,6 +1056,104 @@ public partial class MasterPageViewModel : ObservableRecipient
 
     public Task<ApiResponse<object>> SavePromoQtyAsync(PromoQtyRequest req) =>
         _apiClient.PostAsync("/api/inventory/promos/qty", req);
+
+    public IKasirApiClient ApiClient => _apiClient;
+
+    public async Task BulkSetStatusAsync(bool aktif)
+    {
+        var codes = GetSelectedCodes();
+        if (codes.Count == 0) return;
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            var res = await _apiClient.BulkUpdateItemStatusAsync(new BulkItemStatusRequest { Codes = codes, Aktif = aktif });
+            if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memperbarui status massal."; return; }
+            StatusMessage = $"{res.Data.Affected} barang berhasil {(aktif ? "diaktifkan" : "dinonaktifkan")} (tercatat di USR_LOG).";
+            ClearSelection();
+            _forceRefreshNext = true;
+            await LoadItemsAsync();
+        }
+        finally { IsBusy = false; }
+    }
+
+    public async Task BulkApplyAttributesAsync(BulkItemAttributesRequest req)
+    {
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            var res = await _apiClient.BulkUpdateItemAttributesAsync(req);
+            if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal mengubah atribut massal."; return; }
+            StatusMessage = $"{res.Data.Affected} barang berhasil diperbarui atributnya (tercatat di USR_LOG).";
+            ClearSelection();
+            _forceRefreshNext = true;
+            await LoadItemsAsync();
+        }
+        finally { IsBusy = false; }
+    }
+
+    public async Task BulkDeleteSelectedAsync()
+    {
+        var codes = GetSelectedCodes();
+        if (codes.Count == 0) return;
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            var res = await _apiClient.BulkDeleteItemsAsync(new BulkDeleteRequest { Codes = codes });
+            if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal menghapus massal."; return; }
+            StatusMessage = $"Selesai: {res.Data.Deleted} dihapus, {res.Data.Deactivated} dinonaktifkan (riwayat transaksi aman, tercatat di USR_LOG).";
+            ClearSelection();
+            _forceRefreshNext = true;
+            await LoadItemsAsync();
+        }
+        finally { IsBusy = false; }
+    }
+
+    public async Task<string?> ExportSelectedPdfAsync()
+    {
+        var codes = GetSelectedCodes();
+        if (codes.Count == 0) return null;
+        var res = await _apiClient.DownloadSelectedItemsPdfAsync(new ItemsExportPdfRequest { Codes = codes, Title = "Daftar Barang Terpilih" });
+        if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal mengekspor PDF."; return null; }
+        var dir = Path.Combine(Path.GetTempPath(), "SIMPOSBackOffice");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, $"katalog_terpilih_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+        await File.WriteAllBytesAsync(path, res.Data);
+        return path;
+    }
+
+    public async Task<string?> ExportSelectedCsvAsync()
+    {
+        var items = GetSelectedItems();
+        if (items.Count == 0) return null;
+        var sb = new System.Text.StringBuilder();
+        sb.AppendLine("PLU,Barcode,Nama Barang,Satuan,Divisi,Kelompok,Rak,Pemasok,Hrg Beli,Hrg Jual,Stok,Nilai Stok,Status");
+        foreach (var i in items)
+        {
+            static string Esc(string? s) => $"\"{(s ?? "").Replace("\"", "\"\"")}\"";
+            sb.AppendLine(string.Join(",",
+                Esc(i.KodeBarang),
+                Esc(i.Barcode),
+                Esc(i.NamaBarang),
+                Esc(i.Satuan),
+                Esc(i.Divisi),
+                Esc(i.Kelompok),
+                Esc(i.KodeRak),
+                Esc(i.Pemasok),
+                i.HrgBeli.ToString("0.##", CultureInfo.InvariantCulture),
+                i.HrgJual.ToString("0.##", CultureInfo.InvariantCulture),
+                i.StokAkhir.ToString("0.##", CultureInfo.InvariantCulture),
+                i.NilaiStok.ToString("0.##", CultureInfo.InvariantCulture),
+                i.Aktif == 1 ? "Aktif" : "Nonaktif"));
+        }
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SIMPOSBackOffice");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, $"barang_terpilih_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+        await File.WriteAllTextAsync(path, sb.ToString(), System.Text.Encoding.UTF8);
+        return path;
+    }
 
     public Task<ApiResponse<object>> GetBarcodePayloadAsync(string kode, int copies) =>
         _apiClient.PostAsync("/api/pos/barcode-payload", new { items = new[] { new { kodeBarang = kode, copies } } });

@@ -8,12 +8,13 @@ using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 using WinUI3Template.Infrastructure.Helpers;
+using WinUI3Template.Models;
 
 namespace WinUI3Template.ViewModels.Pages;
 
 public sealed record InventoryRowModel(string Col1, string Col2, string Col3, string Col4, string Col5);
 
-public partial class InventoryPageViewModel : ObservableRecipient
+public partial class InventoryPageViewModel : ObservableRecipient, INavigationAware
 {
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
     private readonly IKasirApiClient _apiClient;
@@ -60,11 +61,32 @@ public partial class InventoryPageViewModel : ObservableRecipient
 
     public bool CanAddInTab => SelectedTabIndex is 2 or 3 or 4;
 
+    private InventoryNavigationArgs? _pendingNavArgs;
+
     public InventoryPageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
     {
         _apiClient = apiClient;
         _sessionService = sessionService;
         ApplyTabHeaders(0);
+    }
+
+    public void OnNavigatedTo(object parameter)
+    {
+        if (parameter is InventoryNavigationArgs args)
+            _pendingNavArgs = args;
+    }
+
+    public void OnNavigatedFrom() { }
+
+    public async Task<bool> ApplyPendingNavigationIfAnyAsync()
+    {
+        if (_pendingNavArgs is not { } args) return false;
+        _pendingNavArgs = null;
+        SearchOrCode = args.KodeBarang;
+        SelectedTabIndex = args.TabIndex;
+        ApplyTabHeaders(args.TabIndex);
+        await LoadAsync();
+        return true;
     }
 
     partial void OnSelectedTabIndexChanged(int value)

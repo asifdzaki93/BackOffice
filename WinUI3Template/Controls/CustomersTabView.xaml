@@ -1,0 +1,359 @@
+<UserControl
+    x:Class="WinUI3Template.Controls.CustomersTabView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:WinUI3Template.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:WinUI3Template.Infrastructure.Api.Models"
+    xmlns:vm="using:WinUI3Template.ViewModels.Pages"
+    mc:Ignorable="d">
+
+    <Grid RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- KPI Strip 4 Kartu Klikable -->
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Button Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Click="KpiAll_Click">
+                <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="1">
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Pelanggan" />
+                        <TextBlock x:Name="KpiTotalText" FontSize="17" FontWeight="SemiBold" Text="0" />
+                        <TextBlock x:Name="KpiActiveSubText" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="0 aktif" />
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Grid.Column="1" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Click="KpiPoints_Click">
+                <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="1">
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Poin Aktif" />
+                        <TextBlock x:Name="KpiTotalPointsText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="0" />
+                        <TextBlock x:Name="KpiWithPointsSubText" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="0 member berpoin" />
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Grid.Column="2" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Click="KpiExpired_Click">
+                <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="1">
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Akan / Expired" />
+                        <TextBlock x:Name="KpiExpText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource StatusWarningFgBrush}" Text="0" />
+                        <TextBlock x:Name="KpiExpSubText" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="0 expired" />
+                    </StackPanel>
+                </Border>
+            </Button>
+
+            <Button Grid.Column="3" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Background="Transparent" BorderThickness="0" Click="KpiDebt_Click">
+                <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="1">
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Piutang Belum Lunas" />
+                        <TextBlock x:Name="KpiPiutangText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource StatusDangerFgBrush}" Text="Rp 0" />
+                        <TextBlock x:Name="KpiPiutangSubText" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="0 pelanggan" />
+                    </StackPanel>
+                </Border>
+            </Button>
+        </Grid>
+
+        <!-- Filter Bar -->
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <FontIcon Margin="4,0,2,0" VerticalAlignment="Center" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE71C;" Opacity="0.65" />
+
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ComboBox x:Name="CityFilterCombo" MinWidth="128" SelectionChanged="Filter_Changed">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox x:Name="LevelFilterCombo" MinWidth="122" SelectionChanged="Filter_Changed">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox x:Name="MemberStatusCombo" MinWidth="140" SelectedIndex="0" SelectionChanged="Filter_Changed">
+                        <ComboBoxItem Content="Semua Member" Tag="all" />
+                        <ComboBoxItem Content="Masa Aktif" Tag="active" />
+                        <ComboBoxItem Content="Akan Expired (30hr)" Tag="expiring" />
+                        <ComboBoxItem Content="Sudah Expired" Tag="expired" />
+                        <ComboBoxItem Content="Punya Poin" Tag="points" />
+                        <ComboBoxItem Content="Ada Piutang" Tag="debt" />
+                    </ComboBox>
+                    <ComboBox x:Name="StatusFilterCombo" MinWidth="120" SelectedIndex="0" SelectionChanged="Filter_Changed">
+                        <ComboBoxItem Content="Semua Status" Tag="all" />
+                        <ComboBoxItem Content="Aktif" Tag="active" />
+                        <ComboBoxItem Content="Nonaktif" Tag="inactive" />
+                    </ComboBox>
+                    <ComboBox x:Name="SortFilterCombo" MinWidth="140" SelectedIndex="0" SelectionChanged="Filter_Changed">
+                        <ComboBoxItem Content="Nama (A-Z)" Tag="nama:asc" />
+                        <ComboBoxItem Content="Nama (Z-A)" Tag="nama:desc" />
+                        <ComboBoxItem Content="Kode" Tag="kode:asc" />
+                        <ComboBoxItem Content="Poin Tertinggi" Tag="poin:desc" />
+                        <ComboBoxItem Content="Belanja Terbesar" Tag="belanja:desc" />
+                        <ComboBoxItem Content="Expired Terdekat" Tag="expired:asc" />
+                    </ComboBox>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Button Grid.Column="2" Click="ResetFilter_Click" Padding="8,5" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Reset filter pelanggan">
+                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE711;" />
+            </Button>
+        </Grid>
+
+        <!-- Master-Detail Split -->
+        <Grid Grid.Row="2" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Border Padding="10" Style="{StaticResource CardContainerStyle}">
+                <Grid RowSpacing="6">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Bulk Action Bar -->
+                    <Border
+                        x:Name="BulkBar"
+                        Grid.Row="0"
+                        Padding="10,6"
+                        Background="{ThemeResource CardSubtleBrush}"
+                        BorderBrush="{ThemeResource BrandAccentBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Visibility="Collapsed">
+                        <Grid ColumnSpacing="8">
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                                <TextBlock x:Name="BulkCountText" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="0 pelanggan dipilih" />
+                                <Button Click="ClearSelection_Click" Padding="6,2" Style="{StaticResource SubtleButtonStyle}">
+                                    <TextBlock FontSize="11" Text="Batal Pilih" />
+                                </Button>
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
+                                <Button Click="BulkMemberCards_Click" Padding="8,4" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Cetak Kartu Member Barcode PDF">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C7;" />
+                                        <TextBlock FontSize="11" Text="Kartu Member" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Click="BulkOptions_Click" Padding="8,4" ToolTipService.ToolTip="Ubah Level / Aktif Poin / Diskon massal">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE70F;" />
+                                </Button>
+                                <Button Click="BulkExtendExpired_Click" Padding="8,4" ToolTipService.ToolTip="Perpanjang masa berlaku (EXPIRED) massal">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE787;" />
+                                </Button>
+                                <Button Click="BulkResetPoints_Click" Padding="8,4" ToolTipService.ToolTip="Reset poin pelanggan massal (Type-to-Confirm)">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE777;" />
+                                </Button>
+                                <Button Click="BulkActivate_Click" Padding="8,4" ToolTipService.ToolTip="Aktifkan terpilih">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE73E;" />
+                                </Button>
+                                <Button Click="BulkDeactivate_Click" Padding="8,4" ToolTipService.ToolTip="Nonaktifkan terpilih (Type-to-Confirm)">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE711;" />
+                                </Button>
+                                <Button Click="BulkExport_Click" Padding="8,4" ToolTipService.ToolTip="Ekspor terpilih (PDF / CSV)">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xEDE1;" />
+                                </Button>
+                                <Button Click="BulkDelete_Click" Padding="8,4" ToolTipService.ToolTip="Hapus / Nonaktifkan aman (Type-to-Confirm)">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE74D;" />
+                                </Button>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- Header -->
+                    <Border Grid.Row="1" Padding="10,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="32" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="105" />
+                                <ColumnDefinition Width="68" />
+                                <ColumnDefinition Width="56" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="95" />
+                                <ColumnDefinition Width="72" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="SelectAllChk" MinWidth="0" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="SelectAll_Click" ToolTipService.ToolTip="Pilih semua pelanggan terfilter" />
+                            <Button Grid.Column="1" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Kode" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="kode" />
+                            <Button Grid.Column="2" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Nama Pelanggan" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="nama" />
+                            <Button Grid.Column="3" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Kota" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="kota" />
+                            <TextBlock Grid.Column="4" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Text="No. HP" />
+                            <Button Grid.Column="5" HorizontalAlignment="Center" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Level" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="level" />
+                            <Button Grid.Column="6" HorizontalAlignment="Right" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Poin" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="poin" />
+                            <Button Grid.Column="7" HorizontalAlignment="Center" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Expired" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="expired" />
+                            <Button Grid.Column="8" HorizontalAlignment="Right" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Batas Kredit" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="limit" />
+                            <Button Grid.Column="9" HorizontalAlignment="Center" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Status" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="status" />
+                        </Grid>
+                    </Border>
+
+                    <ListView
+                        x:Name="CustomersList"
+                        Grid.Row="2"
+                        DoubleTapped="CustomersList_DoubleTapped"
+                        IsItemClickEnabled="True"
+                        ItemClick="CustomersList_ItemClick"
+                        SelectionMode="Single">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="models:CustomerListItemDto">
+                                <Grid Padding="6,7" ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="72" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="92" />
+                                        <ColumnDefinition Width="105" />
+                                        <ColumnDefinition Width="68" />
+                                        <ColumnDefinition Width="56" />
+                                        <ColumnDefinition Width="72" />
+                                        <ColumnDefinition Width="95" />
+                                        <ColumnDefinition Width="72" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox MinWidth="0" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="RowCheck_Click" Loaded="RowCheck_Loaded" Tag="{x:Bind}" />
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind KodePelanggan}" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind NamaPelanggan}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Kota}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="4" VerticalAlignment="Center" FontSize="12" Text="{x:Bind KontakText}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="5" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="{x:Bind Plevel}" />
+                                    <TextBlock Grid.Column="6" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind PoinText}" />
+                                    <TextBlock Grid.Column="7" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ExpiredText}" />
+                                    <TextBlock Grid.Column="8" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind BatasKreditText}" />
+                                    <controls:StatusBadge Grid.Column="9" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{x:Bind StatusText}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+            </Border>
+
+            <!-- Panel Preview Kanan -->
+            <Border
+                x:Name="PreviewPanel"
+                Grid.Column="1"
+                Width="295"
+                Padding="14"
+                Style="{StaticResource CardContainerStyle}"
+                Visibility="Collapsed">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Spacing="10">
+                        <Grid>
+                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="Ringkasan Pelanggan" />
+                            <Button HorizontalAlignment="Right" Click="ClosePreview_Click" Padding="4" Style="{StaticResource SubtleButtonStyle}">
+                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE711;" />
+                            </Button>
+                        </Grid>
+
+                        <Border Height="120" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
+                            <Grid>
+                                <FontIcon x:Name="PvNoPhotoIcon" HorizontalAlignment="Center" VerticalAlignment="Center" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="32" Glyph="&#xE77B;" Opacity="0.45" />
+                                <Image x:Name="PvPhotoImage" Stretch="UniformToFill" />
+                            </Grid>
+                        </Border>
+
+                        <StackPanel Spacing="2">
+                            <TextBlock x:Name="PvNamaText" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock x:Name="PvKodeText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <controls:StatusBadge x:Name="PvStatusBadge" />
+                            </StackPanel>
+                            <TextBlock x:Name="PvFlagsText" FontSize="10" Foreground="{ThemeResource BrandAccentBrush}" />
+                        </StackPanel>
+
+                        <Border Padding="10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
+                            <StackPanel Spacing="4">
+                                <TextBlock x:Name="PvAlamatText" FontSize="11" TextWrapping="Wrap" />
+                                <TextBlock x:Name="PvTelpText" FontSize="11" />
+                                <TextBlock x:Name="PvEmailText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock x:Name="PvDaftarExpText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Padding="10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
+                            <StackPanel Spacing="5">
+                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Level / Poin" /><TextBlock x:Name="PvLevelPoinText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" /></Grid>
+                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Belanja" /><TextBlock x:Name="PvBelanjaText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" /></Grid>
+                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Frekuensi Transaksi" /><TextBlock x:Name="PvTxCountText" HorizontalAlignment="Right" FontSize="12" /></Grid>
+                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Sisa Piutang" /><TextBlock x:Name="PvPiutangText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource StatusDangerFgBrush}" /></Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <StackPanel Spacing="3">
+                            <Grid>
+                                <TextBlock VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Transaksi Terakhir" />
+                                <Button HorizontalAlignment="Right" Padding="4,2" Click="ViewAllSales_Click" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Buka halaman Penjualan terfilter pelanggan ini">
+                                    <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="Lihat Semua" />
+                                </Button>
+                            </Grid>
+                            <StackPanel x:Name="PvRecentList" Spacing="2" />
+                        </StackPanel>
+
+                        <!-- Aksi Loyalitas Pelanggan -->
+                        <Grid ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Click="LoyaltyHistory_Click" HorizontalAlignment="Stretch" Padding="4,5" ToolTipService.ToolTip="Lihat riwayat tukar poin, voucher &amp; hadiah">
+                                <TextBlock FontSize="10" Text="Riwayat Poin" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                            <Button Grid.Column="1" Click="ExtendExpiredSingle_Click" HorizontalAlignment="Stretch" Padding="4,5" ToolTipService.ToolTip="Perpanjang masa berlaku member">
+                                <TextBlock FontSize="10" Text="+ Expired" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                            <Button Grid.Column="2" Click="ResetPointsSingle_Click" HorizontalAlignment="Stretch" Padding="4,5" ToolTipService.ToolTip="Reset poin pelanggan ini (Type-to-Confirm)">
+                                <TextBlock FontSize="10" Text="Reset Poin" TextTrimming="CharacterEllipsis" />
+                            </Button>
+                        </Grid>
+
+                        <Grid ColumnSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Click="EditPreview_Click" HorizontalAlignment="Stretch" Style="{StaticResource AccentButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE70F;" />
+                                    <TextBlock FontSize="12" Text="Edit" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Click="PrintCardPreview_Click" Padding="9,7" ToolTipService.ToolTip="Cetak Kartu Member PDF">
+                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8C7;" />
+                            </Button>
+                            <Button Grid.Column="2" Click="DeletePreview_Click" Padding="9,7" ToolTipService.ToolTip="Hapus / nonaktifkan pelanggan">
+                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE74D;" />
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>
+

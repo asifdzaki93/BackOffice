@@ -15,6 +15,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
@@ -41,15 +42,13 @@
             </SelectorBar>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind ViewModel.IsDateFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <CalendarDatePicker Date="{x:Bind ViewModel.FromDate, Mode=TwoWay}" ToolTipService.ToolTip="Dari tanggal" />
-                    <CalendarDatePicker Date="{x:Bind ViewModel.ToDate, Mode=TwoWay}" ToolTipService.ToolTip="Sampai tanggal" />
-                </StackPanel>
-                <Button
-                    Click="Add_Click"
-                    Style="{StaticResource AccentButtonStyle}"
-                    ToolTipService.ToolTip="Buat PO / Pembelian baru"
-                    Visibility="{x:Bind ViewModel.CanAddInCurrentTab, Mode=OneWay}">
+                <Button Click="BatchPaySupplier_Click" ToolTipService.ToolTip="Pelunasan hutang multi-faktur per pemasok" Visibility="{x:Bind ViewModel.IsPayablesTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8C7;" />
+                        <TextBlock FontSize="12" Text="Pelunasan Pemasok" />
+                    </StackPanel>
+                </Button>
+                <Button Click="Add_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Buat PO / Pembelian baru" Visibility="{x:Bind ViewModel.CanAddInCurrentTab, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE710;" />
                         <TextBlock FontSize="12" Text="Buat Transaksi" />
@@ -59,6 +58,49 @@
                     <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="15" Glyph="&#xE72C;" />
                 </Button>
             </StackPanel>
+        </Grid>
+
+        <!-- Bilah Filter Pembelian Lengkap -->
+        <Grid Grid.Row="3" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <FontIcon Margin="4,0,2,0" VerticalAlignment="Center" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE71C;" Opacity="0.65" />
+
+            <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Auto" VerticalScrollBarVisibility="Disabled" VerticalScrollMode="Disabled">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ComboBox MinWidth="128" ItemsSource="{x:Bind ViewModel.PeriodOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedPeriodOption, Mode=TwoWay}" Visibility="{x:Bind ViewModel.IsDateFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FilterOption"><TextBlock Text="{x:Bind Nama}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <StackPanel Orientation="Horizontal" Spacing="4" Visibility="{x:Bind ViewModel.IsDateFilterVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <CalendarDatePicker Date="{x:Bind ViewModel.FromDate, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IsCustomDateEnabled, Mode=OneWay}" />
+                        <TextBlock VerticalAlignment="Center" FontSize="11" Opacity="0.6" Text="–" />
+                        <CalendarDatePicker Date="{x:Bind ViewModel.ToDate, Mode=TwoWay}" IsEnabled="{x:Bind ViewModel.IsCustomDateEnabled, Mode=OneWay}" />
+                    </StackPanel>
+                    <ComboBox MinWidth="150" MaxWidth="210" ItemsSource="{x:Bind ViewModel.Suppliers, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedSupplierOption, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FilterOption"><TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox MinWidth="138" ItemsSource="{x:Bind ViewModel.DocumentStatusOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedDocStatusOption, Mode=TwoWay}" Visibility="{x:Bind ViewModel.IsReceiptsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FilterOption"><TextBlock Text="{x:Bind Nama}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox MinWidth="128" ItemsSource="{x:Bind ViewModel.PaymentOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedPaymentOption, Mode=TwoWay}" Visibility="{x:Bind ViewModel.IsReceiptsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FilterOption"><TextBlock Text="{x:Bind Nama}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox MinWidth="148" ItemsSource="{x:Bind ViewModel.PaymentStatusOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedPayStatusOption, Mode=TwoWay}" Visibility="{x:Bind ViewModel.IsReceiptsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FilterOption"><TextBlock Text="{x:Bind Nama}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox MinWidth="144" ItemsSource="{x:Bind ViewModel.PayableStatusOptions, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedPayableStatusOption, Mode=TwoWay}" Visibility="{x:Bind ViewModel.IsPayablesTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ComboBox.ItemTemplate><DataTemplate x:DataType="vm:FilterOption"><TextBlock Text="{x:Bind Nama}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Button Grid.Column="2" Command="{x:Bind ViewModel.ResetFiltersCommand}" Padding="8,5" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Reset semua filter pembelian" Visibility="{x:Bind ViewModel.HasActiveFilters, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE711;" />
+            </Button>
         </Grid>
 
         <!-- 4 KPI Cards -->
@@ -75,7 +117,7 @@
             <controls:KpiCard Grid.Column="3" IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}" Title="Total Hutang" ValueText="{x:Bind ViewModel.KpiTotalHutang, Mode=OneWay}" />
         </Grid>
 
-        <StackPanel Grid.Row="3" Spacing="4">
+        <StackPanel Grid.Row="4" Spacing="4">
             <controls:ConnectionStatusBanner
                 ErrorDetail="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                 ErrorKind="{x:Bind ViewModel.ErrorKind, Mode=OneWay}"
@@ -86,68 +128,82 @@
         </StackPanel>
 
         <!-- Master-Detail Split -->
-        <Grid Grid.Row="4" ColumnSpacing="14">
+        <Grid Grid.Row="5" ColumnSpacing="14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <Border
-                Padding="12"
-                Style="{StaticResource CardContainerStyle}">
+            <Border Padding="12" Style="{StaticResource CardContainerStyle}">
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <Border
-                        Grid.Row="0"
-                        Padding="10,6"
-                        Background="{ThemeResource CardSubtleBrush}"
-                        CornerRadius="6">
+                    <!-- Bulk Bar -->
+                    <Border Grid.Row="0" Padding="10,6" Background="{ThemeResource CardSubtleBrush}" BorderBrush="{ThemeResource BrandAccentBrush}" BorderThickness="1" CornerRadius="6" Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid ColumnSpacing="8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="150" />
-                                <ColumnDefinition Width="95" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="115" />
-                                <ColumnDefinition Width="95" />
-                            </Grid.ColumnDefinitions>
-                            <controls:SortableColumnHeader Grid.Column="0" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col1" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Nomor" />
-                            <controls:SortableColumnHeader Grid.Column="1" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col2" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Tanggal" />
-                            <controls:SortableColumnHeader Grid.Column="2" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col3" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Supplier / Ref" />
-                            <controls:SortableColumnHeader Grid.Column="3" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col4" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Info" />
-                            <controls:SortableColumnHeader Grid.Column="4" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="col5" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Total / Saldo" />
-                            <controls:SortableColumnHeader Grid.Column="5" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignCenter="True" ColumnKey="col6" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Status" />
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.SelectionSummaryText, Mode=OneWay}" />
+                                <Button Click="ClearSelection_Click" Padding="6,2" Style="{StaticResource SubtleButtonStyle}"><TextBlock FontSize="11" Text="Batal Pilih" /></Button>
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="4">
+                                <Button Click="BulkReceivePo_Click" Padding="8,4" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Terima semua PO Menunggu terpilih (GRN)" Visibility="{x:Bind ViewModel.IsReceiptsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <TextBlock FontSize="11" Text="Terima PO" />
+                                </Button>
+                                <Button Click="BulkDeletePo_Click" Padding="8,4" ToolTipService.ToolTip="Hapus PO Menunggu terpilih (Type-to-Confirm)" Visibility="{x:Bind ViewModel.IsReceiptsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE74D;" />
+                                </Button>
+                                <Button Click="ExportCsv_Click" Padding="8,4" ToolTipService.ToolTip="Ekspor data terpilih ke CSV">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xEDE1;" />
+                                </Button>
+                            </StackPanel>
                         </Grid>
                     </Border>
 
-                    <ListView
-                        Grid.Row="1"
-                        IncrementalLoadingThreshold="2"
-                        IsItemClickEnabled="True"
-                        ItemClick="RowsList_ItemClick"
-                        ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
-                        SelectionMode="Single">
+                    <Border Grid.Row="1" Padding="10,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="32" />
+                                <ColumnDefinition Width="146" />
+                                <ColumnDefinition Width="95" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="120" />
+                                <ColumnDefinition Width="110" />
+                                <ColumnDefinition Width="90" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="SelectAllChk" MinWidth="0" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="SelectAll_Click" ToolTipService.ToolTip="Pilih semua baris yang dimuat" />
+                            <controls:SortableColumnHeader Grid.Column="1" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col1" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Nomor" />
+                            <controls:SortableColumnHeader Grid.Column="2" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col2" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Tanggal" />
+                            <controls:SortableColumnHeader Grid.Column="3" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col3" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Supplier / Ref" />
+                            <controls:SortableColumnHeader Grid.Column="4" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="col4" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Info" />
+                            <controls:SortableColumnHeader Grid.Column="5" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="col5" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Total / Saldo" />
+                            <controls:SortableColumnHeader Grid.Column="6" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignCenter="True" ColumnKey="col6" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Status" />
+                        </Grid>
+                    </Border>
+
+                    <ListView x:Name="RowsList" Grid.Row="2" IncrementalLoadingThreshold="2" IsItemClickEnabled="True" ItemClick="RowsList_ItemClick" ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=TwoWay}" SelectionMode="Single">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="vm:PurchasingRowModel">
                                 <Grid Padding="6,8" ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="150" />
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="146" />
                                         <ColumnDefinition Width="95" />
                                         <ColumnDefinition Width="*" />
                                         <ColumnDefinition Width="120" />
-                                        <ColumnDefinition Width="115" />
-                                        <ColumnDefinition Width="95" />
+                                        <ColumnDefinition Width="110" />
+                                        <ColumnDefinition Width="90" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Nomor}" />
-                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Tanggal}" />
-                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Pihak}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Info}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind TotalText}" />
-                                    <controls:StatusBadge Grid.Column="5" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{x:Bind StatusText}" />
+                                    <CheckBox MinWidth="0" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="RowCheck_Click" Loaded="RowCheck_Loaded" Tag="{x:Bind}" />
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind Nomor}" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Tanggal}" />
+                                    <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Pihak}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="4" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Info}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind TotalText}" />
+                                    <controls:StatusBadge Grid.Column="6" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{x:Bind StatusText}" />
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -155,14 +211,9 @@
                 </Grid>
             </Border>
 
-            <!-- Kanan: Panel Detail Purchase Order / Hutang -->
-            <Border
-                Grid.Column="1"
-                Width="330"
-                Padding="16"
-                Style="{StaticResource CardContainerStyle}"
-                Visibility="{x:Bind ViewModel.IsDetailOpen, Mode=OneWay}">
-                <Grid RowSpacing="10">
+            <!-- Kanan: Panel Detail Purchase Order / Hutang / Retur / Giro -->
+            <Border Grid.Column="1" Width="340" Padding="16" Style="{StaticResource CardContainerStyle}" Visibility="{x:Bind ViewModel.IsDetailOpen, Mode=OneWay}">
+                <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
@@ -180,47 +231,79 @@
                         </Button>
                     </Grid>
 
-                    <StackPanel Grid.Row="1" Spacing="4">
+                    <StackPanel Grid.Row="1" Spacing="3">
                         <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.DetailNomor, Mode=OneWay}" />
                         <TextBlock FontSize="13" FontWeight="Medium" Text="{x:Bind ViewModel.DetailPihak, Mode=OneWay}" />
-                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.DetailTanggal, Mode=OneWay}" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.DetailTanggal, Mode=OneWay}" />
+                        <TextBlock FontSize="11" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.DetailMetadata, Mode=OneWay}" TextWrapping="Wrap" />
+                        <Button Click="JumpToRef_Click" Padding="4,2" Style="{StaticResource SubtleButtonStyle}" Visibility="{x:Bind ViewModel.HasDetailRefNo, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock FontSize="11" Foreground="{ThemeResource BrandAccentBrush}"><Run Text="Buka Pembelian Asal: " /><Run Text="{x:Bind ViewModel.DetailRefNo, Mode=OneWay}" /></TextBlock>
+                        </Button>
                     </StackPanel>
 
-                    <ListView Grid.Row="2" ItemsSource="{x:Bind ViewModel.DetailItems}" SelectionMode="None">
-                        <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="vm:DetailLineItem">
-                                <Grid Padding="0,6" ColumnSpacing="8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock FontSize="12" FontWeight="Medium" Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind QtyHarga}" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind Subtotal}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ListView.ItemTemplate>
-                    </ListView>
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Spacing="6">
+                            <ListView ItemsSource="{x:Bind ViewModel.DetailItems}" SelectionMode="None">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:DetailLineItem">
+                                        <Grid Padding="0,5" ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel>
+                                                <TextBlock FontSize="12" FontWeight="Medium" Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind QtyHarga}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind Subtotal}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
 
-                    <StackPanel Grid.Row="3" Spacing="10">
-                        <Grid Padding="0,6,0,0">
+                            <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasDetailInstallments, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <MenuFlyoutSeparator />
+                                <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Jadwal &amp; Riwayat Cicilan" />
+                                <ListView ItemsSource="{x:Bind ViewModel.DetailInstallments}" SelectionMode="None">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate x:DataType="vm:DetailLineItem">
+                                            <Grid Padding="0,4" ColumnSpacing="8">
+                                                <StackPanel><TextBlock FontSize="11" FontWeight="Medium" Text="{x:Bind Nama}" /><TextBlock FontSize="10" Opacity="0.75" Text="{x:Bind QtyHarga}" /></StackPanel>
+                                                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="{x:Bind Subtotal}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <StackPanel Grid.Row="3" Spacing="6">
+                        <Grid Padding="0,4,0,0">
                             <TextBlock FontSize="14" FontWeight="SemiBold" Text="Total" />
                             <TextBlock HorizontalAlignment="Right" FontSize="15" FontWeight="Bold" Text="{x:Bind ViewModel.DetailTotal, Mode=OneWay}" />
                         </Grid>
-                        <Button
-                            HorizontalAlignment="Stretch"
-                            Click="ReceivePoDetail_Click"
-                            Content="Terima Barang (GRN)"
-                            Style="{StaticResource AccentButtonStyle}"
-                            Visibility="{x:Bind ViewModel.DetailCanReceive, Mode=OneWay}" />
-                        <Button
-                            HorizontalAlignment="Stretch"
-                            Click="PayDebtDetail_Click"
-                            Content="Bayar Cicilan Hutang"
-                            Style="{StaticResource AccentButtonStyle}"
-                            Visibility="{x:Bind ViewModel.DetailCanPay, Mode=OneWay}" />
+
+                        <Grid ColumnSpacing="6" Visibility="{x:Bind ViewModel.DetailCanPrintPdf, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Click="PrintPurchasePdf_Click" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Cetak PDF PO / GRN / Bukti Retur">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE749;" />
+                                    <TextBlock FontSize="12" Text="Cetak PDF" />
+                                </StackPanel>
+                            </Button>
+                            <Button Grid.Column="1" Click="ReturnPurchase_Click" ToolTipService.ToolTip="Buat retur dari pembelian ini" Visibility="{x:Bind ViewModel.DetailCanReturn, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <TextBlock FontSize="12" Text="Retur" />
+                            </Button>
+                        </Grid>
+
+                        <Button HorizontalAlignment="Stretch" Click="ReceivePoDetail_Click" Content="Terima Barang (GRN)" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanReceive, Mode=OneWay}" />
+                        <Button HorizontalAlignment="Stretch" Click="DeletePoDetail_Click" Content="Hapus PO Menunggu" Visibility="{x:Bind ViewModel.DetailCanDeletePo, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <Button HorizontalAlignment="Stretch" Click="PayDebtDetail_Click" Content="Bayar Cicilan Hutang" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanPay, Mode=OneWay}" />
+                        <Button HorizontalAlignment="Stretch" Click="DeleteGiroDetail_Click" Content="Hapus Bilyet Giro" Visibility="{x:Bind ViewModel.DetailCanDeleteGiro, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                     </StackPanel>
                 </Grid>
             </Border>

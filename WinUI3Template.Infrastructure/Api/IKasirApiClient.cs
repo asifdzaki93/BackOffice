@@ -31,7 +31,25 @@ public interface IKasirApiClient
         string? sortBy = null,
         string? sortDir = null,
         bool refresh = false,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        string? satuan = null,
+        string? rak = null,
+        string? pemasok = null);
+
+    Task<ApiResponse<List<ItemDto>>> GetAllFilteredItemsAsync(
+        string? query = null,
+        bool includeInactive = false,
+        string? divisi = null,
+        string? kelompok = null,
+        string? jenis = null,
+        string? konsinyasi = null,
+        string? stockStatus = null,
+        string? sortBy = null,
+        string? sortDir = null,
+        CancellationToken ct = default,
+        string? satuan = null,
+        string? rak = null,
+        string? pemasok = null);
 
     Task<ApiResponse<ItemsSummaryDto>> GetItemsSummaryAsync(
         string? query = null,
@@ -42,7 +60,67 @@ public interface IKasirApiClient
         string? konsinyasi = null,
         string? stockStatus = null,
         bool refresh = false,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        string? satuan = null,
+        string? rak = null,
+        string? pemasok = null);
+
+    Task<ApiResponse<BulkOperationResultDto>> BulkUpdateItemStatusAsync(BulkItemStatusRequest request, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkUpdateItemAttributesAsync(BulkItemAttributesRequest request, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkUpdateItemPricingAsync(BulkItemPricingRequest request, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkDeleteItemsAsync(BulkDeleteRequest request, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadBarcodePdfAsync(BarcodePdfRequest request, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadSelectedItemsPdfAsync(ItemsExportPdfRequest request, CancellationToken ct = default);
+
+    // Suppliers (MN0067)
+    Task<ApiResponse<List<SupplierListItemDto>>> GetSuppliersAsync(string? q = null, string? kota = null, string? status = null, string? debt = null, string? sortBy = null, string? sortDir = null, CancellationToken ct = default);
+    Task<ApiResponse<SupplierSummaryDto>> GetSuppliersSummaryAsync(CancellationToken ct = default);
+    Task<ApiResponse<NextCodeDto>> GetNextSupplierCodeAsync(CancellationToken ct = default);
+    Task<ApiResponse<SupplierDetailDto>> GetSupplierDetailAsync(string kode, CancellationToken ct = default);
+    Task<ApiResponse<object>> UpsertSupplierAsync(UpsertSupplierRequest req, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteSupplierAsync(string kode, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkSupplierStatusAsync(PartnerBulkStatusRequest req, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkDeleteSuppliersAsync(PartnerBulkDeleteRequest req, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadSuppliersPdfAsync(PartnersExportPdfRequest req, CancellationToken ct = default);
+
+    // Customers (MN0068)
+    Task<ApiResponse<List<CustomerListItemDto>>> GetCustomersAsync(string? q = null, string? kota = null, string? plevel = null, string? memberStatus = null, string? status = null, string? sortBy = null, string? sortDir = null, CancellationToken ct = default);
+    Task<ApiResponse<CustomerSummaryDto>> GetCustomersSummaryAsync(CancellationToken ct = default);
+    Task<ApiResponse<NextCodeDto>> GetNextCustomerCodeAsync(CancellationToken ct = default);
+    Task<ApiResponse<CustomerDetailDto>> GetCustomerDetailAsync(string kode, CancellationToken ct = default);
+    Task<ApiResponse<object>> UpsertCustomerAsync(UpsertCustomerRequest req, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteCustomerAsync(string kode, CancellationToken ct = default);
+    Task<ApiResponse<object>> UploadCustomerImageAsync(string kode, string filePath, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteCustomerImageAsync(string kode, CancellationToken ct = default);
+    string GetCustomerImageUrl(string kode);
+    Task<ApiResponse<BulkOperationResultDto>> BulkCustomerStatusAsync(PartnerBulkStatusRequest req, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkCustomerOptionsAsync(CustomerBulkOptionsRequest req, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkDeleteCustomersAsync(PartnerBulkDeleteRequest req, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadMemberCardsPdfAsync(MemberCardPdfRequest req, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadCustomersPdfAsync(PartnersExportPdfRequest req, CancellationToken ct = default);
+    Task<ApiResponse<CustomerLoyaltyHistoryDto>> GetCustomerLoyaltyHistoryAsync(string kode, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> ResetCustomerPointsAsync(ResetPointsRequest req, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> ExtendCustomerExpiredAsync(ExtendExpiredRequest req, CancellationToken ct = default);
+
+    // Employees (MN0069)
+    Task<ApiResponse<List<EmployeeListItemDto>>> GetEmployeesAsync(string? q = null, string? jabatan = null, string? status = null, string? sortBy = null, string? sortDir = null, CancellationToken ct = default);
+    Task<ApiResponse<EmployeeSummaryDto>> GetEmployeesSummaryAsync(CancellationToken ct = default);
+    Task<ApiResponse<EmployeeDetailDto>> GetEmployeeDetailAsync(string kode, CancellationToken ct = default);
+    Task<ApiResponse<NextCodeDto>> GetNextEmployeeCodeAsync(CancellationToken ct = default);
+    Task<ApiResponse<object>> UpsertEmployeeAsync(UpsertEmployeeRequest req, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteEmployeeAsync(string kode, CancellationToken ct = default);
+    Task<ApiResponse<object>> AdjustEmployeePointsAsync(string kode, EmployeePointAdjustRequest req, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> ResetEmployeePointsAsync(ResetPointsRequest req, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkEmployeeStatusAsync(PartnerBulkStatusRequest req, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkEmployeeCommissionAsync(EmployeeBulkCommissionRequest req, CancellationToken ct = default);
+    Task<ApiResponse<BulkOperationResultDto>> BulkDeleteEmployeesAsync(PartnerBulkDeleteRequest req, CancellationToken ct = default);
+    Task<ApiResponse<object>> UploadEmployeeImageAsync(string kode, string filePath, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteEmployeeImageAsync(string kode, CancellationToken ct = default);
+    string GetEmployeeImageUrl(string kode);
+
+    // Loyalty Settings (SETING)
+    Task<ApiResponse<LoyaltySettingsDto>> GetLoyaltySettingsAsync(CancellationToken ct = default);
+    Task<ApiResponse<LoyaltySettingsDto>> UpdateLoyaltySettingsAsync(LoyaltySettingsDto req, CancellationToken ct = default);
 
     Task<ApiResponse<MasterLookupsDto>> GetMasterLookupsAsync(bool refresh = false, CancellationToken ct = default);
     Task<ApiResponse<ScannedItemDto>> ScanItemAsync(string code, CancellationToken ct = default);

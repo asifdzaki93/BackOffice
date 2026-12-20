@@ -51,7 +51,7 @@
                 <SelectorBarItem x:Name="TabBarang" IsSelected="True" Tag="0" Text="Barang" Visibility="{x:Bind ViewModel.CanItems, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem x:Name="TabPemasok" Tag="1" Text="Pemasok" Visibility="{x:Bind ViewModel.CanSuppliers, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem x:Name="TabPelanggan" Tag="2" Text="Pelanggan" Visibility="{x:Bind ViewModel.CanCustomers, Converter={StaticResource BoolToVisibilityConverter}}" />
-                <SelectorBarItem x:Name="TabKaryawan" Tag="3" Text="Karyawan &amp; Jasa" Visibility="{x:Bind ViewModel.CanEmployeesOrServices, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem x:Name="TabKaryawan" Tag="3" Text="Karyawan" Visibility="{x:Bind ViewModel.CanEmployeesOrServices, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem x:Name="TabReferensi" Tag="4" Text="Referensi" Visibility="{x:Bind ViewModel.CanReferences, Converter={StaticResource BoolToVisibilityConverter}}" />
             </SelectorBar>
 
@@ -77,6 +77,7 @@
                     <ComboBoxItem Content="Rak" Tag="racks" />
                     <ComboBoxItem Content="Bank" Tag="banks" />
                     <ComboBoxItem Content="Cabang" Tag="branches" />
+                    <ComboBoxItem Content="Jasa / Service" Tag="services" />
                 </ComboBox>
 
                 <Button
@@ -238,61 +239,110 @@
                 Opacity="0.65"
                 ToolTipService.ToolTip="Filter &amp; urutkan barang" />
 
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
-                <ComboBox
-                    x:Name="DivisiFilterCombo"
-                    MinWidth="135"
-                    MaxWidth="185"
-                    ItemsSource="{x:Bind ViewModel.Divisions, Mode=OneWay}"
-                    SelectedItem="{x:Bind ViewModel.SelectedDivisiOption, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Filter divisi">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:FilterOption">
-                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+            <ScrollViewer
+                Grid.Column="1"
+                HorizontalScrollBarVisibility="Hidden"
+                HorizontalScrollMode="Auto"
+                VerticalScrollBarVisibility="Disabled"
+                VerticalScrollMode="Disabled">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <ComboBox
+                        x:Name="DivisiFilterCombo"
+                        MinWidth="128"
+                        MaxWidth="170"
+                        ItemsSource="{x:Bind ViewModel.Divisions, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedDivisiOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Filter divisi / departemen">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
 
-                <ComboBox
-                    x:Name="KelompokFilterCombo"
-                    MinWidth="150"
-                    MaxWidth="210"
-                    ItemsSource="{x:Bind ViewModel.FilteredGroups, Mode=OneWay}"
-                    SelectedItem="{x:Bind ViewModel.SelectedKelompokOption, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Filter kelompok barang">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:FilterOption">
-                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    <ComboBox
+                        x:Name="KelompokFilterCombo"
+                        MinWidth="138"
+                        MaxWidth="185"
+                        ItemsSource="{x:Bind ViewModel.FilteredGroups, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedKelompokOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Filter kelompok / kategori barang">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
 
-                <ComboBox
-                    x:Name="StockFilterCombo"
-                    MinWidth="125"
-                    ItemsSource="{x:Bind ViewModel.StockOptions, Mode=OneWay}"
-                    SelectedItem="{x:Bind ViewModel.SelectedStockOption, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Filter status stok">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:FilterOption">
-                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
+                    <ComboBox
+                        x:Name="SatuanFilterCombo"
+                        MinWidth="120"
+                        MaxWidth="160"
+                        ItemsSource="{x:Bind ViewModel.Units, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedSatuanOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Filter satuan">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
 
-                <ComboBox
-                    x:Name="SortFilterCombo"
-                    MinWidth="145"
-                    ItemsSource="{x:Bind ViewModel.SortOptions, Mode=OneWay}"
-                    SelectedItem="{x:Bind ViewModel.SelectedSortOptionItem, Mode=TwoWay}"
-                    ToolTipService.ToolTip="Urutkan daftar barang">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:FilterOption">
-                            <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </StackPanel>
+                    <ComboBox
+                        x:Name="RakFilterCombo"
+                        MinWidth="115"
+                        MaxWidth="155"
+                        ItemsSource="{x:Bind ViewModel.Racks, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedRakOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Filter rak penyimpanan">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <ComboBox
+                        x:Name="PemasokFilterCombo"
+                        MinWidth="135"
+                        MaxWidth="185"
+                        ItemsSource="{x:Bind ViewModel.Suppliers, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedPemasokOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Filter pemasok / supplier">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <ComboBox
+                        x:Name="StockFilterCombo"
+                        MinWidth="118"
+                        ItemsSource="{x:Bind ViewModel.StockOptions, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedStockOption, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Filter status stok">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+
+                    <ComboBox
+                        x:Name="SortFilterCombo"
+                        MinWidth="135"
+                        ItemsSource="{x:Bind ViewModel.SortOptions, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.SelectedSortOptionItem, Mode=TwoWay}"
+                        ToolTipService.ToolTip="Urutkan daftar barang">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </ScrollViewer>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
                 <Button
@@ -367,46 +417,116 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <!-- Kiri: Tabel Produk 8 Kolom -->
+            <!-- Kiri: Tabel Produk + Bulk Action Bar -->
             <Border Padding="10" Style="{StaticResource CardContainerStyle}">
                 <Grid RowSpacing="6">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <!-- Header Kolom Sortable -->
+                    <!-- Contextual Bulk Action Bar (muncul saat >= 1 item dicentang) -->
                     <Border
                         Grid.Row="0"
+                        Padding="10,6"
+                        Background="{ThemeResource CardSubtleBrush}"
+                        BorderBrush="{ThemeResource BrandAccentBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.SelectionSummaryText, Mode=OneWay}" />
+                                <Button Click="ClearSelection_Click" Padding="6,2" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Batalkan semua centang">
+                                    <TextBlock FontSize="11" Text="Batal Pilih" />
+                                </Button>
+                            </StackPanel>
+
+                            <ScrollViewer Grid.Column="2" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <Button Click="BulkPriceTag_Click" Padding="8,4" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Cetak PDF Price Tag Rak (A4 / Thermal)">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8EC;" />
+                                            <TextBlock FontSize="11" Text="Price Tag" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="BulkBarcode_Click" Padding="8,4" ToolTipService.ToolTip="Cetak PDF Label Tempel Barcode (Thermal 1/2/3 col / A4)">
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE749;" />
+                                            <TextBlock FontSize="11" Text="Barcode" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Click="BulkAttributes_Click" Padding="8,4" ToolTipService.ToolTip="Ubah Divisi, Kelompok, Rak, Pemasok, Satuan, Jenis, Flag">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE70F;" />
+                                    </Button>
+                                    <Button Click="BulkPricing_Click" Padding="8,4" ToolTipService.ToolTip="Ubah Harga / Margin Massal dengan Pratinjau">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8EF;" />
+                                    </Button>
+                                    <Button Click="BulkActivate_Click" Padding="8,4" ToolTipService.ToolTip="Aktifkan semua barang terpilih">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE73E;" />
+                                    </Button>
+                                    <Button Click="BulkDeactivate_Click" Padding="8,4" ToolTipService.ToolTip="Nonaktifkan semua barang terpilih">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE711;" />
+                                    </Button>
+                                    <Button Click="BulkExportMenu_Click" Padding="8,4" ToolTipService.ToolTip="Ekspor data terpilih (PDF / CSV)">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xEDE1;" />
+                                    </Button>
+                                    <Button Click="BulkDelete_Click" Padding="8,4" ToolTipService.ToolTip="Hapus / Nonaktifkan Aman Massal">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE74D;" />
+                                    </Button>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+
+                    <!-- Header Kolom Sortable -->
+                    <Border
+                        Grid.Row="1"
                         Padding="10,6"
                         Background="{ThemeResource CardSubtleBrush}"
                         CornerRadius="6">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="32" />
+                                <ColumnDefinition Width="96" />
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="58" />
-                                <ColumnDefinition Width="95" />
-                                <ColumnDefinition Width="95" />
-                                <ColumnDefinition Width="65" />
-                                <ColumnDefinition Width="105" />
-                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="54" />
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="62" />
+                                <ColumnDefinition Width="100" />
+                                <ColumnDefinition Width="70" />
                             </Grid.ColumnDefinitions>
-                            <controls:SortableColumnHeader Grid.Column="0" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="kode" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="PLU" />
-                            <controls:SortableColumnHeader Grid.Column="1" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="nama" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Nama Barang" />
-                            <controls:SortableColumnHeader Grid.Column="2" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="satuan" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Sat" />
-                            <controls:SortableColumnHeader Grid.Column="3" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="hrg_beli" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Hrg Beli" />
-                            <controls:SortableColumnHeader Grid.Column="4" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="harga" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Hrg Jual" />
-                            <controls:SortableColumnHeader Grid.Column="5" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="stok" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Stok" />
-                            <controls:SortableColumnHeader Grid.Column="6" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="nilai_stok" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Nilai Stok" />
-                            <controls:SortableColumnHeader Grid.Column="7" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignCenter="True" ColumnKey="status" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Status" />
+                            <CheckBox
+                                x:Name="SelectAllCheckBox"
+                                Grid.Column="0"
+                                MinWidth="0"
+                                Padding="0"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Click="SelectAllCheckBox_Click"
+                                ToolTipService.ToolTip="Pilih semua barang terfilter" />
+                            <controls:SortableColumnHeader Grid.Column="1" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="kode" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="PLU" />
+                            <controls:SortableColumnHeader Grid.Column="2" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="nama" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Nama Barang" />
+                            <controls:SortableColumnHeader Grid.Column="3" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" ColumnKey="satuan" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Sat" />
+                            <controls:SortableColumnHeader Grid.Column="4" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="hrg_beli" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Hrg Beli" />
+                            <controls:SortableColumnHeader Grid.Column="5" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="harga" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Hrg Jual" />
+                            <controls:SortableColumnHeader Grid.Column="6" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="stok" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Stok" />
+                            <controls:SortableColumnHeader Grid.Column="7" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="nilai_stok" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Nilai Stok" />
+                            <controls:SortableColumnHeader Grid.Column="8" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignCenter="True" ColumnKey="status" Command="{x:Bind ViewModel.SortItemsByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Status" />
                         </Grid>
                     </Border>
 
                     <ListView
                         x:Name="ItemsList"
-                        Grid.Row="1"
+                        Grid.Row="2"
                         DoubleTapped="ItemsList_DoubleTapped"
                         IncrementalLoadingThreshold="2"
                         IsItemClickEnabled="True"
@@ -417,24 +537,34 @@
                             <DataTemplate x:DataType="models:ItemDto">
                                 <Grid Padding="6,7" ColumnSpacing="8">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="96" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="58" />
-                                        <ColumnDefinition Width="95" />
-                                        <ColumnDefinition Width="95" />
-                                        <ColumnDefinition Width="65" />
-                                        <ColumnDefinition Width="105" />
-                                        <ColumnDefinition Width="72" />
+                                        <ColumnDefinition Width="54" />
+                                        <ColumnDefinition Width="92" />
+                                        <ColumnDefinition Width="92" />
+                                        <ColumnDefinition Width="62" />
+                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="70" />
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind KodeBarang}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Satuan}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind HrgBeliText}" />
-                                    <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind HrgJualText}" />
-                                    <TextBlock Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind StokText}" />
-                                    <TextBlock Grid.Column="6" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind NilaiStokText}" />
+                                    <CheckBox
+                                        Grid.Column="0"
+                                        MinWidth="0"
+                                        Padding="0"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        Click="RowSelectCheckBox_Click"
+                                        Loaded="RowSelectCheckBox_Loaded"
+                                        Tag="{x:Bind}" />
+                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind KodeBarang}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12" Text="{x:Bind Satuan}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind HrgBeliText}" />
+                                    <TextBlock Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind HrgJualText}" />
+                                    <TextBlock Grid.Column="6" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind StokText}" />
+                                    <TextBlock Grid.Column="7" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind NilaiStokText}" />
                                     <controls:StatusBadge
-                                        Grid.Column="7"
+                                        Grid.Column="8"
                                         HorizontalAlignment="Center"
                                         VerticalAlignment="Center"
                                         Text="{x:Bind StatusText}" />
@@ -444,7 +574,7 @@
                     </ListView>
 
                     <!-- Footer Paginasi & Shortcut Hint -->
-                    <Grid Grid.Row="2" Padding="8,4,8,0">
+                    <Grid Grid.Row="3" Padding="8,4,8,0">
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <TextBlock
                                 VerticalAlignment="Center"
@@ -561,6 +691,17 @@
                         </Border>
 
                         <!-- Aksi Cepat Icon-First -->
+                        <Button
+                            HorizontalAlignment="Stretch"
+                            Click="KartuStokPreview_Click"
+                            Padding="6,5"
+                            ToolTipService.ToolTip="Buka riwayat keluar-masuk stok (Kartu Stok)">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE81C;" />
+                                <TextBlock FontSize="11" Text="Kartu Stok" />
+                            </StackPanel>
+                        </Button>
+
                         <Grid ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -609,7 +750,35 @@
             </Border>
         </Grid>
 
-        <!-- List Entitas Lain (Pemasok, Pelanggan, Karyawan, Referensi) -->
+        <!-- Tab Pemasok (Setara Master Barang) -->
+        <controls:SuppliersTabView
+            x:Name="SuppliersView"
+            Grid.Row="5"
+            ErrorOccurred="ChildView_ErrorOccurred"
+            OpenPurchaseRequested="SuppliersView_OpenPurchaseRequested"
+            StatusChanged="ChildView_StatusChanged"
+            ViewItemsForSupplierRequested="SuppliersView_ViewItemsRequested"
+            Visibility="{x:Bind ViewModel.IsSuppliersTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+        <!-- Tab Pelanggan (Setara Master Barang) -->
+        <controls:CustomersTabView
+            x:Name="CustomersView"
+            Grid.Row="5"
+            ErrorOccurred="ChildView_ErrorOccurred"
+            OpenSalesRequested="CustomersView_OpenSalesRequested"
+            StatusChanged="ChildView_StatusChanged"
+            Visibility="{x:Bind ViewModel.IsCustomersTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+        <!-- Tab Karyawan (Setara Master Barang) -->
+        <controls:EmployeesTabView
+            x:Name="EmployeesView"
+            Grid.Row="5"
+            ErrorOccurred="ChildView_ErrorOccurred"
+            OpenSalesForCashierRequested="EmployeesView_OpenSalesForCashierRequested"
+            StatusChanged="ChildView_StatusChanged"
+            Visibility="{x:Bind ViewModel.IsEmployeesTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+
+        <!-- List Entitas Referensi (Divisi, Kelompok, Satuan, Gudang, Rak, Bank, Cabang, Jasa/Service) -->
         <Border
             Grid.Row="5"
             Padding="12"

@@ -15,6 +15,7 @@ public sealed partial class InventoryPage : Page
     public InventoryPage()
     {
         ViewModel = Ioc.Default.GetRequiredService<InventoryPageViewModel>();
+        DataContext = ViewModel;
         InitializeComponent();
     }
 
@@ -22,7 +23,8 @@ public sealed partial class InventoryPage : Page
     {
         try
         {
-            await ViewModel.LoadCommand.ExecuteAsync(null);
+            if (!await ViewModel.ApplyPendingNavigationIfAnyAsync())
+                await ViewModel.LoadCommand.ExecuteAsync(null);
         }
         catch (Exception ex)
         {

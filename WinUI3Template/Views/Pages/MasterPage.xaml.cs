@@ -15,8 +15,14 @@ public sealed partial class MasterPage : Page
     public MasterPage()
     {
         ViewModel = Ioc.Default.GetRequiredService<MasterPageViewModel>();
+        DataContext = ViewModel;
         InitializeComponent();
         SyncContextualComboVisibility();
+        ViewModel.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(MasterPageViewModel.SelectedCount) or nameof(MasterPageViewModel.IsAllFilteredSelected) or nameof(MasterPageViewModel.Items))
+                SyncSelectAllHeaderState();
+        };
     }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
@@ -40,7 +46,7 @@ public sealed partial class MasterPage : Page
 
     private void SyncContextualComboVisibility()
     {
-        EmployeeModeCombo.Visibility = ViewModel.IsEmployeesTab ? Visibility.Visible : Visibility.Collapsed;
+        EmployeeModeCombo.Visibility = Visibility.Collapsed;
         RefEntityCombo.Visibility = ViewModel.IsReferencesTab ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -51,13 +57,59 @@ public sealed partial class MasterPage : Page
         {
             ViewModel.SelectedTabIndex = idx;
             SyncContextualComboVisibility();
+            if (idx == 1) _ = SuppliersView.LoadAsync(ViewModel.ApiClient, ViewModel.SearchQuery);
+            else if (idx == 2) _ = CustomersView.LoadAsync(ViewModel.ApiClient, ViewModel.SearchQuery);
+            else if (idx == 3) _ = EmployeesView.LoadAsync(ViewModel.ApiClient, ViewModel.SearchQuery);
         }
     }
 
     private void Header_SearchSubmitted(object? sender, EventArgs e)
     {
+        if (ViewModel.SelectedTabIndex == 1)
+        {
+            _ = SuppliersView.LoadAsync(ViewModel.ApiClient, ViewModel.SearchQuery);
+            return;
+        }
+        if (ViewModel.SelectedTabIndex == 2)
+        {
+            _ = CustomersView.LoadAsync(ViewModel.ApiClient, ViewModel.SearchQuery);
+            return;
+        }
+        if (ViewModel.SelectedTabIndex == 3)
+        {
+            _ = EmployeesView.LoadAsync(ViewModel.ApiClient, ViewModel.SearchQuery);
+            return;
+        }
         ViewModel.CurrentPage = 1;
         _ = ViewModel.LoadCommand.ExecuteAsync(null);
+    }
+
+    private void ChildView_StatusChanged(string msg) => ViewModel.StatusMessage = msg;
+    private void ChildView_ErrorOccurred(string err) => ViewModel.ErrorMessage = err;
+
+    private async void SuppliersView_ViewItemsRequested(string supplierCode)
+    {
+        MasterSelector.SelectedItem = TabBarang;
+        ViewModel.SelectedTabIndex = 0;
+        await Task.Delay(50);
+        var match = ViewModel.Suppliers.FirstOrDefault(s => string.Equals(s.Kode, supplierCode, StringComparison.OrdinalIgnoreCase));
+        if (match is not null)
+            ViewModel.SelectedPemasokOption = match;
+    }
+
+    private void SuppliersView_OpenPurchaseRequested(string supplierCode, string? noTrans) =>
+        ViewModel.NavigateToPurchasing(supplierCode, noTrans);
+
+    private void CustomersView_OpenSalesRequested(string customerCode, string? noTrans) =>
+        ViewModel.NavigateToSales(customerCode: customerCode, noTrans: noTrans);
+
+    private void EmployeesView_OpenSalesForCashierRequested(string cashierCode) =>
+        ViewModel.NavigateToSales(cashierCode: cashierCode);
+
+    private void KartuStokPreview_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedItem is not null && !string.IsNullOrWhiteSpace(ViewModel.SelectedItem.KodeBarang))
+            ViewModel.NavigateToInventoryKartuStok(ViewModel.SelectedItem.KodeBarang);
     }
 
     private async void Retry_Click(object sender, RoutedEventArgs e) =>
@@ -97,13 +149,13 @@ public sealed partial class MasterPage : Page
         switch (ViewModel.SelectedTabIndex)
         {
             case 0: await OpenItemEditorAsync(null); break;
-            case 1: await ShowSupplierDialogAsync(null); break;
-            case 2: await ShowCustomerDialogAsync(null); break;
-            case 3:
-                if (ViewModel.IsKaryawanMode) await ShowEmployeeDialogAsync(null);
-                else await ShowServiceDialogAsync(null);
+            case 1: await SuppliersView.OpenEditorAsync(null); break;
+            case 2: await CustomersView.OpenEditorAsync(null); break;
+            case 3: await EmployeesView.OpenEditorAsync(null); break;
+            case 4:
+                if (ViewModel.SelectedRefEntity == "services") await ShowServiceDialogAsync(null);
+                else await ShowReferenceDialogAsync(null);
                 break;
-            case 4: await ShowReferenceDialogAsync(null); break;
         }
     }
 
@@ -141,7 +193,215 @@ public sealed partial class MasterPage : Page
     private async void BarcodePreview_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.SelectedItem is not null)
-            await ShowBarcodeDialogAsync(ViewModel.SelectedItem);
+            await ShowBulkLabelDialogAsync([ViewModel.SelectedItem], "barcode_label");
+    }
+
+    private void RowSelectCheckBox_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox chk && chk.Tag is ItemDto item)
+            chk.IsChecked = ViewModel.IsItemSelected(item.KodeBarang);
+    }
+
+    private void RowSelectCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is CheckBox chk && chk.Tag is ItemDto item)
+        {
+            ViewModel.SetItemSelected(item, chk.IsChecked == true);
+            SyncSelectAllHeaderState();
+        }
+    }
+
+    private async void SelectAllCheckBox_Click(object sender, RoutedEventArgs e)
+    {
+        bool selectAll = SelectAllCheckBox.IsChecked == true;
+        await ViewModel.SetAllFilteredSelectedAsync(selectAll);
+        RefreshVisibleRowCheckboxes();
+        SyncSelectAllHeaderState();
+    }
+
+    private void ClearSelection_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel.ClearSelection();
+        SelectAllCheckBox.IsChecked = false;
+        RefreshVisibleRowCheckboxes();
+    }
+
+    private void SyncSelectAllHeaderState()
+    {
+        if (ViewModel.Items is null || ViewModel.Items.Count == 0)
+        {
+            SelectAllCheckBox.IsChecked = false;
+            return;
+        }
+        if (ViewModel.IsAllFilteredSelected)
+        {
+            SelectAllCheckBox.IsChecked = true;
+            return;
+        }
+        if (ViewModel.SelectedCount == 0)
+        {
+            SelectAllCheckBox.IsChecked = false;
+            return;
+        }
+        bool allFilteredCountMatched = ViewModel.TotalItems > 0 && ViewModel.SelectedCount >= ViewModel.TotalItems;
+        SelectAllCheckBox.IsChecked = allFilteredCountMatched ? true : null;
+    }
+
+    private void RefreshVisibleRowCheckboxes()
+    {
+        foreach (var item in ItemsList.Items)
+        {
+            if (ItemsList.ContainerFromItem(item) is ListViewItem container)
+            {
+                var chk = FindChildCheckBox(container);
+                if (chk is not null && chk.Tag is ItemDto dto)
+                    chk.IsChecked = ViewModel.IsItemSelected(dto.KodeBarang);
+            }
+        }
+    }
+
+    private static CheckBox? FindChildCheckBox(DependencyObject parent)
+    {
+        int count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < count; i++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(parent, i);
+            if (child is CheckBox cb) return cb;
+            var found = FindChildCheckBox(child);
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
+    private async Task ShowBulkLabelDialogAsync(IEnumerable<ItemDto> items, string template)
+    {
+        try
+        {
+            var dialog = new BulkBarcodeDialog(ViewModel.ApiClient, items, template) { XamlRoot = XamlRoot };
+            await dialog.ShowAsync();
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = $"Gagal membuka dialog cetak: {ex.Message}";
+        }
+    }
+
+    private async void BulkPriceTag_Click(object sender, RoutedEventArgs e)
+    {
+        var items = ViewModel.GetSelectedItems();
+        if (items.Count > 0)
+            await ShowBulkLabelDialogAsync(items, "pricetag");
+    }
+
+    private async void BulkBarcode_Click(object sender, RoutedEventArgs e)
+    {
+        var items = ViewModel.GetSelectedItems();
+        if (items.Count > 0)
+            await ShowBulkLabelDialogAsync(items, "barcode_label");
+    }
+
+    private async void BulkAttributes_Click(object sender, RoutedEventArgs e)
+    {
+        var codes = ViewModel.GetSelectedCodes();
+        if (codes.Count == 0) return;
+        var dialog = new BulkAttributesDialog(
+            codes,
+            ViewModel.Divisions,
+            ViewModel.AllGroups.Count > 0 ? ViewModel.AllGroups : ViewModel.FilteredGroups,
+            ViewModel.Racks,
+            ViewModel.Suppliers,
+            ViewModel.Units)
+        { XamlRoot = XamlRoot };
+        if (await dialog.ShowAsync() == ContentDialogResult.Primary && dialog.ResultRequest is not null)
+        {
+            await ViewModel.BulkApplyAttributesAsync(dialog.ResultRequest);
+            SyncSelectAllHeaderState();
+            RefreshVisibleRowCheckboxes();
+        }
+    }
+
+    private async void BulkPricing_Click(object sender, RoutedEventArgs e)
+    {
+        var codes = ViewModel.GetSelectedCodes();
+        if (codes.Count == 0) return;
+        var dialog = new BulkPricingDialog(ViewModel.ApiClient, codes) { XamlRoot = XamlRoot };
+        await dialog.ShowAsync();
+        if (dialog.AppliedResult is not null)
+        {
+            ViewModel.StatusMessage = $"{dialog.AppliedResult.Affected} barang berhasil diubah harganya (tercatat di USR_LOG).";
+            ViewModel.ClearSelection();
+            await ViewModel.RefreshAsync();
+            SyncSelectAllHeaderState();
+        }
+    }
+
+    private async void BulkActivate_Click(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.BulkSetStatusAsync(true);
+        SyncSelectAllHeaderState();
+        RefreshVisibleRowCheckboxes();
+    }
+
+    private async void BulkDeactivate_Click(object sender, RoutedEventArgs e)
+    {
+        var count = ViewModel.SelectedCount;
+        if (count == 0) return;
+        bool confirmed = await TypedConfirmDialog.ConfirmCountAsync(
+            XamlRoot,
+            "Konfirmasi Nonaktifkan Massal",
+            $"Apakah Anda yakin ingin menonaktifkan {count:N0} barang terpilih? Barang nonaktif tidak akan muncul di kasir sampai diaktifkan kembali.",
+            count,
+            "Nonaktifkan Sekarang",
+            "Perubahan akan langsung tercatat di USR_LOG.");
+        if (!confirmed) return;
+
+        await ViewModel.BulkSetStatusAsync(false);
+        SyncSelectAllHeaderState();
+        RefreshVisibleRowCheckboxes();
+    }
+
+    private void BulkExportMenu_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new MenuFlyout();
+        var pdfItem = new MenuFlyoutItem { Text = "Ekspor ke PDF Siap Cetak" };
+        pdfItem.Click += async (_, _) =>
+        {
+            var path = await ViewModel.ExportSelectedPdfAsync();
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                WinUI3Template.Helpers.PrinterPrintHelper.OpenPdf(path);
+                ViewModel.StatusMessage = $"PDF diekspor: {Path.GetFileName(path)}";
+            }
+        };
+        var csvItem = new MenuFlyoutItem { Text = "Ekspor ke CSV (Excel)" };
+        csvItem.Click += async (_, _) =>
+        {
+            var path = await ViewModel.ExportSelectedCsvAsync();
+            if (!string.IsNullOrWhiteSpace(path))
+                ViewModel.StatusMessage = $"CSV disimpan di: {path}";
+        };
+        menu.Items.Add(pdfItem);
+        menu.Items.Add(csvItem);
+        if (sender is FrameworkElement fe)
+            menu.ShowAt(fe);
+    }
+
+    private async void BulkDelete_Click(object sender, RoutedEventArgs e)
+    {
+        var count = ViewModel.SelectedCount;
+        if (count == 0) return;
+        bool confirmed = await TypedConfirmDialog.ConfirmCountAsync(
+            XamlRoot,
+            "Konfirmasi Hapus / Nonaktifkan Massal",
+            $"Apakah Anda yakin ingin memproses hapus / nonaktifkan {count:N0} barang terpilih?\n\nBarang yang sudah memiliki riwayat transaksi akan dinonaktifkan (AKTIF = 0), yang belum pernah transaksi akan dihapus fisik.",
+            count,
+            "Proses Sekarang",
+            "Tindakan ini tidak dapat dibatalkan otomatis. Semua tercatat di USR_LOG.");
+        if (!confirmed) return;
+
+        await ViewModel.BulkDeleteSelectedAsync();
+        SyncSelectAllHeaderState();
+        RefreshVisibleRowCheckboxes();
     }
 
     private async void DeletePreview_Click(object sender, RoutedEventArgs e)
@@ -338,7 +598,7 @@ public sealed partial class MasterPage : Page
         {
             1 => $"/api/master/suppliers/{Uri.EscapeDataString(row.Kode)}",
             2 => $"/api/master/customers/{Uri.EscapeDataString(row.Kode)}",
-            4 when ViewModel.SelectedRefEntity is "divisions" or "groups" or "units" or "racks"
+            4 when ViewModel.SelectedRefEntity is "divisions" or "groups" or "units" or "racks" or "warehouses" or "banks" or "branches" or "services"
                 => $"/api/master/{ViewModel.SelectedRefEntity}/{Uri.EscapeDataString(row.Kode)}",
             _ => null
         };

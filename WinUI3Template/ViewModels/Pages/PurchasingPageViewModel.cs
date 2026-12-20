@@ -8,6 +8,7 @@ using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 using WinUI3Template.Infrastructure.Helpers;
+using WinUI3Template.Models;
 
 namespace WinUI3Template.ViewModels.Pages;
 
@@ -22,7 +23,7 @@ public sealed record PurchasingRowModel(
     bool CanPayDebt,
     DataRowItem Raw);
 
-public partial class PurchasingPageViewModel : ObservableRecipient
+public partial class PurchasingPageViewModel : ObservableRecipient, INavigationAware
 {
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
     private readonly IKasirApiClient _apiClient;
@@ -31,7 +32,81 @@ public partial class PurchasingPageViewModel : ObservableRecipient
     [ObservableProperty] private int _selectedTabIndex;
     [ObservableProperty] private DateTimeOffset _fromDate = DateTimeOffset.Now.AddDays(-29);
     [ObservableProperty] private DateTimeOffset _toDate = DateTimeOffset.Now;
-    [ObservableProperty] private string _searchQuery = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private string _searchQuery = string.Empty;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    [NotifyPropertyChangedFor(nameof(IsCustomDateEnabled))]
+    private FilterOption? _selectedPeriodOption;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private FilterOption? _selectedSupplierOption;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private FilterOption? _selectedDocStatusOption;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private FilterOption? _selectedPaymentOption;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private FilterOption? _selectedPayStatusOption;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasActiveFilters))]
+    private FilterOption? _selectedPayableStatusOption;
+
+    public IReadOnlyList<FilterOption> PeriodOptions { get; } =
+    [
+        new("30d", "30 Hari"),
+        new("today", "Hari Ini"),
+        new("7d", "7 Hari"),
+        new("year", "Tahun Ini"),
+        new("all", "Semua Periode")
+    ];
+    public ObservableCollection<FilterOption> Suppliers { get; } = [new("", "Semua Pemasok")];
+    public ObservableCollection<FilterOption> Warehouses { get; } = [];
+    public IReadOnlyList<FilterOption> DocumentStatusOptions { get; } =
+    [
+        new("all", "Semua Dokumen"),
+        new("po", "PO Menunggu"),
+        new("received", "Sudah Diterima")
+    ];
+    public IReadOnlyList<FilterOption> PaymentOptions { get; } =
+    [
+        new("all", "Semua Bayar"),
+        new("Tunai", "Tunai"),
+        new("Kredit", "Kredit"),
+        new("Transfer", "Transfer")
+    ];
+    public IReadOnlyList<FilterOption> PaymentStatusOptions { get; } =
+    [
+        new("all", "Semua Status Bayar"),
+        new("lunas", "Lunas"),
+        new("hutang", "Belum Lunas")
+    ];
+    public IReadOnlyList<FilterOption> PayableStatusOptions { get; } =
+    [
+        new("unpaid", "Belum Terbayar"),
+        new("paid", "Sudah Terbayar"),
+        new("all", "Semua Data")
+    ];
+
+    public bool HasActiveFilters =>
+        !string.IsNullOrEmpty(SelectedSupplierOption?.Kode) ||
+        (SelectedDocStatusOption?.Kode ?? "all") != "all" ||
+        (SelectedPaymentOption?.Kode ?? "all") != "all" ||
+        (SelectedPayStatusOption?.Kode ?? "all") != "all" ||
+        (SelectedPeriodOption?.Kode ?? "30d") != "30d" ||
+        !string.IsNullOrWhiteSpace(SearchQuery);
+
+    public bool IsCustomDateEnabled => (SelectedPeriodOption?.Kode ?? "30d") != "all";
+
+    private bool _isUpdatingFilters;
+    private bool _suppliersLoaded;
+    private string? _pendingSelectNoTrans;
+    private PurchasingNavigationArgs? _pendingNavArgs;
+    private string _lastFilterSignature = string.Empty;
+
     [ObservableProperty] private bool _isBusy;
     [ObservableProperty] private ApiErrorKind _errorKind = ApiErrorKind.None;
     [ObservableProperty] private string? _statusMessage;
@@ -50,17 +125,34 @@ public partial class PurchasingPageViewModel : ObservableRecipient
     [ObservableProperty] private string _detailNomor = string.Empty;
     [ObservableProperty] private string _detailTanggal = string.Empty;
     [ObservableProperty] private string _detailPihak = string.Empty;
+    [ObservableProperty] private string _detailMetadata = string.Empty;
     [ObservableProperty] private string _detailStatus = string.Empty;
     [ObservableProperty] private string _detailTotal = "Rp 0";
+    [ObservableProperty] private string _detailRefNo = string.Empty;
+    [ObservableProperty] private bool _hasDetailRefNo;
+    [ObservableProperty] private bool _hasDetailInstallments;
     [ObservableProperty] private bool _detailCanReceive;
+    [ObservableProperty] private bool _detailCanDeletePo;
+    [ObservableProperty] private bool _detailCanReturn;
+    [ObservableProperty] private bool _detailCanDeleteGiro;
     [ObservableProperty] private bool _detailCanPay;
+    [ObservableProperty] private bool _detailCanPrintPdf;
     [ObservableProperty] private string _sortColumn = "col2";
     [ObservableProperty] private bool _sortDescending = true;
-    private PurchasingRowModel? _selectedRow;
+    [ObservableProperty] private PurchasingRowModel? _selectedRow;
 
     [ObservableProperty]
     private IncrementalLoadingCollection<PurchasingRowModel>? _rows;
     public ObservableCollection<DetailLineItem> DetailItems { get; } = [];
+    public ObservableCollection<DetailLineItem> DetailInstallments { get; } = [];
+    public List<PurchaseReturnableItem> CurrentReturnableItems { get; } = [];
+
+    // Multi-Select State
+    private readonly HashSet<string> _selectedNos = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, PurchasingRowModel> _selectedCache = new(StringComparer.OrdinalIgnoreCase);
+    public int SelectedCount => _selectedNos.Count;
+    public bool HasSelection => _selectedNos.Count > 0;
+    public string SelectionSummaryText => $"{_selectedNos.Count:N0} transaksi dipilih";
 
     public bool CanReceiptsOrPo => _sessionService.HasAnyMenuAccess("MN0026", "MN0027", "MN0057");
     public bool CanPayables => _sessionService.HasAnyMenuAccess("MN0059", "MN0028");
@@ -68,21 +160,175 @@ public partial class PurchasingPageViewModel : ObservableRecipient
     public bool CanGiro => _sessionService.HasMenuAccess("MN0113");
     public bool CanAddInCurrentTab => SelectedTabIndex is 0 or 2 or 3;
     public bool IsDateFilterVisible => SelectedTabIndex is 0 or 2;
+    public bool IsReceiptsTab => SelectedTabIndex == 0;
+    public bool IsPayablesTab => SelectedTabIndex == 1;
+    public IKasirApiClient ApiClient => _apiClient;
 
     public PurchasingPageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
     {
         _apiClient = apiClient;
         _sessionService = sessionService;
         UserLabel = _sessionService.CurrentUser?.NamaKaryawan ?? "Admin";
+
+        _isUpdatingFilters = true;
+        SelectedPeriodOption = PeriodOptions[0];
+        SelectedSupplierOption = Suppliers[0];
+        SelectedDocStatusOption = DocumentStatusOptions[0];
+        SelectedPaymentOption = PaymentOptions[0];
+        SelectedPayStatusOption = PaymentStatusOptions[0];
+        SelectedPayableStatusOption = PayableStatusOptions[0];
+        _isUpdatingFilters = false;
+    }
+
+    public void OnNavigatedTo(object parameter)
+    {
+        if (parameter is PurchasingNavigationArgs args)
+            _pendingNavArgs = args;
+    }
+
+    public void OnNavigatedFrom() { }
+
+    public async Task<bool> ApplyPendingNavigationIfAnyAsync()
+    {
+        if (_pendingNavArgs is { } args)
+        {
+            _pendingNavArgs = null;
+            await ApplyNavigationArgsAsync(args);
+            return true;
+        }
+        return false;
+    }
+
+    private async Task ApplyNavigationArgsAsync(PurchasingNavigationArgs args)
+    {
+        await EnsureSuppliersLoadedAsync();
+        _isUpdatingFilters = true;
+        try
+        {
+            SelectedTabIndex = 0;
+            if (args.ShowAllPeriod)
+                SelectedPeriodOption = PeriodOptions.FirstOrDefault(p => p.Kode == "all") ?? PeriodOptions[^1];
+
+            if (!string.IsNullOrWhiteSpace(args.SupplierCode))
+            {
+                var sup = Suppliers.FirstOrDefault(s => string.Equals(s.Kode, args.SupplierCode.Trim(), StringComparison.OrdinalIgnoreCase));
+                SelectedSupplierOption = sup ?? Suppliers[0];
+            }
+            if (!string.IsNullOrWhiteSpace(args.NoTrans))
+            {
+                SearchQuery = args.NoTrans.Trim();
+                _pendingSelectNoTrans = args.NoTrans.Trim();
+            }
+            else
+            {
+                SearchQuery = string.Empty;
+                _pendingSelectNoTrans = null;
+                IsDetailOpen = false;
+                SelectedRow = null;
+            }
+            OnPropertyChanged(nameof(SelectedSupplierOption));
+            OnPropertyChanged(nameof(IsCustomDateEnabled));
+            OnPropertyChanged(nameof(HasActiveFilters));
+        }
+        finally { _isUpdatingFilters = false; }
+        await LoadAsync();
+    }
+
+    public async Task EnsureSuppliersLoadedAsync()
+    {
+        if (_suppliersLoaded) return;
+        var resTask = _apiClient.GetMasterLookupsAsync();
+        var whTask = _apiClient.GetRowsAsync("/api/master/warehouses");
+        await Task.WhenAll(resTask, whTask);
+        var res = resTask.Result;
+        if (!res.Success || res.Data is null) return;
+
+        _isUpdatingFilters = true;
+        try
+        {
+            var prev = SelectedSupplierOption?.Kode ?? string.Empty;
+            Suppliers.Clear();
+            Suppliers.Add(new("", "Semua Pemasok"));
+            foreach (var s in res.Data.Suppliers)
+                if (!string.IsNullOrEmpty(s.Kode))
+                    Suppliers.Add(new(s.Kode, string.IsNullOrEmpty(s.Nama) ? s.Kode : s.Nama));
+            SelectedSupplierOption = Suppliers.FirstOrDefault(s => string.Equals(s.Kode, prev, StringComparison.OrdinalIgnoreCase)) ?? Suppliers[0];
+
+            Warehouses.Clear();
+            if (whTask.Result.Success && whTask.Result.Data is not null)
+            {
+                foreach (var w in whTask.Result.Data)
+                {
+                    var kd = w.GetString("KODE_GUDANG");
+                    var nm = w.GetString("NAMA_GUDANG", kd);
+                    if (!string.IsNullOrEmpty(kd)) Warehouses.Add(new(kd, nm));
+                }
+            }
+            if (Warehouses.Count == 0) Warehouses.Add(new("GD01", "GD01"));
+
+            _suppliersLoaded = true;
+        }
+        finally { _isUpdatingFilters = false; }
+    }
+
+    partial void OnSelectedPeriodOptionChanged(FilterOption? value)
+    {
+        OnPropertyChanged(nameof(IsCustomDateEnabled));
+        if (_isUpdatingFilters || value is null) return;
+        _isUpdatingFilters = true;
+        try
+        {
+            var today = DateTimeOffset.Now;
+            switch (value.Kode)
+            {
+                case "today": FromDate = today; ToDate = today; break;
+                case "7d": FromDate = today.AddDays(-6); ToDate = today; break;
+                case "30d": FromDate = today.AddDays(-29); ToDate = today; break;
+                case "year": FromDate = new DateTimeOffset(today.Year, 1, 1, 0, 0, 0, today.Offset); ToDate = today; break;
+                case "all": FromDate = new DateTimeOffset(2000, 1, 1, 0, 0, 0, today.Offset); ToDate = today; break;
+            }
+        }
+        finally { _isUpdatingFilters = false; }
+        _ = LoadAsync();
+    }
+
+    partial void OnSelectedSupplierOptionChanged(FilterOption? value) { if (!_isUpdatingFilters && value is not null) _ = LoadAsync(); }
+    partial void OnSelectedDocStatusOptionChanged(FilterOption? value) { if (!_isUpdatingFilters && value is not null) _ = LoadAsync(); }
+    partial void OnSelectedPaymentOptionChanged(FilterOption? value) { if (!_isUpdatingFilters && value is not null) _ = LoadAsync(); }
+    partial void OnSelectedPayStatusOptionChanged(FilterOption? value) { if (!_isUpdatingFilters && value is not null) _ = LoadAsync(); }
+    partial void OnSelectedPayableStatusOptionChanged(FilterOption? value) { if (!_isUpdatingFilters && value is not null) _ = LoadAsync(); }
+
+    [RelayCommand]
+    private async Task ResetFiltersAsync()
+    {
+        _isUpdatingFilters = true;
+        try
+        {
+            SearchQuery = string.Empty;
+            SelectedPeriodOption = PeriodOptions[0];
+            FromDate = DateTimeOffset.Now.AddDays(-29);
+            ToDate = DateTimeOffset.Now;
+            SelectedSupplierOption = Suppliers[0];
+            SelectedDocStatusOption = DocumentStatusOptions[0];
+            SelectedPaymentOption = PaymentOptions[0];
+            SelectedPayStatusOption = PaymentStatusOptions[0];
+            SelectedPayableStatusOption = PayableStatusOptions[0];
+            OnPropertyChanged(nameof(IsCustomDateEnabled));
+        }
+        finally { _isUpdatingFilters = false; }
+        await LoadAsync();
     }
 
     partial void OnSelectedTabIndexChanged(int value)
     {
         IsDetailOpen = false;
+        ClearSelection();
         SortColumn = "col2";
         SortDescending = true;
         OnPropertyChanged(nameof(CanAddInCurrentTab));
         OnPropertyChanged(nameof(IsDateFilterVisible));
+        OnPropertyChanged(nameof(IsReceiptsTab));
+        OnPropertyChanged(nameof(IsPayablesTab));
         _ = LoadAsync();
     }
 
@@ -113,6 +359,14 @@ public partial class PurchasingPageViewModel : ObservableRecipient
 
         try
         {
+            await EnsureSuppliersLoadedAsync();
+            var sig = $"{SelectedTabIndex}|{SelectedPeriodOption?.Kode}|{FromDate:yyyy-MM-dd}|{ToDate:yyyy-MM-dd}|{SelectedSupplierOption?.Kode}|{SelectedDocStatusOption?.Kode}|{SelectedPaymentOption?.Kode}|{SelectedPayStatusOption?.Kode}|{SelectedPayableStatusOption?.Kode}|{SearchQuery?.Trim()}";
+            if (!string.Equals(_lastFilterSignature, sig, StringComparison.OrdinalIgnoreCase))
+            {
+                _lastFilterSignature = sig;
+                ClearSelection();
+            }
+
             switch (SelectedTabIndex)
             {
                 case 0: await LoadReceiptsAsync(); break;
@@ -121,23 +375,28 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 case 3: await LoadGirosAsync(); break;
             }
         }
-        finally
-        {
-            IsBusy = false;
-        }
+        finally { IsBusy = false; }
     }
 
     private async Task LoadReceiptsAsync()
     {
-        var from = FromDate.ToString("yyyy-MM-dd");
-        var to = ToDate.ToString("yyyy-MM-dd");
+        bool isAllPeriod = (SelectedPeriodOption?.Kode ?? "30d") == "all";
+        var from = isAllPeriod ? "2000-01-01" : FromDate.ToString("yyyy-MM-dd");
+        var to = isAllPeriod ? DateTime.Today.ToString("yyyy-MM-dd") : ToDate.ToString("yyyy-MM-dd");
         var qParam = string.IsNullOrWhiteSpace(SearchQuery) ? "" : $"&q={Uri.EscapeDataString(SearchQuery.Trim())}";
-
+        var supKode = SelectedSupplierOption?.Kode;
+        var supParam = string.IsNullOrWhiteSpace(supKode) ? "" : $"&supplier={Uri.EscapeDataString(supKode.Trim())}";
+        var docSt = SelectedDocStatusOption?.Kode;
+        var stParam = string.IsNullOrWhiteSpace(docSt) || docSt == "all" ? "" : $"&status={Uri.EscapeDataString(docSt)}";
+        var pay = SelectedPaymentOption?.Kode;
+        var payParam = string.IsNullOrWhiteSpace(pay) || pay == "all" ? "" : $"&payment={Uri.EscapeDataString(pay)}";
+        var paySt = SelectedPayStatusOption?.Kode;
+        var payStParam = string.IsNullOrWhiteSpace(paySt) || paySt == "all" ? "" : $"&paymentStatus={Uri.EscapeDataString(paySt)}";
         var sortParam = string.IsNullOrWhiteSpace(SortColumn) ? "" : $"&sortBy={Uri.EscapeDataString(SortColumn)}&sortDir={(SortDescending ? "desc" : "asc")}";
 
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>(async (page, limit) =>
         {
-            var res = await _apiClient.GetRowsAsync($"/api/purchasing/receipts?from={from}&to={to}&page={page}&limit={limit}{qParam}{sortParam}");
+            var res = await _apiClient.GetRowsAsync($"/api/purchasing/receipts?from={from}&to={to}&page={page}&limit={limit}{qParam}{supParam}{stParam}{payParam}{payStParam}{sortParam}");
             if (!res.Success || res.Data is null)
             {
                 ErrorKind = res.ErrorKind;
@@ -151,7 +410,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
                 KpiReceivedCount = $"{res.Meta.ReceivedCount:N0} Transaksi";
                 KpiTotalBeli = $"Rp {res.Meta.TotalBeli.ToString("N0", IdCulture)}";
                 KpiTotalHutang = $"Rp {res.Meta.TotalHutang.ToString("N0", IdCulture)}";
-                SubtitleText = $"Total {res.Meta.Total:N0} transaksi ({from} s/d {to})";
+                SubtitleText = $"Total {res.Meta.Total:N0} transaksi ({(isAllPeriod ? "Semua Periode" : $"{from} s/d {to}")})";
             }
 
             var list = new List<PurchasingRowModel>(res.Data.Count);
@@ -180,11 +439,27 @@ public partial class PurchasingPageViewModel : ObservableRecipient
 
         await collection.LoadMoreItemsAsync(25);
         Rows = collection;
+
+        if (!string.IsNullOrWhiteSpace(_pendingSelectNoTrans))
+        {
+            var targetNo = _pendingSelectNoTrans;
+            _pendingSelectNoTrans = null;
+            var match = collection.FirstOrDefault(r => string.Equals(r.Nomor, targetNo, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+            {
+                SelectedRow = match;
+                await OpenDetailAsync(match);
+            }
+        }
     }
 
     private async Task LoadPayablesAsync()
     {
-        var res = await _apiClient.GetRowsAsync("/api/purchasing/payables");
+        var supKode = SelectedSupplierOption?.Kode;
+        var st = SelectedPayableStatusOption?.Kode ?? "unpaid";
+        var qs = new List<string> { $"status={Uri.EscapeDataString(st)}" };
+        if (!string.IsNullOrWhiteSpace(supKode)) qs.Add($"supplier={Uri.EscapeDataString(supKode.Trim())}");
+        var res = await _apiClient.GetRowsAsync($"/api/purchasing/payables?{string.Join("&", qs)}");
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat hutang."; return; }
 
         decimal sumSaldo = 0m;
@@ -196,12 +471,13 @@ public partial class PurchasingPageViewModel : ObservableRecipient
             if (!Matches(no, sup)) continue;
 
             var saldo = r.GetDecimal("JML_SALDO");
+            var totalHutang = r.GetDecimal("JML_PIUTANG");
             sumSaldo += saldo;
             list.Add(new PurchasingRowModel(
                 no,
                 r.GetString("TGL_TRANS").Split('T')[0],
                 sup,
-                $"Total: Rp {r.GetDecimal("TOTAL_TRANS").ToString("N0", IdCulture)}",
+                $"Hutang: Rp {totalHutang.ToString("N0", IdCulture)}",
                 $"Rp {saldo.ToString("N0", IdCulture)}",
                 saldo > 0 ? "Belum Lunas" : "Lunas",
                 false,
@@ -223,28 +499,23 @@ public partial class PurchasingPageViewModel : ObservableRecipient
 
     private async Task LoadReturnsAsync()
     {
-        var from = FromDate.ToString("yyyy-MM-dd");
-        var to = ToDate.ToString("yyyy-MM-dd");
+        bool isAll = (SelectedPeriodOption?.Kode ?? "30d") == "all";
+        var from = isAll ? "2000-01-01" : FromDate.ToString("yyyy-MM-dd");
+        var to = isAll ? DateTime.Today.ToString("yyyy-MM-dd") : ToDate.ToString("yyyy-MM-dd");
         var res = await _apiClient.GetRowsAsync($"/api/reports/returns/purchases?from={from}&to={to}");
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat retur pembelian."; return; }
 
+        var supFilter = SelectedSupplierOption?.Kode;
         var list = new List<PurchasingRowModel>();
         foreach (var r in res.Data)
         {
             var no = r.GetString("NOTRANS");
             var refNo = r.GetString("NOREF");
+            var supKode = r.GetString("KODE_PEMASOK", "");
+            if (!string.IsNullOrWhiteSpace(supFilter) && !string.Equals(supKode, supFilter, StringComparison.OrdinalIgnoreCase)) continue;
             if (!Matches(no, refNo)) continue;
 
-            list.Add(new PurchasingRowModel(
-                no,
-                r.GetString("TGL_TRANS").Split('T')[0],
-                $"Ref: {refNo}",
-                "Retur Beli",
-                $"Rp {r.GetDecimal("TOTAL_TRANS").ToString("N0", IdCulture)}",
-                "Selesai",
-                false,
-                false,
-                r));
+            list.Add(new PurchasingRowModel(no, r.GetString("TGL_TRANS").Split('T')[0], $"Ref: {refNo}", "Retur Beli", $"Rp {r.GetDecimal("TOTAL_TRANS").ToString("N0", IdCulture)}", "Selesai", false, false, r));
         }
         list = SortPurchasingRows(list);
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
@@ -268,17 +539,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient
             var no = r.GetString("NO_BG");
             var refNo = r.GetString("NOREF");
             if (!Matches(no, refNo)) continue;
-
-            list.Add(new PurchasingRowModel(
-                no,
-                r.GetString("JATUH_TEMPO").Split('T')[0],
-                refNo,
-                r.GetString("KETERANGAN"),
-                $"Rp {r.GetDecimal("JML_BG").ToString("N0", IdCulture)}",
-                "Giro",
-                false,
-                false,
-                r));
+            list.Add(new PurchasingRowModel(no, r.GetString("JATUH_TEMPO").Split('T')[0], refNo, r.GetString("KETERANGAN"), $"Rp {r.GetDecimal("JML_BG").ToString("N0", IdCulture)}", "Giro", false, false, r));
         }
         list = SortPurchasingRows(list);
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
@@ -308,38 +569,205 @@ public partial class PurchasingPageViewModel : ObservableRecipient
 
     public async Task OpenDetailAsync(PurchasingRowModel row)
     {
-        _selectedRow = row;
+        SelectedRow = row;
         DetailNomor = row.Nomor;
         DetailTanggal = row.Tanggal;
         DetailPihak = row.Pihak;
+        DetailMetadata = row.Info;
         DetailStatus = row.StatusText;
         DetailTotal = row.TotalText;
+        DetailRefNo = row.Raw.GetString("NOREF", "");
+        HasDetailRefNo = !string.IsNullOrWhiteSpace(DetailRefNo) && SelectedTabIndex == 2;
         DetailCanReceive = row.CanReceivePo;
+        DetailCanDeletePo = SelectedTabIndex == 0 && row.CanReceivePo;
+        DetailCanReturn = SelectedTabIndex == 0 && !row.CanReceivePo && CanReturns;
+        DetailCanDeleteGiro = SelectedTabIndex == 3 && CanGiro;
         DetailCanPay = row.CanPayDebt;
+        DetailCanPrintPdf = SelectedTabIndex is 0 or 1 or 2;
         DetailItems.Clear();
+        DetailInstallments.Clear();
+        HasDetailInstallments = false;
+        CurrentReturnableItems.Clear();
         IsDetailOpen = true;
 
-        if (SelectedTabIndex == 0)
+        if (SelectedTabIndex is 0 or 1 or 2)
         {
             var res = await _apiClient.GetRowAsync($"/api/purchasing/receipts/{Uri.EscapeDataString(row.Nomor)}");
-            if (res.Success && res.Data is not null && res.Data.Fields.TryGetValue("items", out var itemsEl) && itemsEl.ValueKind == JsonValueKind.Array)
+            if (!res.Success || res.Data is null) return;
+
+            if (res.Data.Fields.TryGetValue("header", out var hdrEl) && hdrEl.ValueKind == JsonValueKind.Object)
+            {
+                var faktur = GetJsonStr(hdrEl, "NOFAKTUR");
+                var cb = GetJsonStr(hdrEl, "CARA_BAYAR");
+                var pot = GetJsonDec(hdrEl, "POTONGAN");
+                var biaya = GetJsonDec(hdrEl, "BIAYA_LAIN");
+                var parts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(faktur)) parts.Add($"Faktur: {faktur}");
+                if (!string.IsNullOrWhiteSpace(cb)) parts.Add(cb);
+                if (pot > 0) parts.Add($"Pot: Rp {pot:N0}");
+                if (biaya > 0) parts.Add($"Biaya: Rp {biaya:N0}");
+                if (parts.Count > 0) DetailMetadata = string.Join(" · ", parts);
+                var nr = GetJsonStr(hdrEl, "NOREF");
+                if (!string.IsNullOrWhiteSpace(nr)) { DetailRefNo = nr; HasDetailRefNo = true; }
+            }
+
+            if (res.Data.Fields.TryGetValue("items", out var itemsEl) && itemsEl.ValueKind == JsonValueKind.Array)
             {
                 foreach (var it in itemsEl.EnumerateArray())
                 {
-                    var nm = it.TryGetProperty("NAMA_BARANG", out var np) ? np.GetString()?.Trim() ?? "-" : "-";
-                    var sat = it.TryGetProperty("SATUAN_BELI", out var sbp) ? sbp.GetString()?.Trim() ?? "PCS"
-                        : (it.TryGetProperty("SATUAN", out var sp2) ? sp2.GetString()?.Trim() ?? "PCS" : "PCS");
-                    var qty = it.TryGetProperty("QTY", out var qp) && qp.ValueKind == JsonValueKind.Number ? qp.GetDecimal()
-                        : (it.TryGetProperty("QTY_BELI", out var qbp) && qbp.ValueKind == JsonValueKind.Number ? qbp.GetDecimal() : 0m);
-                    var hrg = it.TryGetProperty("HRG_BELI", out var hp) && hp.ValueKind == JsonValueKind.Number ? hp.GetDecimal() : 0m;
-                    var sub = it.TryGetProperty("SUBTOTAL", out var sp) && sp.ValueKind == JsonValueKind.Number ? sp.GetDecimal() : qty * hrg;
-                    DetailItems.Add(new DetailLineItem(nm, $"{qty:N0} {sat} x Rp {hrg.ToString("N0", IdCulture)}", $"Rp {sub.ToString("N0", IdCulture)}"));
+                    var kd = GetJsonStr(it, "KODE_BARANG");
+                    var nm = GetJsonStr(it, "NAMA_BARANG");
+                    var sat = GetJsonStr(it, "SATUAN_BELI");
+                    if (string.IsNullOrWhiteSpace(sat)) sat = GetJsonStr(it, "SATUAN");
+                    if (string.IsNullOrWhiteSpace(sat)) sat = "PCS";
+                    var qty = GetJsonDec(it, "QTY");
+                    if (qty == 0) qty = GetJsonDec(it, "QTY_BELI");
+                    var hrg = GetJsonDec(it, "HRG_BELI");
+                    var sub = GetJsonDec(it, "SUBTOTAL");
+                    if (sub == 0) sub = qty * hrg;
+                    DetailItems.Add(new DetailLineItem(string.IsNullOrWhiteSpace(nm) ? "-" : nm, $"{qty:N0} {sat} x Rp {hrg.ToString("N0", IdCulture)}", $"Rp {sub.ToString("N0", IdCulture)}"));
+                    if (qty > 0 && !string.IsNullOrWhiteSpace(kd))
+                        CurrentReturnableItems.Add(new PurchaseReturnableItem(kd, nm, sat, qty, hrg));
                 }
+            }
+
+            if (res.Data.Fields.TryGetValue("installments", out var instEl) && instEl.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var ci in instEl.EnumerateArray())
+                {
+                    int ke = (int)GetJsonDec(ci, "SETORANKE");
+                    var jth = GetJsonStr(ci, "TGLSETOR").Split('T')[0];
+                    var jml = GetJsonDec(ci, "JMLBAYAR");
+                    bool lunas = GetJsonDec(ci, "TERBAYAR") == 1;
+                    DetailInstallments.Add(new DetailLineItem($"Cicilan Ke-{ke}", $"Jth Tempo: {jth} · {(lunas ? "Lunas" : "Belum")}", $"Rp {jml.ToString("N0", IdCulture)}"));
+                }
+                HasDetailInstallments = DetailInstallments.Count > 0;
             }
         }
     }
 
-    public PurchasingRowModel? GetSelectedRow() => _selectedRow;
+    public async Task JumpToRefPurchaseAsync()
+    {
+        if (string.IsNullOrWhiteSpace(DetailRefNo)) return;
+        await ApplyNavigationArgsAsync(new PurchasingNavigationArgs(NoTrans: DetailRefNo, ShowAllPeriod: true));
+    }
+
+    public async Task<string?> DownloadPurchasePdfAsync(string notrans)
+    {
+        var res = await _apiClient.DownloadBytesAsync($"/api/purchasing/receipts/{Uri.EscapeDataString(notrans)}/pdf");
+        if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal membuat PDF pembelian."; return null; }
+        var dir = Path.Combine(Path.GetTempPath(), "SIMPOSBackOffice");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, $"pembelian_{notrans}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+        await File.WriteAllBytesAsync(path, res.Data);
+        return path;
+    }
+
+    public async Task<bool> DeletePendingOrderAsync(string notrans)
+    {
+        var res = await _apiClient.DeleteAsync($"/api/purchasing/orders/{Uri.EscapeDataString(notrans)}");
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menghapus PO."; return false; }
+        StatusMessage = $"PO {notrans} berhasil dihapus (USR_LOG).";
+        IsDetailOpen = false;
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteGiroAsync(string noBg)
+    {
+        var res = await _apiClient.DeleteAsync($"/api/purchasing/giro/{Uri.EscapeDataString(noBg)}");
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menghapus giro."; return false; }
+        StatusMessage = $"Bilyet Giro {noBg} berhasil dihapus (USR_LOG).";
+        IsDetailOpen = false;
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> BulkReceiveSelectedOrdersAsync(string kodeGudang)
+    {
+        var poList = _selectedCache.Values.Where(r => r.CanReceivePo).Select(r => r.Nomor).ToList();
+        if (poList.Count == 0) { ErrorMessage = "Tidak ada PO Menunggu di pilihan Anda."; return false; }
+        var res = await _apiClient.PostAsync("/api/purchasing/orders/bulk-receive", new { notransList = poList, kodeGudang });
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menerima PO massal."; return false; }
+        StatusMessage = $"{poList.Count} PO diproses terima ke gudang {kodeGudang}.";
+        ClearSelection();
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> BulkDeleteSelectedPendingOrdersAsync()
+    {
+        var poList = _selectedCache.Values.Where(r => r.CanReceivePo).Select(r => r.Nomor).ToList();
+        if (poList.Count == 0) { ErrorMessage = "Hanya PO Menunggu yang boleh dihapus."; return false; }
+        int deleted = 0;
+        foreach (var no in poList)
+        {
+            var r = await _apiClient.DeleteAsync($"/api/purchasing/orders/{Uri.EscapeDataString(no)}");
+            if (r.Success) deleted++;
+        }
+        StatusMessage = $"{deleted} dari {poList.Count} PO Menunggu berhasil dihapus (USR_LOG).";
+        ClearSelection();
+        await LoadAsync();
+        return true;
+    }
+
+    // Multi-Select
+    public bool IsRowSelected(string no) => _selectedNos.Contains(no);
+    public void SetRowSelected(PurchasingRowModel row, bool selected)
+    {
+        if (selected) { _selectedNos.Add(row.Nomor); _selectedCache[row.Nomor] = row; }
+        else { _selectedNos.Remove(row.Nomor); _selectedCache.Remove(row.Nomor); }
+        NotifySelection();
+    }
+    public void SetAllLoadedSelected(bool selected)
+    {
+        if (Rows is null) return;
+        foreach (var r in Rows)
+        {
+            if (selected) { _selectedNos.Add(r.Nomor); _selectedCache[r.Nomor] = r; }
+            else { _selectedNos.Remove(r.Nomor); _selectedCache.Remove(r.Nomor); }
+        }
+        NotifySelection();
+    }
+    public void ClearSelection()
+    {
+        _selectedNos.Clear();
+        _selectedCache.Clear();
+        NotifySelection();
+    }
+    private void NotifySelection()
+    {
+        OnPropertyChanged(nameof(SelectedCount));
+        OnPropertyChanged(nameof(HasSelection));
+        OnPropertyChanged(nameof(SelectionSummaryText));
+    }
+
+    public async Task<string?> ExportSelectedCsvAsync()
+    {
+        if (_selectedCache.Count == 0) return null;
+        var sb = new System.Text.StringBuilder("Nomor,Tanggal,Pemasok/Ref,Info,Total/Saldo,Status\n");
+        foreach (var r in _selectedCache.Values)
+            sb.AppendLine($"\"{r.Nomor}\",\"{r.Tanggal}\",\"{r.Pihak}\",\"{r.Info}\",\"{r.TotalText}\",\"{r.StatusText}\"");
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "SIMPOSBackOffice");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, $"pembelian_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+        await File.WriteAllTextAsync(path, sb.ToString(), System.Text.Encoding.UTF8);
+        return path;
+    }
+
+    private static string GetJsonStr(JsonElement obj, string prop) =>
+        obj.TryGetProperty(prop, out var el) && el.ValueKind is not (JsonValueKind.Null or JsonValueKind.Undefined)
+            ? (el.ValueKind == JsonValueKind.String ? el.GetString()?.Trim() ?? "" : el.ToString())
+            : "";
+
+    private static decimal GetJsonDec(JsonElement obj, string prop)
+    {
+        if (!obj.TryGetProperty(prop, out var el) || el.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) return 0m;
+        if (el.ValueKind == JsonValueKind.Number && el.TryGetDecimal(out var d)) return d;
+        return decimal.TryParse(el.ToString(), out var parsed) ? parsed : 0m;
+    }
+
+    public PurchasingRowModel? GetSelectedRow() => SelectedRow;
 
     private bool Matches(string a, string b)
     {
@@ -396,3 +824,5 @@ public partial class PurchasingPageViewModel : ObservableRecipient
         return true;
     }
 }
+
+public sealed record PurchaseReturnableItem(string KodeBarang, string NamaBarang, string Satuan, decimal MaxQty, decimal HargaBeli);

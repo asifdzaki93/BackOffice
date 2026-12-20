@@ -501,6 +501,14 @@ public sealed class PurchaseItemRequest
     public decimal Diskon { get; set; }
 }
 
+public sealed class SaleReturnRequest
+{
+    public string NoRefPenjualan { get; set; } = string.Empty;
+    public string? KodeGudang { get; set; }
+    public string? Keterangan { get; set; }
+    public List<QtyItemRequest> Items { get; set; } = [];
+}
+
 public sealed class PurchaseReturnRequest
 {
     public string NoRefPembelian { get; set; } = string.Empty;
@@ -694,4 +702,101 @@ public sealed class DataRowItem
         return "Tunai";
     }
 }
+
+// ==================== BULK OPERATIONS & LABEL RETAIL ====================
+public sealed class BulkItemStatusRequest
+{
+    public List<string> Codes { get; set; } = [];
+    public bool Aktif { get; set; } = true;
+}
+
+public sealed class BulkItemAttributesRequest
+{
+    public List<string> Codes { get; set; } = [];
+    public string? Divisi { get; set; }
+    public string? Kelompok { get; set; }
+    public string? KodeRak { get; set; }
+    public string? Pemasok { get; set; }
+    public string? Satuan { get; set; }
+    public string? Jenis { get; set; }
+    public int? Konsinyasi { get; set; }
+    public int? CekFisik { get; set; }
+    public int? StPoin { get; set; }
+    public int? DptVoucher { get; set; }
+}
+
+public sealed class BulkPricingPreviewItemDto
+{
+    public string KodeBarang { get; set; } = string.Empty;
+    public string NamaBarang { get; set; } = string.Empty;
+    public decimal HrgBeli { get; set; }
+    public decimal OldHrgJual { get; set; }
+    public decimal NewHrgJual { get; set; }
+    public decimal DeltaRp { get; set; }
+    public decimal OldMargin { get; set; }
+    public decimal NewMargin { get; set; }
+    public bool IsBelowCost { get; set; }
+}
+
+public sealed class BulkItemPricingRequest
+{
+    public List<string> Codes { get; set; } = [];
+    public string Mode { get; set; } = "pct_jual";
+    public decimal Value { get; set; }
+    public int RoundingStep { get; set; }
+    public bool PreviewOnly { get; set; } = true;
+}
+
+public sealed class BulkDeleteRequest
+{
+    public List<string> Codes { get; set; } = [];
+}
+
+public sealed class BulkOperationResultDto
+{
+    public int Affected { get; set; }
+    public int Deleted { get; set; }
+    public int Deactivated { get; set; }
+    public int Skipped { get; set; }
+    public List<string>? Errors { get; set; }
+    public List<BulkPricingPreviewItemDto>? Preview { get; set; }
+}
+
+public sealed class BarcodePdfItemRequest
+{
+    public string KodeBarang { get; set; } = string.Empty;
+    public int Copies { get; set; } = 1;
+}
+
+public sealed class BarcodePdfRequest
+{
+    public List<BarcodePdfItemRequest> Items { get; set; } = [];
+    public string PaperMode { get; set; } = "a4";
+    public string Preset { get; set; } = "a4_3x8";
+    public string Template { get; set; } = "pricetag";
+    public float LabelWidthMm { get; set; } = 70f;
+    public float LabelHeightMm { get; set; } = 37f;
+    public int Columns { get; set; } = 3;
+    public float HorizontalGapMm { get; set; }
+    public float VerticalGapMm { get; set; }
+    public float PageMarginLeftMm { get; set; }
+    public float PageMarginTopMm { get; set; }
+    public string? StoreName { get; set; }
+    public bool ShowStoreName { get; set; } = true;
+    public bool ShowName { get; set; } = true;
+    public bool ShowPrice { get; set; } = true;
+    public bool ShowUnit { get; set; } = true;
+    public bool ShowPlu { get; set; } = true;
+    public bool ShowRackCode { get; set; } = true;
+    public bool ShowWholesalePrice { get; set; }
+    public string CodeSource { get; set; } = "barcode";
+    public string LabelTopInfo { get; set; } = "nama";
+}
+
+public sealed class ItemsExportPdfRequest
+{
+    public List<string> Codes { get; set; } = [];
+    public string? Title { get; set; }
+}
+
 

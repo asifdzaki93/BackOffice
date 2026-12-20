@@ -6,6 +6,7 @@
     xmlns:controls="using:CommunityToolkit.WinUI.Controls"
     xmlns:appcontrols="using:WinUI3Template.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:infra="using:WinUI3Template.Infrastructure.Models"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewmodels="using:WinUI3Template.ViewModels.Pages"
     d:DataContext="{d:DesignInstance Type=viewmodels:SettingsPageViewModel}"
@@ -110,6 +111,231 @@
                         <ComboBoxItem x:Uid="Settings_Backdrop_Transparent" />
                     </ComboBox>
                 </controls:SettingsCard>
+
+                <!--  Printer & Label Retail  -->
+                <TextBlock Style="{ThemeResource SettingsSectionHeaderTextBlockStyle}" Text="Printer &amp; Label Retail" />
+
+                <InfoBar
+                    IsClosable="True"
+                    IsOpen="{x:Bind ViewModel.PrinterStatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                    Message="{x:Bind ViewModel.PrinterStatusMessage, Mode=OneWay}"
+                    Severity="Success" />
+
+                <controls:SettingsCard Description="Kosongkan untuk memakai otomatis SETING.NAMA_PERUSAHAAN dari database" Header="Nama Toko di Label">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Glyph="&#xE7BF;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox MinWidth="220" PlaceholderText="Otomatis dari database..." Text="{x:Bind ViewModel.PrinterStoreName, Mode=TwoWay}" />
+                        <Button
+                            Command="{x:Bind ViewModel.RefreshPrintersCommand}"
+                            ToolTipService.ToolTip="Muat ulang daftar printer Windows">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE72C;" />
+                        </Button>
+                        <Button
+                            Command="{x:Bind ViewModel.SavePrinterSettingsCommand}"
+                            Content="Simpan"
+                            Style="{StaticResource AccentButtonStyle}" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <controls:SettingsExpander Description="Pengaturan cetak Price Tag Rak (kertas A4 atau printer thermal lebar)" Header="Profil Price Tag Rak">
+                    <controls:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE8EC;" />
+                    </controls:SettingsExpander.HeaderIcon>
+                    <ComboBox
+                        MinWidth="240"
+                        ItemsSource="{x:Bind ViewModel.InstalledPrinters, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.PriceTagPrinterOption, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodels:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <controls:SettingsExpander.Items>
+                        <controls:SettingsCard Header="Desain Price Tag Default">
+                            <ComboBox
+                                MinWidth="260"
+                                ItemsSource="{x:Bind ViewModel.PriceTagTemplateOptions, Mode=OneTime}"
+                                SelectedItem="{x:Bind ViewModel.PriceTagTemplateOption, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="viewmodels:FilterOption">
+                                        <TextBlock Text="{x:Bind Nama}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Header="Ukuran / Preset Kertas">
+                            <ComboBox
+                                MinWidth="260"
+                                ItemsSource="{x:Bind ViewModel.LabelPresets, Mode=OneTime}"
+                                SelectedItem="{x:Bind ViewModel.PriceTagPreset, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="infra:LabelPresetOption">
+                                        <TextBlock Text="{x:Bind Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Left" Header="Dimensi &amp; Jarak (mm)">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <NumberBox Width="92" Header="Lebar" Minimum="15" Maximum="210" Value="{x:Bind ViewModel.PriceTagWidthMm, Mode=TwoWay}" />
+                                <NumberBox Width="92" Header="Tinggi" Minimum="10" Maximum="297" Value="{x:Bind ViewModel.PriceTagHeightMm, Mode=TwoWay}" />
+                                <NumberBox Width="80" Header="Kolom" Minimum="1" Maximum="6" Value="{x:Bind ViewModel.PriceTagColumns, Mode=TwoWay}" />
+                                <NumberBox Width="88" Header="Gap H" Minimum="0" Maximum="20" Value="{x:Bind ViewModel.PriceTagGapHMm, Mode=TwoWay}" />
+                                <NumberBox Width="88" Header="Margin L" Minimum="0" Maximum="30" Value="{x:Bind ViewModel.PriceTagMarginLeftMm, Mode=TwoWay}" />
+                                <NumberBox Width="88" Header="Margin T" Minimum="0" Maximum="30" Value="{x:Bind ViewModel.PriceTagMarginTopMm, Mode=TwoWay}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Left" Header="Elemen Price Tag">
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <CheckBox Content="Nama Toko" IsChecked="{x:Bind ViewModel.PriceTagShowStore, Mode=TwoWay}" />
+                                <CheckBox Content="Kode Rak" IsChecked="{x:Bind ViewModel.PriceTagShowRack, Mode=TwoWay}" />
+                                <CheckBox Content="Harga Grosir" IsChecked="{x:Bind ViewModel.PriceTagShowWholesale, Mode=TwoWay}" />
+                                <CheckBox Content="PLU / Barcode" IsChecked="{x:Bind ViewModel.PriceTagShowPlu, Mode=TwoWay}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                    </controls:SettingsExpander.Items>
+                </controls:SettingsExpander>
+
+                <controls:SettingsExpander Description="Pengaturan cetak stiker tempel barang (thermal 1/2/3 kolom &amp; A4 stiker)" Header="Profil Label Tempel Barcode">
+                    <controls:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE749;" />
+                    </controls:SettingsExpander.HeaderIcon>
+                    <ComboBox
+                        MinWidth="240"
+                        ItemsSource="{x:Bind ViewModel.InstalledPrinters, Mode=OneWay}"
+                        SelectedItem="{x:Bind ViewModel.BarcodeLabelPrinterOption, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="viewmodels:FilterOption">
+                                <TextBlock Text="{x:Bind Nama}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <controls:SettingsExpander.Items>
+                        <controls:SettingsCard Header="Ukuran / Preset Roll Label">
+                            <ComboBox
+                                MinWidth="260"
+                                ItemsSource="{x:Bind ViewModel.LabelPresets, Mode=OneTime}"
+                                SelectedItem="{x:Bind ViewModel.BarcodeLabelPreset, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="infra:LabelPresetOption">
+                                        <TextBlock Text="{x:Bind Label}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Header="Info Atas Barcode (Brcd_Info)">
+                            <ComboBox
+                                MinWidth="180"
+                                ItemsSource="{x:Bind ViewModel.LabelTopInfoOptions, Mode=OneTime}"
+                                SelectedItem="{x:Bind ViewModel.BarcodeLabelTopInfoOption, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="viewmodels:FilterOption">
+                                        <TextBlock Text="{x:Bind Nama}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Header="Sumber Kode Barcode">
+                            <ComboBox
+                                MinWidth="160"
+                                ItemsSource="{x:Bind ViewModel.CodeSourceOptions, Mode=OneTime}"
+                                SelectedItem="{x:Bind ViewModel.BarcodeLabelCodeSource, Mode=TwoWay}" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Left" Header="Dimensi &amp; Jarak (mm)">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <NumberBox Width="92" Header="Lebar" Minimum="15" Maximum="210" Value="{x:Bind ViewModel.BarcodeLabelWidthMm, Mode=TwoWay}" />
+                                <NumberBox Width="92" Header="Tinggi" Minimum="10" Maximum="297" Value="{x:Bind ViewModel.BarcodeLabelHeightMm, Mode=TwoWay}" />
+                                <NumberBox Width="80" Header="Kolom" Minimum="1" Maximum="6" Value="{x:Bind ViewModel.BarcodeLabelColumns, Mode=TwoWay}" />
+                                <NumberBox Width="88" Header="Gap H" Minimum="0" Maximum="20" Value="{x:Bind ViewModel.BarcodeLabelGapHMm, Mode=TwoWay}" />
+                                <NumberBox Width="88" Header="Margin L" Minimum="0" Maximum="30" Value="{x:Bind ViewModel.BarcodeLabelMarginLeftMm, Mode=TwoWay}" />
+                                <NumberBox Width="88" Header="Margin T" Minimum="0" Maximum="30" Value="{x:Bind ViewModel.BarcodeLabelMarginTopMm, Mode=TwoWay}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Left" Header="Elemen Label Barcode">
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <CheckBox Content="Nama Barang" IsChecked="{x:Bind ViewModel.BarcodeLabelShowName, Mode=TwoWay}" />
+                                <CheckBox Content="Harga Jual" IsChecked="{x:Bind ViewModel.BarcodeLabelShowPrice, Mode=TwoWay}" />
+                                <CheckBox Content="Satuan" IsChecked="{x:Bind ViewModel.BarcodeLabelShowUnit, Mode=TwoWay}" />
+                                <CheckBox Content="Teks Kode/PLU" IsChecked="{x:Bind ViewModel.BarcodeLabelShowPlu, Mode=TwoWay}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                    </controls:SettingsExpander.Items>
+                </controls:SettingsExpander>
+
+                <!--  Program Loyalitas, Poin & Voucher (SETING)  -->
+                <TextBlock Style="{ThemeResource SettingsSectionHeaderTextBlockStyle}" Text="Program Loyalitas, Poin &amp; Voucher" />
+
+                <InfoBar
+                    IsClosable="True"
+                    IsOpen="{x:Bind ViewModel.LoyaltyStatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                    Message="{x:Bind ViewModel.LoyaltyStatusMessage, Mode=OneWay}"
+                    Severity="Success" />
+
+                <controls:SettingsExpander Description="Tersinkron langsung dengan tabel SETING database kasir (sama dengan aplikasi KASIR.exe)" Header="Aturan Poin Belanja &amp; Nilai Tukar">
+                    <controls:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE8C7;" />
+                    </controls:SettingsExpander.HeaderIcon>
+                    <Button
+                        Command="{x:Bind ViewModel.SaveLoyaltySettingsCommand}"
+                        Content="Simpan Aturan"
+                        Style="{StaticResource AccentButtonStyle}" />
+                    <controls:SettingsExpander.Items>
+                        <controls:SettingsCard Description="Jika aktif, member mendapat poin otomatis berdasarkan total belanja nota" Header="Poin dari Total Belanja">
+                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyPoinDariTotalJual, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Contoh: jika total belanja &gt;= Rp 20.000 maka member mendapat poin" Header="Syarat Minimum Belanja Dapat Poin">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <ComboBox Width="76" ItemsSource="{x:Bind ViewModel.PointOperatorOptions, Mode=OneTime}" SelectedItem="{x:Bind ViewModel.LoyaltyOperatorPoin, Mode=TwoWay}" />
+                                <NumberBox MinWidth="140" Minimum="0" Value="{x:Bind ViewModel.LoyaltyNominalPoin, Mode=TwoWay}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Jumlah poin yang diberikan saat syarat minimum belanja terpenuhi" Header="Jumlah Poin yang Didapat">
+                            <NumberBox MinWidth="140" Minimum="0" Value="{x:Bind ViewModel.LoyaltyPoinBonus, Mode=TwoWay}" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Konversi rupiah saat member menukar 1 poin di kasir (misal 1 poin = Rp 750)" Header="Nilai Tukar 1 Poin (Rp)">
+                            <NumberBox MinWidth="140" Minimum="0" Value="{x:Bind ViewModel.LoyaltyNilaiPoin, Mode=TwoWay}" />
+                        </controls:SettingsCard>
+                    </controls:SettingsExpander.Items>
+                </controls:SettingsExpander>
+
+                <controls:SettingsExpander Description="Pengaturan promo voucher otomatis, hadiah ulang tahun, level harga &amp; izin diskon kasir" Header="Voucher, Member &amp; Diskon Kasir">
+                    <controls:SettingsExpander.HeaderIcon>
+                        <FontIcon Glyph="&#xE8EC;" />
+                    </controls:SettingsExpander.HeaderIcon>
+                    <controls:SettingsExpander.Items>
+                        <controls:SettingsCard Description="Minimum transaksi untuk menggunakan voucher saat pembayaran di kasir" Header="Minimum Belanja Pakai Voucher (Rp)">
+                            <NumberBox MinWidth="150" Minimum="0" Value="{x:Bind ViewModel.LoyaltyMinBeliVoucher, Mode=TwoWay}" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Terbitkan voucher otomatis saat pelanggan mencapai minimum belanja" Header="Promo Voucher Otomatis">
+                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyPromoVcrAktif, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Syarat belanja, nominal voucher yang terbit, dan masa berlaku (hari)" Header="Rincian Promo Voucher Otomatis">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <NumberBox Width="130" Header="Min. Belanja (Rp)" Minimum="0" Value="{x:Bind ViewModel.LoyaltyPromoVcrMinTrans, Mode=TwoWay}" />
+                                <NumberBox Width="125" Header="Nominal (Rp)" Minimum="0" Value="{x:Bind ViewModel.LoyaltyPromoVcrNominal, Mode=TwoWay}" />
+                                <NumberBox Width="105" Header="Berlaku (Hari)" Minimum="1" Value="{x:Bind ViewModel.LoyaltyPromoVcrMasa, Mode=TwoWay}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Aktifkan pemberian hadiah khusus saat member berulang tahun" Header="Hadiah Member Ulang Tahun">
+                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyHadiahMember, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Gunakan skema harga bertingkat (Level 1–5) sesuai level pelanggan" Header="Aktifkan Level Harga Member">
+                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyAktifLevel, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Jika aktif, harga level dihitung sebagai persentase dari harga jual normal" Header="Harga Level Menggunakan Persen (%)">
+                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyHrgLevelDgnPersen, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Aktifkan promo diskon jumlah / periode di transaksi penjualan" Header="Aktifkan Promo Penjualan">
+                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyAktifPromo, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Izinkan kasir mengubah diskon manual secara langsung di layar transaksi" Header="Izin Kasir Ubah Diskon">
+                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyIjinUserUpdateDiskon, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                        </controls:SettingsCard>
+                    </controls:SettingsExpander.Items>
+                </controls:SettingsExpander>
 
                 <!--  About  -->
                 <TextBlock x:Uid="Settings_About" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
