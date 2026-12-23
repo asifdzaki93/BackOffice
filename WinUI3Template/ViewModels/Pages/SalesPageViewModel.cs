@@ -546,8 +546,11 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
         return NaturalSortHelper.Sort(list, selector, SortDescending);
     }
 
+    private int _detailLoadVersion;
+
     public async Task OpenDetailAsync(SalesRowModel row)
     {
+        int loadVer = ++_detailLoadVersion;
         SelectedRow = row;
         DetailNotrans = row.Notrans;
         DetailTanggal = row.Tanggal;
@@ -574,7 +577,11 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
         IsDetailOpen = true;
 
         var res = await _apiClient.GetRowAsync($"/api/pos/sales/{Uri.EscapeDataString(row.Notrans)}");
-        if (!res.Success || res.Data is null) return;
+        if (loadVer != _detailLoadVersion || !res.Success || res.Data is null) return;
+
+        DetailItems.Clear();
+        DetailInstallments.Clear();
+        CurrentReturnableItems.Clear();
 
         if (res.Data.Fields.TryGetValue("header", out var hdrEl) && hdrEl.ValueKind == JsonValueKind.Object)
         {
@@ -602,6 +609,7 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
             decimal biaya = GetJsonDec(hdrEl, "BIAYA_LAIN");
             decimal dibayar = GetJsonDec(hdrEl, "DIBAYAR");
             if (dibayar == 0) dibayar = GetJsonDec(hdrEl, "JML_BAYAR");
+            if (dibayar == 0 && GetJsonDec(hdrEl, "STATUS_TERBAYAR") == 1) dibayar = kartu + vch + poin;
             decimal subtotal = total + pot - biaya + vch + poin;
             decimal kembali = Math.Max(0, dibayar - total);
 
