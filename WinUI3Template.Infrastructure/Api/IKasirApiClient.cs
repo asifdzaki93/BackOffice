@@ -132,7 +132,7 @@ public interface IKasirApiClient
     Task<ApiResponse<object>> UpdateItemPricingAsync(string kode, ItemPricingRequest request, CancellationToken ct = default);
     Task<ApiResponse<object>> AddItemUnitAsync(string kode, UnitConversionRequest request, CancellationToken ct = default);
     Task<ApiResponse<object>> DeleteItemUnitAsync(string kode, string satuan, CancellationToken ct = default);
-    Task<ApiResponse<object>> UpdateItemBundleAsync(string kode, List<BundleComponentRequest> components, CancellationToken ct = default);
+    Task<ApiResponse<object>> UpdateItemBundleAsync(string kode, List<BundleComponentRequest> components, bool syncHpp = false, CancellationToken ct = default);
     Task<ApiResponse<object>> UploadItemImageAsync(string kode, string filePath, CancellationToken ct = default);
     Task<ApiResponse<object>> DeleteItemImageAsync(string kode, CancellationToken ct = default);
     string GetItemImageUrl(string kode);

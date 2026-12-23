@@ -17,6 +17,21 @@ public sealed record FilterOption(string Kode, string Nama, string? ParentKode =
     public override string ToString() => Nama;
 }
 
+public sealed record BundleComponentPreviewItem(
+    string KodeBarang,
+    string NamaBarang,
+    string Satuan,
+    decimal Jml,
+    decimal HrgBeli,
+    decimal Stok,
+    decimal SubtotalHpp,
+    int MaxPackages,
+    bool IsBottleneck,
+    string QtyText,
+    string StokText,
+    string SubtotalHppText,
+    string StokStatus);
+
 public sealed record MasterRowModel(
     string Kode,
     string Nama,
@@ -127,6 +142,17 @@ public partial class MasterPageViewModel : ObservableRecipient
     [ObservableProperty] private string _previewTglBeli = "-";
     [ObservableProperty] private string _previewFlags = "-";
     [ObservableProperty] private bool _isLowStockWarning;
+
+    // Preview Komponen Barang Gabungan
+    [ObservableProperty] private bool _isPreviewBundle;
+    [ObservableProperty] private bool _hasPreviewBundleComponents;
+    [ObservableProperty] private bool _isPreviewBundleEmpty;
+    [ObservableProperty] private string _previewBundleHeader = "Komponen Paket (0)";
+    [ObservableProperty] private string _previewBundleTotalHpp = "Rp 0";
+    [ObservableProperty] private string _previewBundleEstMargin = "-";
+    [ObservableProperty] private string _previewBundleMaxPackages = "0 paket";
+    public ObservableCollection<BundleComponentPreviewItem> PreviewBundleComponents { get; } = [];
+    private int _bundleLoadVersion;
 
     [ObservableProperty]
     private IncrementalLoadingCollection<ItemDto>? _items;
@@ -711,6 +737,140 @@ public partial class MasterPageViewModel : ObservableRecipient
 
         IsLowStockWarning = item.StokMin > 0 && item.StokAkhir <= item.StokMin;
         IsDetailOpen = true;
+
+        bool isBundle = !string.IsNullOrWhiteSpace(item.Jenis) && item.Jenis.Contains("Gabungan", StringComparison.OrdinalIgnoreCase);
+        IsPreviewBundle = isBundle;
+        PreviewBundleComponents.Clear();
+        HasPreviewBundleComponents = false;
+        IsPreviewBundleEmpty = isBundle;
+        PreviewBundleHeader = "Komponen Paket (0)";
+        PreviewBundleTotalHpp = "Rp 0";
+        PreviewBundleEstMargin = "-";
+        PreviewBundleMaxPackages = "0 paket";
+
+        if (isBundle)
+            _ = LoadBundlePreviewAsync(item);
+    }
+
+    public async Task LoadBundlePreviewAsync(ItemDto item)
+    {
+        int ver = ++_bundleLoadVersion;
+        var res = await _apiClient.GetItemDetailAsync(item.KodeBarang);
+        if (ver != _bundleLoadVersion || !res.Success || res.Data is null) return;
+
+        PreviewBundleComponents.Clear();
+        decimal totalHpp = 0m;
+        int? minPkg = null;
+        string? bottleneckName = null;
+
+        foreach (var raw in res.Data.BundleComponents)
+        {
+            string kd = GetDictStr(raw, "kodeBarang", "KODE_BARANG");
+            string nm = GetDictStr(raw, "namaBarang", "NAMA_BARANG");
+            string sat = GetDictStr(raw, "satuan", "SATUAN");
+            if (string.IsNullOrWhiteSpace(sat)) sat = "PCS";
+            decimal jml = GetDictDec(raw, "jml", "JML");
+            if (jml <= 0) jml = 1;
+            decimal hpp = GetDictDec(raw, "hrgBeli", "HPP");
+            if (hpp <= 0) hpp = GetDictDec(raw, "HRG_BELI", "HRG_BELI");
+            decimal stok = GetDictDec(raw, "stok", "STOK_AKHIR");
+            decimal subHpp = GetDictDec(raw, "subtotalHpp", "SUBTOTAL_HPP");
+            if (subHpp <= 0 && hpp > 0) subHpp = Math.Round(jml * hpp, 2);
+            int maxPkg = jml > 0 ? (int)Math.Floor(Math.Max(0m, stok) / jml) : 0;
+
+            totalHpp += subHpp;
+            if (minPkg is null || maxPkg < minPkg.Value)
+            {
+                minPkg = maxPkg;
+                bottleneckName = string.IsNullOrWhiteSpace(nm) ? kd : nm;
+            }
+
+            string stokStatus = stok <= 0 ? "Habis" : maxPkg <= 3 ? "Menipis" : "Cukup";
+            PreviewBundleComponents.Add(new BundleComponentPreviewItem(
+                KodeBarang: kd,
+                NamaBarang: string.IsNullOrWhiteSpace(nm) ? kd : nm,
+                Satuan: sat,
+                Jml: jml,
+                HrgBeli: hpp,
+                Stok: stok,
+                SubtotalHpp: subHpp,
+                MaxPackages: maxPkg,
+                IsBottleneck: false,
+                QtyText: $"×{jml:0.##} {sat}",
+                StokText: $"Stok {stok:N0}",
+                SubtotalHppText: $"Rp {subHpp.ToString("N0", IdCulture)}",
+                StokStatus: stokStatus));
+        }
+
+        int cnt = PreviewBundleComponents.Count;
+        HasPreviewBundleComponents = cnt > 0;
+        IsPreviewBundleEmpty = IsPreviewBundle && cnt == 0;
+        PreviewBundleHeader = $"Komponen Paket ({cnt})";
+        PreviewBundleTotalHpp = $"Rp {totalHpp.ToString("N0", IdCulture)}";
+
+        decimal estProfit = item.HrgJual - totalHpp;
+        decimal estMargin = totalHpp > 0m ? Math.Round(estProfit / totalHpp * 100m, 1) : 0m;
+        PreviewBundleEstMargin = $"Rp {estProfit.ToString("N0", IdCulture)} ({estMargin:0.#}%)";
+        int effMax = minPkg ?? 0;
+        PreviewBundleMaxPackages = cnt > 0
+            ? $"{effMax:N0} paket{(string.IsNullOrWhiteSpace(bottleneckName) ? "" : $" (batas: {bottleneckName})")}"
+            : "0 paket";
+    }
+
+    public async Task<bool> SaveBundleComponentsAsync(string kodeBarang, List<BundleComponentRequest> components, bool syncHpp)
+    {
+        var res = await _apiClient.UpdateItemBundleAsync(kodeBarang, components, syncHpp);
+        if (!res.Success)
+        {
+            ErrorMessage = res.Error ?? "Gagal menyimpan komponen barang gabungan.";
+            return false;
+        }
+        StatusMessage = $"Komponen paket {kodeBarang} berhasil disimpan ({components.Count} komponen{(syncHpp ? ", HPP disinkronkan" : "")}).";
+        if (SelectedItem is not null && string.Equals(SelectedItem.KodeBarang, kodeBarang, StringComparison.OrdinalIgnoreCase))
+            await LoadBundlePreviewAsync(SelectedItem);
+        if (syncHpp)
+            await LoadAsync();
+        return true;
+    }
+
+    public async Task<List<ItemDto>> SearchItemsForBundleAsync(string query)
+    {
+        var res = await _apiClient.GetItemsAsync(query: query, page: 1, limit: 25, includeInactive: false);
+        return res.Success && res.Data is not null ? res.Data : [];
+    }
+
+    private static string GetDictStr(Dictionary<string, object?> dict, string key1, string key2)
+    {
+        foreach (var k in new[] { key1, key2 })
+        {
+            if (dict.TryGetValue(k, out var val) && val is not null)
+            {
+                if (val is System.Text.Json.JsonElement je)
+                    return je.ValueKind == System.Text.Json.JsonValueKind.String ? (je.GetString()?.Trim() ?? "") : je.ToString();
+                return val.ToString()?.Trim() ?? "";
+            }
+        }
+        return string.Empty;
+    }
+
+    private static decimal GetDictDec(Dictionary<string, object?> dict, string key1, string key2)
+    {
+        foreach (var k in new[] { key1, key2 })
+        {
+            if (dict.TryGetValue(k, out var val) && val is not null)
+            {
+                if (val is System.Text.Json.JsonElement je)
+                {
+                    if (je.ValueKind == System.Text.Json.JsonValueKind.Number && je.TryGetDecimal(out var d)) return d;
+                    if (decimal.TryParse(je.ToString(), out var pd)) return pd;
+                }
+                else if (decimal.TryParse(val.ToString(), out var pd2))
+                {
+                    return pd2;
+                }
+            }
+        }
+        return 0m;
     }
 
     [RelayCommand]

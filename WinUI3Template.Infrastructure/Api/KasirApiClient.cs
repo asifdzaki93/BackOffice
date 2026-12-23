@@ -408,8 +408,8 @@ public sealed class KasirApiClient : IKasirApiClient
     public Task<ApiResponse<object>> DeleteItemUnitAsync(string kode, string satuan, CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Delete, $"/api/master/items/{Uri.EscapeDataString(kode)}/units/{Uri.EscapeDataString(satuan)}", null, ct);
 
-    public Task<ApiResponse<object>> UpdateItemBundleAsync(string kode, List<BundleComponentRequest> components, CancellationToken ct = default) =>
-        SendAsync<object>(HttpMethod.Put, $"/api/master/items/{Uri.EscapeDataString(kode)}/bundle", components, ct);
+    public Task<ApiResponse<object>> UpdateItemBundleAsync(string kode, List<BundleComponentRequest> components, bool syncHpp = false, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Put, $"/api/master/items/{Uri.EscapeDataString(kode)}/bundle?syncHpp={syncHpp.ToString().ToLowerInvariant()}", components, ct);
 
     public Task<ApiResponse<object>> DeleteItemImageAsync(string kode, CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Delete, $"/api/master/items/{Uri.EscapeDataString(kode)}/image", null, ct);

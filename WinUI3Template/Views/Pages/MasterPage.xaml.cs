@@ -184,6 +184,186 @@ public sealed partial class MasterPage : Page
             await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
     }
 
+    private async void ManageBundle_Click(object sender, RoutedEventArgs e)
+    {
+        var parent = ViewModel.SelectedItem;
+        if (parent is null) return;
+
+        var idCulture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
+        var draft = ViewModel.PreviewBundleComponents
+            .Select(c => new BundleDraftRow(c.KodeBarang, c.NamaBarang, c.Satuan, c.Jml, c.HrgBeli, c.Stok))
+            .ToList();
+
+        var warningBar = new InfoBar { IsOpen = false, IsClosable = true, Severity = InfoBarSeverity.Warning };
+        var summaryText = new TextBlock { FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        var compListPanel = new StackPanel { Spacing = 6 };
+        var searchResultsPanel = new StackPanel { Spacing = 4 };
+        var syncHppChk = new CheckBox { Content = "Perbarui HRG_BELI & HPP paket induk mengikuti Total Estimasi HPP", IsChecked = false };
+
+        void RebuildDraftUI()
+        {
+            compListPanel.Children.Clear();
+            decimal totalHpp = 0m;
+            int? minPkg = null;
+            string? bottleneck = null;
+
+            if (draft.Count == 0)
+            {
+                compListPanel.Children.Add(new TextBlock
+                {
+                    Text = "Belum ada komponen. Cari barang di bawah untuk menambahkan ke paket.",
+                    FontSize = 12,
+                    Opacity = 0.7
+                });
+            }
+
+            foreach (var row in draft.ToList())
+            {
+                decimal sub = Math.Round(row.Jml * row.HrgBeli, 2);
+                int maxPkg = row.Jml > 0 ? (int)Math.Floor(Math.Max(0m, row.Stok) / row.Jml) : 0;
+                totalHpp += sub;
+                if (minPkg is null || maxPkg < minPkg.Value) { minPkg = maxPkg; bottleneck = row.NamaBarang; }
+
+                var grid = new Grid { ColumnSpacing = 8 };
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                var info = new StackPanel { Spacing = 1 };
+                info.Children.Add(new TextBlock { Text = row.NamaBarang, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
+                info.Children.Add(new TextBlock { Text = $"{row.KodeBarang} · Stok {row.Stok:N0} {row.Satuan} · Est. HPP Rp {sub.ToString("N0", idCulture)}", FontSize = 11, Opacity = 0.75 });
+                grid.Children.Add(info);
+
+                var qtyBox = new NumberBox { Value = (double)row.Jml, Minimum = 0.01, Width = 104, SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline };
+                qtyBox.ValueChanged += (_, args) =>
+                {
+                    if (!double.IsNaN(args.NewValue) && args.NewValue > 0)
+                    {
+                        row.Jml = (decimal)args.NewValue;
+                        RebuildDraftUI();
+                    }
+                };
+                Grid.SetColumn(qtyBox, 1);
+                grid.Children.Add(qtyBox);
+
+                var delBtn = new Button { Content = "Hapus", Padding = new Thickness(8, 4, 8, 4) };
+                delBtn.Click += (_, _) => { draft.Remove(row); RebuildDraftUI(); };
+                Grid.SetColumn(delBtn, 2);
+                grid.Children.Add(delBtn);
+
+                compListPanel.Children.Add(new Border
+                {
+                    Padding = new Thickness(8, 6, 8, 6),
+                    CornerRadius = new CornerRadius(6),
+                    Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardSubtleBrush"],
+                    Child = grid
+                });
+            }
+
+            decimal estProfit = parent.HrgJual - totalHpp;
+            decimal estMargin = totalHpp > 0 ? Math.Round(estProfit / totalHpp * 100m, 1) : 0m;
+            int effPkg = draft.Count > 0 ? (minPkg ?? 0) : 0;
+            summaryText.Text = $"Total Est. HPP: Rp {totalHpp.ToString("N0", idCulture)}  |  Harga Jual: Rp {parent.HrgJual.ToString("N0", idCulture)}\n" +
+                               $"Est. Laba: Rp {estProfit.ToString("N0", idCulture)} ({estMargin:0.#}%)  |  Kapasitas Rakit Maks.: {effPkg:N0} paket" +
+                               (string.IsNullOrWhiteSpace(bottleneck) ? "" : $" (batas: {bottleneck})");
+        }
+
+        var searchBox = new TextBox { Header = "Tambah Komponen (Cari Nama / Kode / Barcode)", PlaceholderText = "Ketik minimal 2 huruf lalu tekan Enter..." };
+        var searchBtn = new Button { Content = "Cari", VerticalAlignment = VerticalAlignment.Bottom };
+        var searchRow = new Grid { ColumnSpacing = 8 };
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        searchRow.Children.Add(searchBox);
+        Grid.SetColumn(searchBtn, 1);
+        searchRow.Children.Add(searchBtn);
+
+        async Task DoSearchAsync()
+        {
+            var q = searchBox.Text.Trim();
+            searchResultsPanel.Children.Clear();
+            warningBar.IsOpen = false;
+            if (q.Length < 2) return;
+
+            var hits = await ViewModel.SearchItemsForBundleAsync(q);
+            var existingCodes = draft.Select(d => d.KodeBarang).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var it in hits)
+            {
+                if (string.Equals(it.KodeBarang, parent.KodeBarang, StringComparison.OrdinalIgnoreCase)) continue;
+                if (existingCodes.Contains(it.KodeBarang)) continue;
+
+                bool isNestedBundle = !string.IsNullOrWhiteSpace(it.Jenis) && it.Jenis.Contains("Gabungan", StringComparison.OrdinalIgnoreCase);
+                var addBtn = new Button
+                {
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Padding = new Thickness(8, 5, 8, 5),
+                    Content = $"{it.NamaBarang} ({it.KodeBarang}) — Stok {it.StokAkhir:N0} {it.Satuan} · HPP Rp {(it.Hpp > 0 ? it.Hpp : it.HrgBeli).ToString("N0", idCulture)}" + (isNestedBundle ? " [Barang Gabungan]" : "")
+                };
+                addBtn.Click += (_, _) =>
+                {
+                    if (isNestedBundle)
+                    {
+                        warningBar.Message = $"'{it.NamaBarang}' bertipe Barang Gabungan — tidak dapat dijadikan komponen paket lain (mencegah referensi melingkar).";
+                        warningBar.IsOpen = true;
+                        return;
+                    }
+                    draft.Add(new BundleDraftRow(it.KodeBarang, it.NamaBarang, string.IsNullOrWhiteSpace(it.Satuan) ? "PCS" : it.Satuan, 1m, it.Hpp > 0 ? it.Hpp : it.HrgBeli, it.StokAkhir));
+                    searchResultsPanel.Children.Clear();
+                    searchBox.Text = string.Empty;
+                    RebuildDraftUI();
+                };
+                searchResultsPanel.Children.Add(addBtn);
+            }
+        }
+
+        searchBtn.Click += async (_, _) => await DoSearchAsync();
+        searchBox.KeyDown += async (_, args) => { if (args.Key == global::Windows.System.VirtualKey.Enter) await DoSearchAsync(); };
+
+        RebuildDraftUI();
+
+        var rootPanel = new StackPanel
+        {
+            Spacing = 10,
+            MinWidth = 520,
+            Children =
+            {
+                new TextBlock { Text = $"Paket: {parent.NamaBarang} ({parent.KodeBarang}) · HPP Tersimpan: Rp {(parent.Hpp > 0 ? parent.Hpp : parent.HrgBeli).ToString("N0", idCulture)}", FontSize = 12, Opacity = 0.85 },
+                warningBar,
+                compListPanel,
+                searchRow,
+                new ScrollViewer { MaxHeight = 140, Content = searchResultsPanel },
+                summaryText,
+                syncHppChk
+            }
+        };
+
+        var dlg = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Editor Komponen Barang Gabungan",
+            Content = new ScrollViewer { MaxHeight = 560, Content = rootPanel },
+            PrimaryButtonText = "Simpan Komponen",
+            CloseButtonText = "Batal",
+            DefaultButton = ContentDialogButton.Primary
+        };
+
+        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        {
+            var req = draft.Select(d => new BundleComponentRequest { KodeBarang = d.KodeBarang, Jml = d.Jml }).ToList();
+            await ViewModel.SaveBundleComponentsAsync(parent.KodeBarang, req, syncHppChk.IsChecked == true);
+        }
+    }
+
+    private sealed class BundleDraftRow(string kodeBarang, string namaBarang, string satuan, decimal jml, decimal hrgBeli, decimal stok)
+    {
+        public string KodeBarang { get; } = kodeBarang;
+        public string NamaBarang { get; } = namaBarang;
+        public string Satuan { get; } = satuan;
+        public decimal Jml { get; set; } = jml;
+        public decimal HrgBeli { get; } = hrgBeli;
+        public decimal Stok { get; } = stok;
+    }
+
     private async void PromoPreview_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.SelectedItem is not null)
