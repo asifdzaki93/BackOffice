@@ -5,6 +5,7 @@
     xmlns:controls="using:WinUI3Template.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:api="using:WinUI3Template.Infrastructure.Api.Models"
     xmlns:vm="using:WinUI3Template.ViewModels.Pages"
     Loaded="Page_Loaded"
     mc:Ignorable="d">
@@ -32,6 +33,7 @@
                 <SelectorBarItem Tag="1" Text="Pengaturan Toko" Visibility="{x:Bind ViewModel.CanSettings, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem Tag="2" Text="Audit Log" Visibility="{x:Bind ViewModel.CanLogs, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem Tag="3" Text="Periode &amp; Backup" Visibility="{x:Bind ViewModel.CanMaintenance, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="4" Text="Ekspor &amp; Impor Excel" Visibility="{x:Bind ViewModel.CanMaintenance, Converter={StaticResource BoolToVisibilityConverter}}" />
             </SelectorBar>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -87,6 +89,188 @@
                 <Button Command="{x:Bind ViewModel.SaveSettingsCommand}" Content="Simpan Pengaturan" Style="{StaticResource AccentButtonStyle}" />
             </StackPanel>
         </Border>
+
+        <!-- Panel Ekspor & Impor Excel (Format 8-Sheet SIMPOS / Template Grosir.xls) -->
+        <ScrollViewer
+            Grid.Row="3"
+            VerticalScrollBarVisibility="Auto"
+            Visibility="{x:Bind ViewModel.IsExcelTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+            <Grid ColumnSpacing="14" RowSpacing="14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.25*" />
+                </Grid.ColumnDefinitions>
+
+                <!-- Kartu Kiri: Ekspor & Template -->
+                <Border Grid.Column="0" Padding="18" VerticalAlignment="Top" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="Ekspor Master Data ke Excel" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="Format 8-sheet identik dengan Template Grosir.xls (Utility Administrator KASIR.exe). Edit di Excel lalu impor kembali." />
+                        </StackPanel>
+
+                        <ComboBox Header="Format File" HorizontalAlignment="Stretch" SelectedIndex="{x:Bind ViewModel.ExcelFormatIndex, Mode=TwoWay}">
+                            <ComboBoxItem Content="Excel Modern (.xlsx) — Direkomendasikan" />
+                            <ComboBoxItem Content="Excel 97-2003 (.xls) — Kompatibel KASIR.exe" />
+                        </ComboBox>
+
+                        <StackPanel Spacing="6">
+                            <Grid>
+                                <TextBlock FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" Text="Pilih Sheet (Ekspor &amp; Impor)" />
+                                <HyperlinkButton HorizontalAlignment="Right" Padding="4,2" Command="{x:Bind ViewModel.SelectAllExcelSheetsCommand}" Content="Pilih Semua" FontSize="12" />
+                            </Grid>
+                            <Grid ColumnSpacing="12" RowSpacing="4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <CheckBox Grid.Row="0" Grid.Column="0" Content="Barang (33 kolom)" IsChecked="{x:Bind ViewModel.SheetBarang, Mode=TwoWay}" />
+                                <CheckBox Grid.Row="0" Grid.Column="1" Content="Konversi Satuan" IsChecked="{x:Bind ViewModel.SheetKonversi, Mode=TwoWay}" />
+                                <CheckBox Grid.Row="1" Grid.Column="0" Content="Divisi" IsChecked="{x:Bind ViewModel.SheetDivisi, Mode=TwoWay}" />
+                                <CheckBox Grid.Row="1" Grid.Column="1" Content="Satuan" IsChecked="{x:Bind ViewModel.SheetSatuan, Mode=TwoWay}" />
+                                <CheckBox Grid.Row="2" Grid.Column="0" Content="Kelompok" IsChecked="{x:Bind ViewModel.SheetKelompok, Mode=TwoWay}" />
+                                <CheckBox Grid.Row="2" Grid.Column="1" Content="Pemasok" IsChecked="{x:Bind ViewModel.SheetPemasok, Mode=TwoWay}" />
+                                <CheckBox Grid.Row="3" Grid.Column="0" Content="Karyawan" IsChecked="{x:Bind ViewModel.SheetKaryawan, Mode=TwoWay}" />
+                                <CheckBox Grid.Row="3" Grid.Column="1" Content="Pelanggan" IsChecked="{x:Bind ViewModel.SheetPelanggan, Mode=TwoWay}" />
+                            </Grid>
+                        </StackPanel>
+
+                        <CheckBox Content="Sertakan data non-aktif saat ekspor" IsChecked="{x:Bind ViewModel.ExcelIncludeInactive, Mode=TwoWay}" />
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Click="ExportExcel_Click" Style="{StaticResource AccentButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE896;" />
+                                    <TextBlock FontSize="12" Text="Ekspor Data Excel" />
+                                </StackPanel>
+                            </Button>
+                            <Button Click="DownloadExcelTemplate_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE7C3;" />
+                                    <TextBlock FontSize="12" Text="Unduh Template Kosong" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Kartu Kanan: Impor (Safe Upsert + Dry-Run) -->
+                <Border Grid.Column="1" Padding="18" VerticalAlignment="Top" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="2">
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="Impor Master Data dari Excel (Safe Upsert)" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="Berbeda dari Utility lama yang menghapus tabel, impor ini aman memperbarui data eksisting &amp; menambah data baru secara otomatis." />
+                        </StackPanel>
+
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Padding="10,8" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                                <TextBlock FontSize="12" VerticalAlignment="Center" Text="{x:Bind ViewModel.SelectedExcelFileName, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                            </Border>
+                            <Button Grid.Column="1" Click="PickExcelImportFile_Click" Content="Pilih File (.xlsx / .xls)" />
+                        </Grid>
+
+                        <StackPanel Spacing="4">
+                            <CheckBox Content="Perbarui data yang sudah ada (Update Existing)" IsChecked="{x:Bind ViewModel.ImportUpdateExisting, Mode=TwoWay}" />
+                            <CheckBox Content="Timpa stok berjalan barang lama dari kolom STOK OPNAME (hati-hati)" IsChecked="{x:Bind ViewModel.ImportUpdateStock, Mode=TwoWay}" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Click="PreviewExcelImport_Click">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE890;" />
+                                    <TextBlock FontSize="12" Text="1. Pratinjau Impor (Dry-Run)" />
+                                </StackPanel>
+                            </Button>
+                            <Button Click="CommitExcelImport_Click" IsEnabled="{x:Bind ViewModel.HasImportPreview, Mode=OneWay}" Style="{StaticResource AccentButtonStyle}">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8FB;" />
+                                    <TextBlock FontSize="12" Text="2. Terapkan ke Database" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+
+                        <TextBlock
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Text="{x:Bind ViewModel.ImportSummaryText, Mode=OneWay}"
+                            TextWrapping="Wrap"
+                            Visibility="{x:Bind ViewModel.ImportSummaryText, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}" />
+
+                        <!-- Tabel Ringkasan Per Sheet -->
+                        <Border
+                            Padding="8"
+                            Background="{ThemeResource CardSubtleBrush}"
+                            CornerRadius="6"
+                            Visibility="{x:Bind ViewModel.ImportSummaryText, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}">
+                            <StackPanel Spacing="6">
+                                <Grid ColumnSpacing="8" Padding="4,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="54" />
+                                        <ColumnDefinition Width="54" />
+                                        <ColumnDefinition Width="54" />
+                                        <ColumnDefinition Width="54" />
+                                        <ColumnDefinition Width="54" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Sheet" />
+                                    <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Baris" />
+                                    <TextBlock Grid.Column="2" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Baru" />
+                                    <TextBlock Grid.Column="3" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Ubah" />
+                                    <TextBlock Grid.Column="4" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Lewat" />
+                                    <TextBlock Grid.Column="5" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Error" />
+                                </Grid>
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.ImportSheetSummaries}">
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="api:ExcelSheetImportSummaryDto">
+                                            <Grid ColumnSpacing="8" Padding="4,3">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="54" />
+                                                    <ColumnDefinition Width="54" />
+                                                    <ColumnDefinition Width="54" />
+                                                    <ColumnDefinition Width="54" />
+                                                    <ColumnDefinition Width="54" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0" FontSize="12" FontWeight="Medium" Text="{x:Bind SheetName}" />
+                                                <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontSize="12" Text="{x:Bind TotalRows}" />
+                                                <TextBlock Grid.Column="2" HorizontalAlignment="Right" FontSize="12" Text="{x:Bind Inserted}" />
+                                                <TextBlock Grid.Column="3" HorizontalAlignment="Right" FontSize="12" Text="{x:Bind Updated}" />
+                                                <TextBlock Grid.Column="4" HorizontalAlignment="Right" FontSize="12" Text="{x:Bind Skipped}" />
+                                                <TextBlock Grid.Column="5" HorizontalAlignment="Right" FontSize="12" Text="{x:Bind Errors}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Daftar Peringatan / Error Baris -->
+                        <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasImportIssues, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="Catatan / Error Baris:" />
+                            <ScrollViewer MaxHeight="160">
+                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.ImportIssueLines}">
+                                    <ItemsRepeater.ItemTemplate>
+                                        <DataTemplate x:DataType="x:String">
+                                            <TextBlock FontSize="11" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind}" TextWrapping="Wrap" />
+                                        </DataTemplate>
+                                    </ItemsRepeater.ItemTemplate>
+                                </ItemsRepeater>
+                            </ScrollViewer>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </ScrollViewer>
 
         <!-- List User / Log / Backup -->
         <Border

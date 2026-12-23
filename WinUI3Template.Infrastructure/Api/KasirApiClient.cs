@@ -473,6 +473,59 @@ public sealed class KasirApiClient : IKasirApiClient
         return await resp.Content.ReadAsStringAsync(ct);
     }
 
+    public Task<ApiResponse<byte[]>> DownloadExcelExportAsync(
+        string sheets = "all",
+        string format = "xlsx",
+        bool includeInactive = false,
+        CancellationToken ct = default)
+    {
+        var qs = $"/api/admin/excel/export?sheets={Uri.EscapeDataString(string.IsNullOrWhiteSpace(sheets) ? "all" : sheets)}" +
+                 $"&format={Uri.EscapeDataString(format)}&includeInactive={includeInactive.ToString().ToLowerInvariant()}";
+        return DownloadBytesAsync(qs, ct);
+    }
+
+    public Task<ApiResponse<byte[]>> DownloadExcelTemplateAsync(
+        string sheets = "all",
+        string format = "xlsx",
+        CancellationToken ct = default)
+    {
+        var qs = $"/api/admin/excel/template?sheets={Uri.EscapeDataString(string.IsNullOrWhiteSpace(sheets) ? "all" : sheets)}" +
+                 $"&format={Uri.EscapeDataString(format)}";
+        return DownloadBytesAsync(qs, ct);
+    }
+
+    public async Task<ApiResponse<ExcelImportResultDto>> ImportExcelAsync(
+        string filePath,
+        bool dryRun = true,
+        string sheets = "all",
+        bool updateExisting = true,
+        bool updateStock = false,
+        CancellationToken ct = default)
+    {
+        try
+        {
+            using var form = new MultipartFormDataContent();
+            await using var fs = File.OpenRead(filePath);
+            using var fileContent = new StreamContent(fs);
+            form.Add(fileContent, "file", Path.GetFileName(filePath));
+
+            var qs = $"/api/admin/excel/import?dryRun={dryRun.ToString().ToLowerInvariant()}" +
+                     $"&sheets={Uri.EscapeDataString(string.IsNullOrWhiteSpace(sheets) ? "all" : sheets)}" +
+                     $"&updateExisting={updateExisting.ToString().ToLowerInvariant()}" +
+                     $"&updateStock={updateStock.ToString().ToLowerInvariant()}";
+
+            using var req = CreateRequest(HttpMethod.Post, qs);
+            req.Content = form;
+
+            using var resp = await _http.SendAsync(req, ct);
+            return await ParseResponseAsync<ExcelImportResultDto>(resp, ct);
+        }
+        catch (Exception ex)
+        {
+            return new ApiResponse<ExcelImportResultDto> { Success = false, Error = ex.Message };
+        }
+    }
+
     public async Task<ApiResponse<byte[]>> DownloadBytesAsync(string endpoint, CancellationToken ct = default)
     {
         try

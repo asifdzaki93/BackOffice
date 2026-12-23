@@ -66,7 +66,33 @@ public partial class AdminPageViewModel : ObservableRecipient
     public bool IsSettingsTab => SelectedTabIndex == 1;
     public bool IsLogsTab => SelectedTabIndex == 2;
     public bool IsMaintenanceTab => SelectedTabIndex == 3;
+    public bool IsExcelTab => SelectedTabIndex == 4;
     public bool IsListTab => SelectedTabIndex is 0 or 2 or 3;
+
+    // ==================== EXCEL EXPORT / IMPORT STATE ====================
+    [ObservableProperty] private int _excelFormatIndex; // 0 = xlsx, 1 = xls
+    [ObservableProperty] private bool _excelIncludeInactive;
+    [ObservableProperty] private bool _sheetBarang = true;
+    [ObservableProperty] private bool _sheetKonversi = true;
+    [ObservableProperty] private bool _sheetDivisi = true;
+    [ObservableProperty] private bool _sheetSatuan = true;
+    [ObservableProperty] private bool _sheetKelompok = true;
+    [ObservableProperty] private bool _sheetPemasok = true;
+    [ObservableProperty] private bool _sheetKaryawan = true;
+    [ObservableProperty] private bool _sheetPelanggan = true;
+
+    [ObservableProperty] private string _selectedExcelFilePath = string.Empty;
+    [ObservableProperty] private string _selectedExcelFileName = "Belum ada file dipilih";
+    [ObservableProperty] private bool _importUpdateExisting = true;
+    [ObservableProperty] private bool _importUpdateStock;
+    [ObservableProperty] private bool _hasImportPreview;
+    [ObservableProperty] private string _importSummaryText = string.Empty;
+    [ObservableProperty] private ExcelImportResultDto? _lastImportResult;
+
+    public ObservableCollection<ExcelSheetImportSummaryDto> ImportSheetSummaries { get; } = [];
+    public ObservableCollection<string> ImportIssueLines { get; } = [];
+    public bool HasImportIssues => ImportIssueLines.Count > 0;
+    public string SelectedExcelFormat => ExcelFormatIndex == 1 ? "xls" : "xlsx";
 
     public AdminPageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
     {
@@ -81,6 +107,7 @@ public partial class AdminPageViewModel : ObservableRecipient
         OnPropertyChanged(nameof(IsSettingsTab));
         OnPropertyChanged(nameof(IsLogsTab));
         OnPropertyChanged(nameof(IsMaintenanceTab));
+        OnPropertyChanged(nameof(IsExcelTab));
         OnPropertyChanged(nameof(IsListTab));
         SortColumn = value == 3 ? "col3" : "col1";
         SortDescending = value is 2 or 3;
@@ -302,5 +329,140 @@ public partial class AdminPageViewModel : ObservableRecipient
         if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menyimpan hak akses."; return false; }
         StatusMessage = $"Hak akses {usrId} diperbarui.";
         return true;
+    }
+
+    // ==================== EXCEL EXPORT / IMPORT METHODS ====================
+
+    public string BuildSelectedSheetsParam()
+    {
+        var list = new List<string>();
+        if (SheetBarang) list.Add("Barang");
+        if (SheetKonversi) list.Add("Konversi");
+        if (SheetDivisi) list.Add("Divisi");
+        if (SheetSatuan) list.Add("Satuan");
+        if (SheetKelompok) list.Add("Kelompok");
+        if (SheetPemasok) list.Add("Pemasok");
+        if (SheetKaryawan) list.Add("Karyawan");
+        if (SheetPelanggan) list.Add("Pelanggan");
+        return list.Count == 8 ? "all" : string.Join(",", list);
+    }
+
+    [RelayCommand]
+    private void SelectAllExcelSheets()
+    {
+        SheetBarang = SheetKonversi = SheetDivisi = SheetSatuan =
+            SheetKelompok = SheetPemasok = SheetKaryawan = SheetPelanggan = true;
+    }
+
+    public async Task<byte[]?> DownloadExcelAsync(bool templateOnly)
+    {
+        var sheets = BuildSelectedSheetsParam();
+        if (string.IsNullOrWhiteSpace(sheets))
+        {
+            ErrorMessage = "Pilih minimal satu sheet untuk diekspor.";
+            return null;
+        }
+
+        IsBusy = true;
+        ErrorMessage = null;
+        StatusMessage = null;
+        try
+        {
+            var res = templateOnly
+                ? await _apiClient.DownloadExcelTemplateAsync(sheets, SelectedExcelFormat)
+                : await _apiClient.DownloadExcelExportAsync(sheets, SelectedExcelFormat, ExcelIncludeInactive);
+
+            if (!res.Success || res.Data is null)
+            {
+                ErrorKind = res.ErrorKind;
+                ErrorMessage = res.Error ?? "Gagal mengunduh file Excel.";
+                return null;
+            }
+            return res.Data;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public void SetSelectedImportFile(string path)
+    {
+        SelectedExcelFilePath = path;
+        SelectedExcelFileName = Path.GetFileName(path);
+        HasImportPreview = false;
+        LastImportResult = null;
+        ImportSummaryText = string.Empty;
+        ImportSheetSummaries.Clear();
+        ImportIssueLines.Clear();
+        OnPropertyChanged(nameof(HasImportIssues));
+    }
+
+    public async Task<ExcelImportResultDto?> RunExcelImportAsync(bool dryRun)
+    {
+        if (string.IsNullOrWhiteSpace(SelectedExcelFilePath) || !File.Exists(SelectedExcelFilePath))
+        {
+            ErrorMessage = "Pilih file Excel (.xlsx atau .xls) terlebih dahulu.";
+            return null;
+        }
+
+        var sheets = BuildSelectedSheetsParam();
+        if (string.IsNullOrWhiteSpace(sheets))
+        {
+            ErrorMessage = "Pilih minimal satu sheet untuk diimpor.";
+            return null;
+        }
+
+        IsBusy = true;
+        ErrorMessage = null;
+        StatusMessage = null;
+        try
+        {
+            var res = await _apiClient.ImportExcelAsync(
+                filePath: SelectedExcelFilePath,
+                dryRun: dryRun,
+                sheets: sheets,
+                updateExisting: ImportUpdateExisting,
+                updateStock: ImportUpdateStock);
+
+            if (!res.Success || res.Data is null)
+            {
+                ErrorKind = res.ErrorKind;
+                ErrorMessage = res.Error ?? "Gagal memproses impor Excel.";
+                return null;
+            }
+
+            var data = res.Data;
+            LastImportResult = data;
+            ImportSheetSummaries.Clear();
+            ImportIssueLines.Clear();
+
+            foreach (var s in data.Sheets)
+            {
+                ImportSheetSummaries.Add(s);
+                foreach (var issue in s.Issues)
+                    ImportIssueLines.Add($"[{s.SheetName} Baris {issue.RowNumber}] {(string.IsNullOrWhiteSpace(issue.Code) ? "" : $"({issue.Code}) ")}{issue.Message}");
+            }
+            OnPropertyChanged(nameof(HasImportIssues));
+
+            if (dryRun)
+            {
+                HasImportPreview = true;
+                ImportSummaryText = $"Pratinjau selesai ({data.Format.ToUpperInvariant()}): {data.TotalRows} baris dibaca — +{data.TotalInserted} baru, ~{data.TotalUpdated} diubah, {data.TotalSkipped} dilewati, {data.TotalErrors} error.";
+                StatusMessage = ImportSummaryText;
+            }
+            else
+            {
+                HasImportPreview = false;
+                ImportSummaryText = $"Impor berhasil disimpan ke database: +{data.TotalInserted} baru, ~{data.TotalUpdated} diubah, {data.TotalSkipped} dilewati, {data.TotalErrors} error.";
+                StatusMessage = ImportSummaryText;
+            }
+
+            return data;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 }

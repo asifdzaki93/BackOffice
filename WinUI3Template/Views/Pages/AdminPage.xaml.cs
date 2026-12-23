@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.DependencyInjection;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.Storage.Pickers;
 using WinUI3Template.Infrastructure.Api.Models;
 using WinUI3Template.ViewModels.Pages;
 
@@ -37,6 +38,76 @@ public sealed partial class AdminPage : Page
 
     private async void Retry_Click(object sender, RoutedEventArgs e) =>
         await ViewModel.LoadCommand.ExecuteAsync(null);
+
+    private async void ExportExcel_Click(object sender, RoutedEventArgs e) =>
+        await SaveExcelExportAsync(templateOnly: false);
+
+    private async void DownloadExcelTemplate_Click(object sender, RoutedEventArgs e) =>
+        await SaveExcelExportAsync(templateOnly: true);
+
+    private async Task SaveExcelExportAsync(bool templateOnly)
+    {
+        var bytes = await ViewModel.DownloadExcelAsync(templateOnly);
+        if (bytes is null) return;
+
+        var ext = ViewModel.SelectedExcelFormat;
+        var picker = new FileSavePicker();
+        if (ext == "xls")
+            picker.FileTypeChoices.Add("Excel 97-2003 (Kompatibel KASIR.exe)", [".xls"]);
+        else
+            picker.FileTypeChoices.Add("Excel Workbook", [".xlsx"]);
+
+        picker.SuggestedFileName = $"{(templateOnly ? "Template_SIMPOS" : "Export_Master_SIMPOS")}_{DateTime.Now:yyyyMMdd_HHmm}";
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
+
+        var file = await picker.PickSaveFileAsync();
+        if (file is null) return;
+
+        await File.WriteAllBytesAsync(file.Path, bytes);
+        ViewModel.StatusMessage = $"File Excel berhasil disimpan ke: {file.Path}";
+    }
+
+    private async void PickExcelImportFile_Click(object sender, RoutedEventArgs e)
+    {
+        var picker = new FileOpenPicker();
+        picker.FileTypeFilter.Add(".xlsx");
+        picker.FileTypeFilter.Add(".xls");
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
+
+        var file = await picker.PickSingleFileAsync();
+        if (file is not null)
+            ViewModel.SetSelectedImportFile(file.Path);
+    }
+
+    private async void PreviewExcelImport_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.RunExcelImportAsync(dryRun: true);
+
+    private async void CommitExcelImport_Click(object sender, RoutedEventArgs e)
+    {
+        var preview = ViewModel.LastImportResult;
+        if (preview is null) return;
+
+        var stockNote = ViewModel.ImportUpdateStock
+            ? "\n\nPERINGATAN: Opsi timpa stok berjalan AKTIF — stok barang lama akan diubah mengikuti kolom STOK OPNAME."
+            : "\n\nStok berjalan barang lama aman (tidak ditimpa).";
+
+        var confirm = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = "Konfirmasi Impor Data Excel",
+            Content = $"Terapkan perubahan dari '{preview.FileName}' ke DATA.FDB?\n\n" +
+                      $"• Data baru ditambahkan: {preview.TotalInserted}\n" +
+                      $"• Data eksisting diperbarui: {preview.TotalUpdated}\n" +
+                      $"• Baris dilewati: {preview.TotalSkipped}\n" +
+                      $"• Error validasi: {preview.TotalErrors}" + stockNote,
+            PrimaryButtonText = "Ya, Terapkan Impor",
+            CloseButtonText = "Batal",
+            DefaultButton = ContentDialogButton.Close
+        };
+
+        if (await confirm.ShowAsync() == ContentDialogResult.Primary)
+            await ViewModel.RunExcelImportAsync(dryRun: false);
+    }
 
     private async void AddUser_Click(object sender, RoutedEventArgs e) =>
         await ShowUserDialogAsync(null);

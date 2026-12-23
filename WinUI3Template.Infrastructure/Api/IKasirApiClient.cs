@@ -144,5 +144,10 @@ public interface IKasirApiClient
     Task<ApiResponse<object>> DeleteAsync(string endpoint, CancellationToken ct = default);
     Task<string> DownloadCsvAsync(string endpoint, CancellationToken ct = default);
     Task<ApiResponse<byte[]>> DownloadBytesAsync(string endpoint, CancellationToken ct = default);
+
+    // Excel Export / Import (8-Sheet SIMPOS Template)
+    Task<ApiResponse<byte[]>> DownloadExcelExportAsync(string sheets = "all", string format = "xlsx", bool includeInactive = false, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadExcelTemplateAsync(string sheets = "all", string format = "xlsx", CancellationToken ct = default);
+    Task<ApiResponse<ExcelImportResultDto>> ImportExcelAsync(string filePath, bool dryRun = true, string sheets = "all", bool updateExisting = true, bool updateStock = false, CancellationToken ct = default);
 }
 
