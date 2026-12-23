@@ -102,20 +102,135 @@ public sealed partial class SalesPage : Page
     {
         var row = ViewModel.GetSelectedRow();
         if (row is null) return;
-        var setoranKe = new NumberBox { Header = "Cicilan Ke", Value = 1, Minimum = 1 };
-        var jmlBayar = new NumberBox { Header = "Jumlah Bayar", Value = (double)row.Raw.GetDecimal("JML_SALDO") };
-        var potongan = new NumberBox { Header = "Potongan", Value = 0 };
-        var ket = new TextBox { Header = "Keterangan", PlaceholderText = "Opsional" };
-        var panel = new StackPanel { Spacing = 8, Children = { setoranKe, jmlBayar, potongan, ket } };
+        await ShowInstallmentPayDialogAsync(row.Notrans, ViewModel.GetNextUnpaidInstallment());
+    }
 
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Bayar Piutang: {row.Notrans}", Content = panel, PrimaryButtonText = "Bayar", CloseButtonText = "Batal" };
+    private async void PayInstallment_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is InstallmentScheduleItem item && !string.IsNullOrWhiteSpace(ViewModel.DetailNotrans))
+            await ShowInstallmentPayDialogAsync(ViewModel.DetailNotrans, item);
+    }
+
+    private async Task ShowInstallmentPayDialogAsync(string notrans, InstallmentScheduleItem? term)
+    {
+        var idCulture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
+        decimal sisaNota = ViewModel.DetailSisaPiutangValue > 0
+            ? ViewModel.DetailSisaPiutangValue
+            : (ViewModel.GetSelectedRow()?.Raw.GetDecimal("JML_SALDO") ?? 0m);
+        decimal sisaTermin = term is not null && term.Sisa > 0 ? term.Sisa : sisaNota;
+        int setoranKeVal = term?.SetoranKe ?? 1;
+        int totalTermin = Math.Max(ViewModel.DetailJmlCicilan, setoranKeVal);
+
+        var headerInfo = new TextBlock
+        {
+            Text = $"{ViewModel.DetailPelanggan} · {notrans}\n" +
+                   $"Termin: Cicilan #{setoranKeVal} dari {totalTermin}" +
+                   (string.IsNullOrWhiteSpace(term?.TglJatuhTempo) ? "" : $" · Jth Tempo: {term.TglJatuhTempo}") +
+                   $"\nSisa Termin: Rp {sisaTermin.ToString("N0", idCulture)}  |  Sisa Total Nota: Rp {sisaNota.ToString("N0", idCulture)}",
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap
+        };
+
+        var jmlBayar = new NumberBox
+        {
+            Header = "Nominal Bayar (Rp)",
+            Value = (double)sisaTermin,
+            Minimum = 0,
+            SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact
+        };
+
+        var quickPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var btnTermin = new Button { Content = "Sesuai Termin", Padding = new Thickness(10, 4, 10, 4) };
+        var btnHalf = new Button { Content = "50%", Padding = new Thickness(10, 4, 10, 4) };
+        var btnFull = new Button { Content = "Bayar Penuh Nota", Padding = new Thickness(10, 4, 10, 4) };
+        btnTermin.Click += (_, _) => jmlBayar.Value = (double)sisaTermin;
+        btnHalf.Click += (_, _) => jmlBayar.Value = (double)Math.Round(sisaTermin / 2m, 0);
+        btnFull.Click += (_, _) => jmlBayar.Value = (double)sisaNota;
+        quickPanel.Children.Add(btnTermin);
+        quickPanel.Children.Add(btnHalf);
+        quickPanel.Children.Add(btnFull);
+
+        var metode = new ComboBox
+        {
+            Header = "Metode Pembayaran",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            ItemsSource = ViewModel.PaymentMethodOptions,
+            SelectedIndex = 0
+        };
+
+        var tglBayar = new CalendarDatePicker
+        {
+            Header = "Tanggal Bayar",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Date = DateTimeOffset.Now
+        };
+
+        var potongan = new NumberBox { Header = "Potongan (Rp)", Value = 0, Minimum = 0 };
+        var denda = new NumberBox { Header = "Denda (Rp)", Value = 0, Minimum = 0 };
+        var potDendaGrid = new Grid { ColumnSpacing = 8 };
+        potDendaGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        potDendaGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        potDendaGrid.Children.Add(potongan);
+        Grid.SetColumn(denda, 1);
+        potDendaGrid.Children.Add(denda);
+
+        var noRef = new TextBox { Header = "No. Ref / Bank (Opsional)", PlaceholderText = "Mis. BCA / Ref QRIS" };
+        var ket = new TextBox { Header = "Keterangan (Opsional)", PlaceholderText = "Catatan pelunasan" };
+
+        var previewText = new TextBlock { FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+        void UpdatePreview()
+        {
+            decimal byr = double.IsNaN(jmlBayar.Value) ? 0m : (decimal)jmlBayar.Value;
+            decimal pot = double.IsNaN(potongan.Value) ? 0m : (decimal)potongan.Value;
+            decimal dnd = double.IsNaN(denda.Value) ? 0m : (decimal)denda.Value;
+            decimal kasMasuk = Math.Max(0m, byr + dnd);
+            decimal estTermin = Math.Max(0m, sisaTermin - byr - pot);
+            decimal estNota = Math.Max(0m, sisaNota - byr - pot);
+            previewText.Text = $"Total Kas Diterima: Rp {kasMasuk.ToString("N0", idCulture)}\n" +
+                               $"Est. Sisa Termin: Rp {estTermin.ToString("N0", idCulture)}  ·  Est. Sisa Piutang: Rp {estNota.ToString("N0", idCulture)}";
+        }
+        jmlBayar.ValueChanged += (_, _) => UpdatePreview();
+        potongan.ValueChanged += (_, _) => UpdatePreview();
+        denda.ValueChanged += (_, _) => UpdatePreview();
+        UpdatePreview();
+
+        var panel = new StackPanel
+        {
+            Spacing = 10,
+            MinWidth = 380,
+            Children = { headerInfo, jmlBayar, quickPanel, metode, tglBayar, potDendaGrid, noRef, ket, previewText }
+        };
+
+        var dialog = new ContentDialog
+        {
+            XamlRoot = XamlRoot,
+            Title = $"Pelunasan Cicilan #{setoranKeVal} — {notrans}",
+            Content = new ScrollViewer { MaxHeight = 520, Content = panel },
+            PrimaryButtonText = "Simpan Pelunasan",
+            CloseButtonText = "Batal",
+            DefaultButton = ContentDialogButton.Primary
+        };
+
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
-            await ViewModel.PayReceivableAsync(row.Notrans, new InstallmentPayRequest
+            decimal byr = double.IsNaN(jmlBayar.Value) ? 0m : (decimal)jmlBayar.Value;
+            decimal pot = double.IsNaN(potongan.Value) ? 0m : (decimal)potongan.Value;
+            decimal dnd = double.IsNaN(denda.Value) ? 0m : (decimal)denda.Value;
+            if (byr <= 0 && pot <= 0)
             {
-                SetoranKe = (int)setoranKe.Value,
-                JmlBayar = (decimal)jmlBayar.Value,
-                Potongan = (decimal)potongan.Value,
+                ViewModel.ErrorMessage = "Nominal bayar atau potongan harus lebih dari Rp 0.";
+                return;
+            }
+
+            await ViewModel.PayReceivableAsync(notrans, new InstallmentPayRequest
+            {
+                SetoranKe = setoranKeVal,
+                JmlBayar = byr,
+                Potongan = pot,
+                Denda = dnd,
+                CaraBayar = metode.SelectedItem?.ToString() ?? "Tunai",
+                TglBayar = tglBayar.Date?.DateTime.Date ?? DateTime.Today,
+                NoRef = string.IsNullOrWhiteSpace(noRef.Text) ? null : noRef.Text.Trim(),
                 Keterangan = ket.Text.Trim()
             });
         }
