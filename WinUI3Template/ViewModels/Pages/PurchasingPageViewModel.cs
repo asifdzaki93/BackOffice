@@ -135,6 +135,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
     [ObservableProperty] private bool _detailCanDeletePo;
     [ObservableProperty] private bool _detailCanReturn;
     [ObservableProperty] private bool _detailCanDeleteGiro;
+    [ObservableProperty] private bool _detailCanSettleConsignment;
     [ObservableProperty] private bool _detailCanPay;
     [ObservableProperty] private bool _detailCanPrintPdf;
     [ObservableProperty] private string _sortColumn = "col2";
@@ -158,6 +159,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
     public bool CanPayables => _sessionService.HasAnyMenuAccess("MN0059", "MN0028");
     public bool CanReturns => _sessionService.HasMenuAccess("MN0031");
     public bool CanGiro => _sessionService.HasMenuAccess("MN0113");
+    public bool CanConsignment => _sessionService.HasAnyMenuAccess("MN0036", "MN0038");
     public bool CanAddInCurrentTab => SelectedTabIndex is 0 or 2 or 3;
     public bool IsDateFilterVisible => SelectedTabIndex is 0 or 2;
     public bool IsReceiptsTab => SelectedTabIndex == 0;
@@ -373,6 +375,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
                 case 1: await LoadPayablesAsync(); break;
                 case 2: await LoadReturnsAsync(); break;
                 case 3: await LoadGirosAsync(); break;
+                case 4: await LoadConsignmentsAsync(); break;
             }
         }
         finally { IsBusy = false; }
@@ -552,6 +555,36 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         SubtitleText = $"Menampilkan bertahap ({list.Count:N0} bilyet giro)";
     }
 
+    private async Task LoadConsignmentsAsync()
+    {
+        var supKode = SelectedSupplierOption?.Kode;
+        var supParam = string.IsNullOrWhiteSpace(supKode) ? "" : $"?supplier={Uri.EscapeDataString(supKode.Trim())}";
+        var res = await _apiClient.GetRowsAsync($"/api/purchasing/consignments{supParam}");
+        if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat data konsinyasi."; return; }
+
+        var list = new List<PurchasingRowModel>();
+        foreach (var r in res.Data)
+        {
+            var kd = r.GetString("KODE_BARANG");
+            var nm = r.GetString("NAMA_BARANG");
+            var sup = r.GetString("NAMA_PEMASOK", r.GetString("KODE_PEMASOK"));
+            decimal keluar = r.GetDecimal("STOK_KELUAR");
+            decimal stok = r.GetDecimal("STOK_AKHIR");
+            decimal hrgBeli = r.GetDecimal("HRG_BELI");
+            if (!Matches(kd, $"{nm} {sup}")) continue;
+            list.Add(new PurchasingRowModel(kd, $"Terjual: {keluar:0.##}", sup, nm, $"Rp {(keluar * hrgBeli).ToString("N0", IdCulture)}", $"Stok: {stok:0.##}", false, false, r));
+        }
+        list = SortPurchasingRows(list);
+        var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
+        {
+            var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
+            return Task.FromResult<(IReadOnlyList<PurchasingRowModel>, bool)>((slice, page * limit < list.Count));
+        }, pageSize: 50);
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
+        SubtitleText = $"Menampilkan bertahap ({list.Count:N0} item konsinyasi)";
+    }
+
     private List<PurchasingRowModel> SortPurchasingRows(List<PurchasingRowModel> list)
     {
         Func<PurchasingRowModel, string?> selector = SortColumn switch
@@ -582,6 +615,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         DetailCanDeletePo = SelectedTabIndex == 0 && row.CanReceivePo;
         DetailCanReturn = SelectedTabIndex == 0 && !row.CanReceivePo && CanReturns;
         DetailCanDeleteGiro = SelectedTabIndex == 3 && CanGiro;
+        DetailCanSettleConsignment = SelectedTabIndex == 4 && CanConsignment;
         DetailCanPay = row.CanPayDebt;
         DetailCanPrintPdf = SelectedTabIndex is 0 or 1 or 2;
         DetailItems.Clear();
@@ -820,6 +854,26 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         var res = await _apiClient.PostAsync("/api/purchasing/giro", req);
         if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menyimpan bilyet giro."; return false; }
         StatusMessage = $"Bilyet Giro {req.NoBg} disimpan.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> UpdateGiroAsync(string noBg, decimal? jmlBg, DateTime? jatuhTempo, string? noRef, string? keterangan)
+    {
+        var res = await _apiClient.PutAsync($"/api/purchasing/giro/{Uri.EscapeDataString(noBg)}", new { jmlBg, jatuhTempo, noRef, keterangan });
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal memperbarui bilyet giro."; return false; }
+        StatusMessage = $"Bilyet Giro {noBg} berhasil diperbarui.";
+        IsDetailOpen = false;
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> SettleConsignmentAsync(string kodePemasok, decimal nominal, string kelompokKas, string? keterangan)
+    {
+        var res = await _apiClient.PostAsync("/api/purchasing/consignments/settle", new { kodePemasok, nominal, kelompokKas, keterangan });
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal mencatat settlement konsinyasi."; return false; }
+        StatusMessage = $"Settlement konsinyasi {kodePemasok} (Rp {nominal:N0}) tercatat.";
+        IsDetailOpen = false;
         await LoadAsync();
         return true;
     }

@@ -98,6 +98,50 @@ public sealed partial class PurchasingPage : Page
         await ViewModel.DeleteGiroAsync(row.Nomor);
     }
 
+    private async void EditGiroDetail_Click(object sender, RoutedEventArgs e)
+    {
+        var row = ViewModel.GetSelectedRow();
+        if (row is null) return;
+        var jmlBox = new NumberBox { Header = "Nominal Giro (Rp)", Minimum = 0, Value = (double)row.Raw.GetDecimal("JML_BG") };
+        var jtPicker = new CalendarDatePicker { Header = "Tanggal Jatuh Tempo", HorizontalAlignment = HorizontalAlignment.Stretch };
+        if (DateTime.TryParse(row.Tanggal, out var dt)) jtPicker.Date = new DateTimeOffset(dt);
+        var refBox = new TextBox { Header = "No. Referensi", Text = row.Pihak };
+        var ketBox = new TextBox { Header = "Keterangan / Status (Cair/Tolak/Pending)", Text = row.Info };
+        var panel = new StackPanel { Spacing = 8, Children = { jmlBox, jtPicker, refBox, ketBox } };
+
+        var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Edit Bilyet Giro — {row.Nomor}", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
+        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        {
+            await ViewModel.UpdateGiroAsync(
+                row.Nomor,
+                double.IsNaN(jmlBox.Value) ? null : (decimal)jmlBox.Value,
+                jtPicker.Date?.Date,
+                refBox.Text?.Trim(),
+                ketBox.Text?.Trim());
+        }
+    }
+
+    private async void SettleConsignmentDetail_Click(object sender, RoutedEventArgs e)
+    {
+        var row = ViewModel.GetSelectedRow();
+        if (row is null) return;
+        string kdPemasok = row.Raw.GetString("KODE_PEMASOK");
+        if (string.IsNullOrWhiteSpace(kdPemasok)) kdPemasok = row.Pihak;
+
+        var nomBox = new NumberBox { Header = "Nominal Settlement (Rp)", Minimum = 1, Value = (double)(row.Raw.GetDecimal("STOK_KELUAR") * row.Raw.GetDecimal("HRG_BELI")) };
+        var kasBox = new ComboBox { Header = "Kelompok Kas", HorizontalAlignment = HorizontalAlignment.Stretch };
+        kasBox.Items.Add("Kantor"); kasBox.Items.Add("Bank"); kasBox.SelectedIndex = 0;
+        var ketBox = new TextBox { Header = "Keterangan", PlaceholderText = $"Settlement konsinyasi {row.Nomor}" };
+        var panel = new StackPanel { Spacing = 8, Children = { nomBox, kasBox, ketBox } };
+
+        var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Settlement Konsinyasi — {kdPemasok}", Content = panel, PrimaryButtonText = "Catat Settlement", CloseButtonText = "Batal" };
+        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        {
+            decimal nom = double.IsNaN(nomBox.Value) ? 0m : (decimal)nomBox.Value;
+            await ViewModel.SettleConsignmentAsync(kdPemasok, nom, kasBox.SelectedItem?.ToString() ?? "Kantor", ketBox.Text?.Trim());
+        }
+    }
+
     private async void ReturnPurchase_Click(object sender, RoutedEventArgs e)
     {
         var items = ViewModel.CurrentReturnableItems;

@@ -36,6 +36,8 @@
                 <SelectorBarItem Tag="2" Text="Mutasi Cabang" Visibility="{x:Bind ViewModel.CanBranchMut, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem Tag="3" Text="Promo" Visibility="{x:Bind ViewModel.CanPromo, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem Tag="4" Text="Voucher" Visibility="{x:Bind ViewModel.CanVoucher, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="5" Text="Histori Opname" Visibility="{x:Bind ViewModel.CanOpname, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="6" Text="Mutasi Gudang" Visibility="{x:Bind ViewModel.CanWarehouseMut, Converter={StaticResource BoolToVisibilityConverter}}" />
             </SelectorBar>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -55,6 +57,15 @@
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8AB;" />
                         <TextBlock FontSize="12" Text="Mutasi" />
                     </StackPanel>
+                </Button>
+                <Button Click="ReceiveBranch_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Konfirmasi terima mutasi cabang" Visibility="{x:Bind ViewModel.CanReceiveSelectedBranch, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock FontSize="12" Text="Terima Mutasi" />
+                </Button>
+                <Button Click="EditSelected_Click" ToolTipService.ToolTip="Edit baris terpilih" Visibility="{x:Bind ViewModel.CanEditSelectedPromoOrVoucher, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock FontSize="12" Text="Edit" />
+                </Button>
+                <Button Click="DeleteSelected_Click" ToolTipService.ToolTip="Hapus baris terpilih" Visibility="{x:Bind ViewModel.CanEditSelectedPromoOrVoucher, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <TextBlock FontSize="12" Text="Hapus" />
                 </Button>
                 <Button Click="Add_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Tambah data baru" Visibility="{x:Bind ViewModel.CanAddInTab, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -113,7 +124,8 @@
                     Grid.Row="1"
                     IncrementalLoadingThreshold="2"
                     ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
-                    SelectionMode="None">
+                    SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=TwoWay}"
+                    SelectionMode="Single">
                     <ListView.ItemTemplate>
                         <DataTemplate x:DataType="vm:InventoryRowModel">
                             <Grid Padding="6,8" ColumnSpacing="8">

@@ -49,7 +49,7 @@ public partial class FinancePageViewModel : ObservableRecipient
     public bool CanTransferCash => _sessionService.HasMenuAccess("MN0024");
     public bool CanDeposits => _sessionService.HasMenuAccess("MN0101");
     public bool IsPettyCashTab => SelectedTabIndex == 0;
-    public bool CanAddInTab => SelectedTabIndex is 0 or 2;
+    public bool CanAddInTab => SelectedTabIndex is 0 or 1;
 
     public FinancePageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
     {
@@ -73,8 +73,7 @@ public partial class FinancePageViewModel : ObservableRecipient
         (Col1Header, Col2Header, Col3Header, Col4Header, Col5Header) = tabIndex switch
         {
             0 => ("Tanggal", "Jenis", "Keterangan", "Nominal", "Saldo"),
-            1 => ("Tgl Buka", "Kasir", "Saldo Awal", "Tunai Aktual", "Status"),
-            2 => ("Tgl Setor", "Kasir", "Catatan", "Jml Setor", "Status"),
+            1 => ("Tgl Setor", "Kasir", "Catatan", "Jml Setor", "Status"),
             _ => ("Tanggal", "Jenis", "Keterangan", "Nominal", "Status")
         };
     }
@@ -129,8 +128,7 @@ public partial class FinancePageViewModel : ObservableRecipient
             switch (SelectedTabIndex)
             {
                 case 0: await LoadPettyCashAsync(); break;
-                case 1: await LoadShiftsAsync(); break;
-                case 2: await LoadDepositsAsync(); break;
+                case 1: await LoadDepositsAsync(); break;
             }
         }
         finally
@@ -166,23 +164,6 @@ public partial class FinancePageViewModel : ObservableRecipient
         ApplySortInPlace();
     }
 
-    private async Task LoadShiftsAsync()
-    {
-        var res = await _apiClient.GetRowsAsync("/api/cash/shifts");
-        if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat riwayat shift."; return; }
-
-        foreach (var r in res.Data)
-        {
-            Rows.Add(new FinanceRowModel(
-                r.GetString("TGL_BUKA").Split('T')[0],
-                r.GetString("USR_ID"),
-                $"Awal: Rp {r.GetDecimal("SALDO_AWAL").ToString("N0", IdCulture)}",
-                $"Tunai: Rp {r.GetDecimal("TUNAI_AKTUAL").ToString("N0", IdCulture)}",
-                r.GetInt("STATUS") == 0 ? "Terbuka" : "Ditutup"));
-        }
-        ApplySortInPlace();
-    }
-
     private async Task LoadDepositsAsync()
     {
         var res = await _apiClient.GetRowsAsync("/api/cash/deposits");
@@ -190,13 +171,21 @@ public partial class FinancePageViewModel : ObservableRecipient
 
         foreach (var r in res.Data)
         {
+            var tgl = r.GetString("TGL_KELUAR");
+            if (string.IsNullOrWhiteSpace(tgl)) tgl = r.GetString("TGL_MASUK");
+            if (string.IsNullOrWhiteSpace(tgl)) tgl = r.GetString("TGL_SETOR");
+            var kasir = r.GetString("KODE_KARYAWAN");
+            if (string.IsNullOrWhiteSpace(kasir)) kasir = r.GetString("USR_ID");
+            var status = r.GetInt("STATUS") == 1 ? "Terbuka" : "Selesai";
+
             Rows.Add(new FinanceRowModel(
-                r.GetString("TGL_SETOR").Split('T')[0],
-                r.GetString("USR_ID"),
+                tgl.Split('T')[0],
+                kasir,
                 r.GetString("CATATAN"),
                 $"Rp {r.GetDecimal("JML_SETOR").ToString("N0", IdCulture)}",
-                "Setor"));
+                status));
         }
+        ApplySortInPlace();
     }
 
     public async Task<bool> SavePettyCashAsync(PettyCashRequest req)

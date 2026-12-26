@@ -163,7 +163,7 @@ public sealed class UpsertCustomerRequest
     public decimal BatasKredit { get; set; }
     public string? JenisPelanggan { get; set; }
     public string? Plevel { get; set; } = "Level 1";
-    public int Poin { get; set; }
+    public int? Poin { get; set; }
     public DateTime? TglDaftar { get; set; }
     public DateTime? Expired { get; set; }
     public int StPoin { get; set; }

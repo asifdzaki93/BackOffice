@@ -12,7 +12,7 @@ using WinUI3Template.Models;
 
 namespace WinUI3Template.ViewModels.Pages;
 
-public sealed record InventoryRowModel(string Col1, string Col2, string Col3, string Col4, string Col5);
+public sealed record InventoryRowModel(string Col1, string Col2, string Col3, string Col4, string Col5, string Kind = "", string Key = "");
 
 public partial class InventoryPageViewModel : ObservableRecipient, INavigationAware
 {
@@ -44,6 +44,9 @@ public partial class InventoryPageViewModel : ObservableRecipient, INavigationAw
     [ObservableProperty]
     private IncrementalLoadingCollection<InventoryRowModel>? _rows;
 
+    [ObservableProperty]
+    private InventoryRowModel? _selectedRow;
+
     [ObservableProperty] private string _sortColumn = "col2";
     [ObservableProperty] private bool _sortDescending;
     [ObservableProperty] private string _col1Header = "Kode";
@@ -60,6 +63,14 @@ public partial class InventoryPageViewModel : ObservableRecipient, INavigationAw
     public bool CanVoucher => _sessionService.HasMenuAccess("MN0049");
 
     public bool CanAddInTab => SelectedTabIndex is 2 or 3 or 4;
+    public bool CanReceiveSelectedBranch => SelectedTabIndex == 2 && SelectedRow is not null && !string.Equals(SelectedRow.Col5, "Diterima", StringComparison.OrdinalIgnoreCase);
+    public bool CanEditSelectedPromoOrVoucher => SelectedTabIndex is 3 or 4 && SelectedRow is not null;
+
+    partial void OnSelectedRowChanged(InventoryRowModel? value)
+    {
+        OnPropertyChanged(nameof(CanReceiveSelectedBranch));
+        OnPropertyChanged(nameof(CanEditSelectedPromoOrVoucher));
+    }
 
     private InventoryNavigationArgs? _pendingNavArgs;
 
@@ -91,9 +102,10 @@ public partial class InventoryPageViewModel : ObservableRecipient, INavigationAw
 
     partial void OnSelectedTabIndexChanged(int value)
     {
+        SelectedRow = null;
         OnPropertyChanged(nameof(CanAddInTab));
         SortColumn = value == 1 ? "col1" : "col2";
-        SortDescending = value is 1 or 2;
+        SortDescending = value is 1 or 2 or 5 or 6;
         ApplyTabHeaders(value);
         _ = LoadAsync();
     }
@@ -104,9 +116,11 @@ public partial class InventoryPageViewModel : ObservableRecipient, INavigationAw
         {
             0 => ("Kode", "Nama Barang", "Gudang", "Stok Akhir", "Satuan"),
             1 => ("Tanggal", "No. Trans", "Periode", "Masuk / Keluar", "Saldo"),
-            2 => ("No. Mutasi", "Tanggal", "Jenis", "Rute Cabang", "Catatan"),
-            3 => ("Kode Barang", "Jenis Diskon", "Syarat Qty", "Tipe", "Status"),
+            2 => ("No. Mutasi", "Tanggal", "Jenis", "Rute Cabang", "Status"),
+            3 => ("Kode / Barang", "Detail", "Syarat / Periode", "Tipe", "Status"),
             4 => ("Kode Voucher", "Nilai", "Kuota", "Masa Berlaku", "Status"),
+            5 => ("No. Trans", "Tanggal", "Petugas", "Keterangan", "Kode"),
+            6 => ("Kode Mutasi", "Tanggal", "Asal -> Tujuan", "Petugas", "Catatan"),
             _ => ("Kode", "Keterangan", "Info", "Detail", "Status")
         };
     }
@@ -142,6 +156,8 @@ public partial class InventoryPageViewModel : ObservableRecipient, INavigationAw
                 case 2: await LoadBranchMutationsAsync(); break;
                 case 3: await LoadPromosAsync(); break;
                 case 4: await LoadVouchersAsync(); break;
+                case 5: await LoadAdjustmentsHistoryAsync(); break;
+                case 6: await LoadWarehouseMutationsHistoryAsync(); break;
             }
         }
         finally
@@ -235,12 +251,19 @@ public partial class InventoryPageViewModel : ObservableRecipient, INavigationAw
         var list = new List<InventoryRowModel>();
         foreach (var r in res.Data)
         {
+            var no = r.GetString("KODE_MUTASI");
+            if (string.IsNullOrWhiteSpace(no)) no = r.GetString("NOTRANS");
+            var tgl = r.GetString("TGL_MUTASI");
+            if (string.IsNullOrWhiteSpace(tgl)) tgl = r.GetString("TGL_TRANS");
+            var st = r.GetString("STATUS", "Selesai");
             list.Add(new InventoryRowModel(
-                r.GetString("NOTRANS"),
-                r.GetString("TGL_TRANS").Split('T')[0],
+                no,
+                tgl.Split('T')[0],
                 r.GetString("JENIS"),
                 $"{r.GetString("CABANG_ASAL")} -> {r.GetString("CABANG_TUJUAN")}",
-                r.GetString("CATATAN")));
+                st,
+                "branch",
+                no));
         }
         list = SortInventoryRows(list);
         Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
@@ -276,8 +299,78 @@ public partial class InventoryPageViewModel : ObservableRecipient, INavigationAw
                 var op = item.TryGetProperty("OPERATOR", out var p3) ? p3.GetString()?.Trim() ?? ">=" : ">=";
                 var jml = item.TryGetProperty("JUMLAH", out var p4) ? p4.ToString() : "0";
                 var st = item.TryGetProperty("STATUS", out var p5) && p5.TryGetInt32(out var s) && s == 1 ? "Aktif" : "Nonaktif";
-                list.Add(new InventoryRowModel(kb, jns, $"{op} {jml}", "Diskon Jumlah", st));
+                list.Add(new InventoryRowModel(kb, jns, $"{op} {jml}", "Diskon Jumlah", st, "qty", kb));
             }
+        }
+        if (res.Data.Fields.TryGetValue("diskonPromo", out var dp) && dp.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in dp.EnumerateArray())
+            {
+                var kd = item.TryGetProperty("KODE_PROMO", out var p1) ? p1.GetString()?.Trim() ?? "-" : "-";
+                var jp = item.TryGetProperty("JENIS_PERIODE", out var p2) ? p2.GetString()?.Trim() ?? "Per Tanggal" : "Per Tanggal";
+                var dt = item.TryGetProperty("DARI_TGL", out var p3) ? (p3.GetString() ?? "").Split('T')[0] : "";
+                var st = item.TryGetProperty("STATUS", out var p5) && p5.TryGetInt32(out var s) && s == 1 ? "Aktif" : "Nonaktif";
+                list.Add(new InventoryRowModel(kd, jp, dt, "Promo Periode", st, "promo", kd));
+            }
+        }
+        if (res.Data.Fields.TryGetValue("diskonTotal", out var dtot) && dtot.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in dtot.EnumerateArray())
+            {
+                var kd = item.TryGetProperty("KODE_PROMO", out var p1) ? p1.GetString()?.Trim() ?? "-" : "-";
+                var op = item.TryGetProperty("OPERATOR", out var p2) ? p2.GetString()?.Trim() ?? ">=" : ">=";
+                var nom = item.TryGetProperty("NOMINAL", out var p3) ? p3.ToString() : "0";
+                var st = item.TryGetProperty("STATUS", out var p5) && p5.TryGetInt32(out var s) && s == 1 ? "Aktif" : "Nonaktif";
+                list.Add(new InventoryRowModel(kd, "Total Belanja", $"{op} Rp {nom}", "Promo Total", st, "total", kd));
+            }
+        }
+        if (res.Data.Fields.TryGetValue("barangBonus", out var bb) && bb.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in bb.EnumerateArray())
+            {
+                var kb = item.TryGetProperty("KODE_BARANG", out var p1) ? p1.GetString()?.Trim() ?? "-" : "-";
+                var bonus = item.TryGetProperty("KODE_BARANG_BONUS", out var p2) ? p2.GetString()?.Trim() ?? "-" : "-";
+                var op = item.TryGetProperty("OPERATOR", out var p3) ? p3.GetString()?.Trim() ?? ">=" : ">=";
+                var jml = item.TryGetProperty("JUMLAH", out var p4) ? p4.ToString() : "0";
+                var st = item.TryGetProperty("STATUS", out var p5) && p5.TryGetInt32(out var s) && s == 1 ? "Aktif" : "Nonaktif";
+                list.Add(new InventoryRowModel(kb, $"Bonus: {bonus}", $"{op} {jml}", "Promo Bonus", st, "bonus", kb));
+            }
+        }
+        list = SortInventoryRows(list);
+        Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
+        await Rows.LoadMoreItemsAsync(100);
+    }
+
+    private async Task LoadAdjustmentsHistoryAsync()
+    {
+        var res = await _apiClient.GetRowsAsync("/api/inventory/adjustments");
+        if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat histori opname."; return; }
+
+        var list = new List<InventoryRowModel>();
+        foreach (var r in res.Data)
+        {
+            var no = r.GetString("NOTRANS");
+            var ket = r.GetString("KETERANGAN");
+            if (!Matches(no, ket)) continue;
+            list.Add(new InventoryRowModel(no, r.GetString("TGL_TRANS").Split('T')[0], r.GetString("NAMA_KARYAWAN"), ket, r.GetString("KODE")));
+        }
+        list = SortInventoryRows(list);
+        Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
+        await Rows.LoadMoreItemsAsync(100);
+    }
+
+    private async Task LoadWarehouseMutationsHistoryAsync()
+    {
+        var res = await _apiClient.GetRowsAsync("/api/inventory/warehouse-mutations");
+        if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat histori mutasi gudang."; return; }
+
+        var list = new List<InventoryRowModel>();
+        foreach (var r in res.Data)
+        {
+            var km = r.GetString("KODE_MUTASI");
+            var ket = r.GetString("CATATAN");
+            if (!Matches(km, ket)) continue;
+            list.Add(new InventoryRowModel(km, r.GetString("TGL_MUTASI").Split('T')[0], $"{r.GetString("GUDANG_ASAL")} -> {r.GetString("GUDANG_TUJUAN")}", r.GetString("MUSER"), ket));
         }
         list = SortInventoryRows(list);
         Rows = new IncrementalLoadingCollection<InventoryRowModel>((_, _) => Task.FromResult<(IReadOnlyList<InventoryRowModel>, bool)>((list, false)), 100);
@@ -338,20 +431,78 @@ public partial class InventoryPageViewModel : ObservableRecipient, INavigationAw
         return true;
     }
 
-    public async Task<bool> SavePromoQtyAsync(PromoQtyRequest req)
+    public async Task<bool> SavePromoQtyAsync(PromoQtyRequest req, bool isEdit = false)
     {
-        var res = await _apiClient.PostAsync("/api/inventory/promos/qty", req);
+        var res = isEdit
+            ? await _apiClient.PutAsync($"/api/inventory/promos/qty/{Uri.EscapeDataString(req.KodeBarang)}", req)
+            : await _apiClient.PostAsync("/api/inventory/promos/qty", req);
         if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menyimpan promo."; return false; }
         StatusMessage = "Aturan promo berhasil disimpan.";
         await LoadAsync();
         return true;
     }
 
-    public async Task<bool> SaveVoucherAsync(VoucherRequest req)
+    public async Task<bool> SavePromoPeriodAsync(object req)
     {
-        var res = await _apiClient.PostAsync("/api/inventory/vouchers", req);
+        var res = await _apiClient.PostAsync("/api/inventory/promos/promo", req);
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menyimpan promo periode."; return false; }
+        StatusMessage = "Promo periode berhasil disimpan.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> SavePromoTotalAsync(object req)
+    {
+        var res = await _apiClient.PostAsync("/api/inventory/promos/total", req);
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menyimpan promo total."; return false; }
+        StatusMessage = "Promo total belanja berhasil disimpan.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> SavePromoBonusAsync(object req)
+    {
+        var res = await _apiClient.PostAsync("/api/inventory/promos/bonus", req);
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menyimpan promo bonus."; return false; }
+        StatusMessage = "Promo bonus barang berhasil disimpan.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> DeletePromoAsync(string kind, string key)
+    {
+        var res = await _apiClient.DeleteAsync($"/api/inventory/promos/{kind}/{Uri.EscapeDataString(key)}");
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menghapus promo."; return false; }
+        StatusMessage = $"Promo {key} berhasil dihapus.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> ReceiveBranchMutationAsync(string kodeMutasi)
+    {
+        var res = await _apiClient.PutAsync($"/api/inventory/branch-mutations/{Uri.EscapeDataString(kodeMutasi)}/receive", new { });
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal konfirmasi terima mutasi cabang."; return false; }
+        StatusMessage = $"Mutasi cabang {kodeMutasi} dikonfirmasi Diterima.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> SaveVoucherAsync(VoucherRequest req, bool isEdit = false)
+    {
+        var res = isEdit
+            ? await _apiClient.PutAsync($"/api/inventory/vouchers/{Uri.EscapeDataString(req.KodeVoucher)}", req)
+            : await _apiClient.PostAsync("/api/inventory/vouchers", req);
         if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menyimpan voucher."; return false; }
         StatusMessage = $"Voucher {req.KodeVoucher} disimpan.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteVoucherAsync(string kodeVoucher)
+    {
+        var res = await _apiClient.DeleteAsync($"/api/inventory/vouchers/{Uri.EscapeDataString(kodeVoucher)}");
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menghapus voucher."; return false; }
+        StatusMessage = $"Voucher {kodeVoucher} berhasil dihapus.";
         await LoadAsync();
         return true;
     }

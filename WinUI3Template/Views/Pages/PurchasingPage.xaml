@@ -39,6 +39,7 @@
                 <SelectorBarItem Tag="1" Text="Hutang &amp; Cicilan" Visibility="{x:Bind ViewModel.CanPayables, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem Tag="2" Text="Retur Beli" Visibility="{x:Bind ViewModel.CanReturns, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem Tag="3" Text="Bilyet Giro" Visibility="{x:Bind ViewModel.CanGiro, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="4" Text="Konsinyasi" Visibility="{x:Bind ViewModel.CanConsignment, Converter={StaticResource BoolToVisibilityConverter}}" />
             </SelectorBar>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -303,7 +304,9 @@
                         <Button HorizontalAlignment="Stretch" Click="ReceivePoDetail_Click" Content="Terima Barang (GRN)" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanReceive, Mode=OneWay}" />
                         <Button HorizontalAlignment="Stretch" Click="DeletePoDetail_Click" Content="Hapus PO Menunggu" Visibility="{x:Bind ViewModel.DetailCanDeletePo, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <Button HorizontalAlignment="Stretch" Click="PayDebtDetail_Click" Content="Bayar Cicilan Hutang" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanPay, Mode=OneWay}" />
+                        <Button HorizontalAlignment="Stretch" Click="EditGiroDetail_Click" Content="Edit Bilyet Giro" Visibility="{x:Bind ViewModel.DetailCanDeleteGiro, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <Button HorizontalAlignment="Stretch" Click="DeleteGiroDetail_Click" Content="Hapus Bilyet Giro" Visibility="{x:Bind ViewModel.DetailCanDeleteGiro, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        <Button HorizontalAlignment="Stretch" Click="SettleConsignmentDetail_Click" Content="Settle Konsinyasi" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanSettleConsignment, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                     </StackPanel>
                 </Grid>
             </Border>

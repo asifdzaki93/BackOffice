@@ -29,8 +29,7 @@
 
             <SelectorBar SelectionChanged="SelectorBar_SelectionChanged">
                 <SelectorBarItem IsSelected="True" Tag="0" Text="Petty Cash" Visibility="{x:Bind ViewModel.CanPettyCash, Converter={StaticResource BoolToVisibilityConverter}}" />
-                <SelectorBarItem Tag="1" Text="Shift Kasir" />
-                <SelectorBarItem Tag="2" Text="Setoran Kasir" Visibility="{x:Bind ViewModel.CanDeposits, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="1" Text="Setoran Kasir" Visibility="{x:Bind ViewModel.CanDeposits, Converter={StaticResource BoolToVisibilityConverter}}" />
             </SelectorBar>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">

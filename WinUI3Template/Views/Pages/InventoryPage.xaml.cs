@@ -122,6 +122,30 @@ public sealed partial class InventoryPage : Page
         }
     }
 
+    private async void ReceiveBranch_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedRow is null) return;
+        await ViewModel.ReceiveBranchMutationAsync(ViewModel.SelectedRow.Key);
+    }
+
+    private async void EditSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedRow is null) return;
+        if (ViewModel.SelectedTabIndex == 3)
+            await ShowPromoDialogAsync(ViewModel.SelectedRow);
+        else if (ViewModel.SelectedTabIndex == 4)
+            await ShowVoucherDialogAsync(ViewModel.SelectedRow);
+    }
+
+    private async void DeleteSelected_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedRow is null) return;
+        if (ViewModel.SelectedTabIndex == 3)
+            await ViewModel.DeletePromoAsync(ViewModel.SelectedRow.Kind, ViewModel.SelectedRow.Key);
+        else if (ViewModel.SelectedTabIndex == 4)
+            await ViewModel.DeleteVoucherAsync(ViewModel.SelectedRow.Col1);
+    }
+
     private async Task ShowBranchMutationDialogAsync()
     {
         var jenis = new ComboBox { Header = "Jenis", SelectedIndex = 0 };
@@ -160,39 +184,66 @@ public sealed partial class InventoryPage : Page
         }
     }
 
-    private async Task ShowPromoDialogAsync()
+    private async Task ShowPromoDialogAsync(InventoryRowModel? existing = null)
     {
-        var kode = new TextBox { Header = "Kode Barang", PlaceholderText = "BRG001" };
-        var qty = new NumberBox { Header = "Qty Minimum", Value = 2, Minimum = 1 };
-        var persen = new TextBox { Header = "Diskon (%)", Text = "10" };
+        bool isEdit = existing is not null;
+        var typeBox = new ComboBox { Header = "Jenis Promo", HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = !isEdit };
+        typeBox.Items.Add("Diskon Jumlah (qty)");
+        typeBox.Items.Add("Promo Periode (promo)");
+        typeBox.Items.Add("Promo Total Belanja (total)");
+        typeBox.Items.Add("Promo Bonus Barang (bonus)");
+        typeBox.SelectedIndex = existing?.Kind switch
+        {
+            "promo" => 1,
+            "total" => 2,
+            "bonus" => 3,
+            _ => 0
+        };
 
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(kode);
-        panel.Children.Add(qty);
-        panel.Children.Add(persen);
+        var kode = new TextBox { Header = "Kode Barang / Kode Promo", PlaceholderText = "BRG001 / PRM01", Text = existing?.Key ?? "" };
+        var param1 = new NumberBox { Header = "Syarat Qty / Minimal Total (Rp)", Value = 2, Minimum = 0 };
+        var param2 = new TextBox { Header = "Diskon (%) / Kode Barang Bonus", Text = "10" };
+        var statusSwitch = new ToggleSwitch { Header = "Status Aktif", IsOn = existing is null || existing.Col5 == "Aktif" };
 
+        var panel = new StackPanel { Spacing = 8, Children = { typeBox, kode, param1, param2, statusSwitch } };
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Tambah Promo Diskon Jumlah",
+            Title = isEdit ? $"Edit Promo — {existing!.Key}" : "Tambah Promo",
             Content = panel,
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
         {
-            await ViewModel.SavePromoQtyAsync(new PromoQtyRequest
+            int st = statusSwitch.IsOn ? 1 : 0;
+            string k = kode.Text.Trim();
+            decimal v1 = double.IsNaN(param1.Value) ? 1m : (decimal)param1.Value;
+            string v2 = param2.Text.Trim();
+
+            switch (typeBox.SelectedIndex)
             {
-                KodeBarang = kode.Text.Trim(),
-                Jumlah = (decimal)qty.Value,
-                PotonganPersen = persen.Text.Trim()
-            });
+                case 0:
+                    await ViewModel.SavePromoQtyAsync(new PromoQtyRequest { KodeBarang = k, Jumlah = v1, PotonganPersen = v2, Status = st }, isEdit);
+                    break;
+                case 1:
+                    decimal.TryParse(v2, out decimal pct);
+                    await ViewModel.SavePromoPeriodAsync(new { kodePromo = k, status = st, items = new[] { new { kodeBarang = k, jenisDiskon = "PERSENTASE", potonganPersen = pct } } });
+                    break;
+                case 2:
+                    await ViewModel.SavePromoTotalAsync(new { kodePromo = k, nominal = v1, potonganPersen = v2, status = st });
+                    break;
+                case 3:
+                    await ViewModel.SavePromoBonusAsync(new { kodeBarang = k, jumlah = v1, kodeBarangBonus = v2, status = st });
+                    break;
+            }
         }
     }
 
-    private async Task ShowVoucherDialogAsync()
+    private async Task ShowVoucherDialogAsync(InventoryRowModel? existing = null)
     {
-        var kode = new TextBox { Header = "Kode Voucher", PlaceholderText = "VCR50" };
+        bool isEdit = existing is not null;
+        var kode = new TextBox { Header = "Kode Voucher", PlaceholderText = "VCR50", Text = existing?.Col1 ?? "", IsReadOnly = isEdit };
         var nilai = new NumberBox { Header = "Nilai (Rp)", Value = 50000 };
         var jml = new NumberBox { Header = "Kuota", Value = 10, Minimum = 1 };
 
@@ -204,7 +255,7 @@ public sealed partial class InventoryPage : Page
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = "Tambah Voucher",
+            Title = isEdit ? $"Edit Voucher — {existing!.Col1}" : "Tambah Voucher",
             Content = panel,
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
@@ -216,7 +267,7 @@ public sealed partial class InventoryPage : Page
                 KodeVoucher = kode.Text.Trim(),
                 Nilai = (decimal)nilai.Value,
                 Jml = (int)jml.Value
-            });
+            }, isEdit);
         }
     }
 }

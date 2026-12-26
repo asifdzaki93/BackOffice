@@ -77,7 +77,11 @@ public partial class ReportsPageViewModel : ObservableRecipient
         new("over-stock", "Over Stok"),
         new("zero-stock", "Stok Kosong"),
         new("dead-stock", "Dead Stock"),
-        new("stock-valuation", "Nilai Persediaan")
+        new("stock-valuation", "Nilai Persediaan"),
+        new("salesman-commission", "Komisi Salesman"),
+        new("loyalty-redemptions", "Penukaran Poin, Voucher & Hadiah"),
+        new("item-history", "Histori Transaksi Barang"),
+        new("service-orders", "Laporan Jasa / Service")
     ];
 
     public IReadOnlyList<FilterOption> PeriodOptions { get; } =
@@ -678,6 +682,12 @@ public partial class ReportsPageViewModel : ObservableRecipient
             "zero-stock" => $"/api/reports/zero-stock?{tail}{scopeQs}",
             "dead-stock" => $"/api/reports/dead-stock?days={days}&{tail}{scopeQs}",
             "stock-valuation" => $"/api/reports/stock-valuation?{tail}{scopeQs}",
+            "salesman-commission" => $"/api/reports/salesman-commission?from={from}&to={to}",
+            "loyalty-redemptions" => $"/api/reports/loyalty-redemptions?from={from}&to={to}&flat=true",
+            "item-history" => string.IsNullOrWhiteSpace(ProductSearchQuery)
+                ? $"/api/reports/item-history/ALL?limit={limit}"
+                : $"/api/reports/item-history/{Uri.EscapeDataString(ProductSearchQuery.Trim())}?limit={limit}",
+            "service-orders" => $"/api/reports/service-orders?from={from}&to={to}",
             _ => $"/api/reports/profit-loss?from={from}&to={to}&{tail}{scopeQs}"
         };
     }
@@ -952,6 +962,18 @@ public partial class ReportsPageViewModel : ObservableRecipient
             case "stock-valuation":
                 SetHeaders("SKU", "Nama Barang", "Porsi", "Stok", "Harga Beli", "Nilai Modal", "", true, true, false, col3Right: true);
                 break;
+            case "salesman-commission":
+                SetHeaders("Kode Karyawan", "Jml Komisi", "Total Komisi", "", "", "", "", false, false, false);
+                break;
+            case "loyalty-redemptions":
+                SetHeaders("Jenis", "No. Trans", "Pelanggan", "Tanggal", "Nilai", "Keterangan", "", true, true, false);
+                break;
+            case "item-history":
+                SetHeaders("Tanggal", "No. Trans", "Kode Barang", "Nama Barang", "Masuk / Keluar", "Saldo", "", true, true, false);
+                break;
+            case "service-orders":
+                SetHeaders("No. Order", "Pelanggan", "Tgl Terima", "Jml Bayar", "Status", "", "", true, false, false);
+                break;
             default:
                 SetHeaders("Kolom 1", "Kolom 2", "Kolom 3", "Kolom 4", "", "", "", false, false, false);
                 break;
@@ -1051,6 +1073,42 @@ public partial class ReportsPageViewModel : ObservableRecipient
             Col7: $"{Rp(r.GetDecimal("LABA_KOTOR"))} ({Pct(r.GetDecimal("MARGIN_PERSEN"))})",
             ShowCol7: true,
             Col3Right: true),
+
+        "salesman-commission" => new(
+            r.GetString("KODE_KARYAWAN"),
+            $"{Num(r.GetInt("JML_KOMISI"))} komisi",
+            Rp(r.GetDecimal("TOTAL_KOMISI")),
+            "",
+            "",
+            "",
+            ShowCol5: false, ShowCol6: false),
+
+        "loyalty-redemptions" => new(
+            r.GetString("JENIS"),
+            r.GetString("NOTRANS"),
+            r.GetString("KODE_PELANGGAN"),
+            r.GetString("TGL").Split('T')[0],
+            Rp(r.GetDecimal("NILAI")),
+            r.GetString("KETERANGAN"),
+            ShowCol5: true, ShowCol6: true),
+
+        "item-history" => new(
+            r.GetString("TGL_TRANS").Split('T')[0],
+            r.GetString("NOTRANS"),
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            $"M: {Num(r.GetDecimal("MASUK"))} | K: {Num(r.GetDecimal("KELUAR"))}",
+            Num(r.GetDecimal("STOK_AKHIR")),
+            ShowCol5: true, ShowCol6: true),
+
+        "service-orders" => new(
+            r.GetString("NOTRANS"),
+            r.GetString("NAMA_PELANGGAN", r.GetString("KODE_PELANGGAN")),
+            r.GetString("TGL_TERIMA").Split('T')[0],
+            Rp(r.GetDecimal("JMLBAYAR")),
+            r.GetString("STATUS"),
+            "",
+            ShowCol5: true),
 
         "top-items" => new(
             $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",

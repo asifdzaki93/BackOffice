@@ -47,7 +47,7 @@ public sealed partial class FinancePage : Page
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel.SelectedTabIndex == 0) await ShowPettyCashDialogAsync();
-        else if (ViewModel.SelectedTabIndex == 2) await ShowDepositDialogAsync();
+        else if (ViewModel.SelectedTabIndex == 1) await ShowDepositDialogAsync();
     }
 
     private async void Transfer_Click(object sender, RoutedEventArgs e)

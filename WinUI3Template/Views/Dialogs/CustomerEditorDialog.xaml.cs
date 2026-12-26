@@ -11,6 +11,8 @@ namespace WinUI3Template.Views.Dialogs;
 public sealed partial class CustomerEditorDialog : ContentDialog
 {
     private readonly IKasirApiClient _apiClient;
+    private int? _initialPoin;
+    private bool _isEditing;
     public UpsertCustomerRequest? ResultRequest { get; private set; }
     public string? PendingPhotoPath { get; private set; }
     public bool RemovePhotoRequested { get; private set; }
@@ -27,6 +29,8 @@ public sealed partial class CustomerEditorDialog : ContentDialog
     {
         if (existing is not null)
         {
+            _isEditing = true;
+            _initialPoin = existing.Poin;
             TitleText.Text = $"Edit Pelanggan — {existing.KodePelanggan}";
             KodeBox.Text = existing.KodePelanggan;
             KodeBox.IsReadOnly = true;
@@ -146,7 +150,9 @@ public sealed partial class CustomerEditorDialog : ContentDialog
             NoHp = HpBox.Text?.Trim(),
             Email = EmailBox.Text?.Trim(),
             Plevel = (LevelCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "Level 1",
-            Poin = double.IsNaN(PoinBox.Value) ? 0 : (int)PoinBox.Value,
+            Poin = _isEditing && (double.IsNaN(PoinBox.Value) || (int)PoinBox.Value == _initialPoin)
+                ? null
+                : (double.IsNaN(PoinBox.Value) ? 0 : (int)PoinBox.Value),
             BatasKredit = double.IsNaN(BatasKreditBox.Value) ? 0m : (decimal)BatasKreditBox.Value,
             TglDaftar = TglDaftarPicker.Date?.Date ?? DateTime.Today,
             Expired = ExpiredPicker.Date?.Date ?? DateTime.Today.AddYears(1),
