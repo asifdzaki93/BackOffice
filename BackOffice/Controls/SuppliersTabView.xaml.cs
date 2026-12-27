@@ -98,7 +98,7 @@ public sealed partial class SuppliersTabView : UserControl
         if (_api is null) return;
         var dlg = new SupplierEditorDialog(_api) { XamlRoot = XamlRoot };
         await dlg.InitializeAsync(existing);
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary && dlg.ResultRequest is not null)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary && dlg.ResultRequest is not null)
         {
             var res = await _api.UpsertSupplierAsync(dlg.ResultRequest);
             if (!res.Success) { ErrorOccurred?.Invoke(res.Error ?? "Gagal menyimpan pemasok."); return; }

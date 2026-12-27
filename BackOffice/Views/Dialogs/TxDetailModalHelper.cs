@@ -94,7 +94,7 @@ public static class TxDetailModalHelper
             Content = root,
             CloseButtonText = "Tutup"
         };
-        await dlg.ShowAsync();
+        await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg);
     }
 
     public static async Task ShowSaleDetailAsync(XamlRoot xamlRoot, IKasirApiClient api, string noTrans)
@@ -172,13 +172,13 @@ public static class TxDetailModalHelper
             Content = root,
             CloseButtonText = "Tutup"
         };
-        await dlg.ShowAsync();
+        await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg);
     }
 
     private static async Task ShowSimpleMessageAsync(XamlRoot xamlRoot, string title, string message)
     {
         var dlg = new ContentDialog { XamlRoot = xamlRoot, Title = title, Content = message, CloseButtonText = "Tutup" };
-        await dlg.ShowAsync();
+        await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg);
     }
 
     private static string GetStr(System.Text.Json.JsonElement obj, string key, string fallback = "")

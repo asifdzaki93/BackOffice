@@ -90,7 +90,7 @@ public sealed partial class EmployeesTabView : UserControl
         if (_api is null) return;
         var dlg = new EmployeeEditorDialog(_api) { XamlRoot = XamlRoot };
         await dlg.InitializeAsync(existing);
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary && dlg.ResultRequest is not null)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary && dlg.ResultRequest is not null)
         {
             var res = await _api.UpsertEmployeeAsync(dlg.ResultRequest);
             if (!res.Success) { ErrorOccurred?.Invoke(res.Error ?? "Gagal menyimpan karyawan."); return; }
@@ -201,7 +201,7 @@ public sealed partial class EmployeesTabView : UserControl
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             var jml = double.IsNaN(jmlBox.Value) ? 0m : (decimal)jmlBox.Value;
             var res = await _api.AdjustEmployeePointsAsync(_previewItem.KodeKaryawan, new EmployeePointAdjustRequest
@@ -328,7 +328,7 @@ public sealed partial class EmployeesTabView : UserControl
             PrimaryButtonText = "Terapkan",
             CloseButtonText = "Batal"
         };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             var res = await _api.BulkEmployeeCommissionAsync(new EmployeeBulkCommissionRequest
             {

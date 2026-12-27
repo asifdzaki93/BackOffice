@@ -30,13 +30,65 @@ public class DialogService : IDialogService
         _ => WidgetDialogResult.Unknown
     };
 
-    private static void ConfigureDialogForWindow(ContentDialog dialog, Window window)
+    public static double ComputeSafeContentHeight(double availableHeight) =>
+        Math.Clamp(availableHeight - 168.0, 360.0, 560.0);
+
+    private static void ConfigureDialogForWindow(ContentDialog dialog, Window window, double? preferredWidth = null)
     {
         if (window.Content is FrameworkElement root)
         {
             dialog.XamlRoot = root.XamlRoot;
             if (root.ActualTheme is ElementTheme.Light or ElementTheme.Dark)
                 dialog.RequestedTheme = root.ActualTheme;
+
+            double availW = root.XamlRoot?.Size.Width > 0 ? Math.Max(420.0, root.XamlRoot.Size.Width - 48.0) : 1120.0;
+            double availH = root.XamlRoot?.Size.Height > 0 ? Math.Max(420.0, root.XamlRoot.Size.Height - 36.0) : 732.0;
+            double safeH = ComputeSafeContentHeight(availH);
+
+            double contentW = preferredWidth
+                ?? (dialog.Content as FrameworkElement)?.Width
+                ?? (dialog.Content as FrameworkElement)?.MinWidth
+                ?? double.NaN;
+            if (!double.IsNaN(contentW) && contentW > 0)
+            {
+                dialog.Resources["ContentDialogMaxWidth"] = Math.Clamp(contentW + 52.0, 420.0, Math.Min(1160.0, availW));
+            }
+            dialog.Resources["ContentDialogMaxHeight"] = Math.Min(880.0, availH);
+
+            if (dialog.Content is FrameworkElement contentEl)
+            {
+                contentEl.MaxHeight = safeH;
+            }
+        }
+
+        if (dialog.PrimaryButtonStyle is null &&
+            !string.IsNullOrWhiteSpace(dialog.PrimaryButtonText) &&
+            Application.Current?.Resources.TryGetValue("SuccessButtonStyle", out var succObj) == true &&
+            succObj is Style successStyle)
+        {
+            dialog.PrimaryButtonStyle = successStyle;
+        }
+
+        if (dialog.CloseButtonStyle is null &&
+            !string.IsNullOrWhiteSpace(dialog.CloseButtonText) &&
+            Application.Current?.Resources.TryGetValue("DangerButtonStyle", out var dangObj) == true &&
+            dangObj is Style dangerStyle)
+        {
+            dialog.CloseButtonStyle = dangerStyle;
+        }
+    }
+
+    public async Task<ContentDialogResult> ShowDialogAsync(Window window, ContentDialog dialog, double? preferredWidth = null)
+    {
+        await _dialogGate.WaitAsync();
+        try
+        {
+            ConfigureDialogForWindow(dialog, window, preferredWidth);
+            return await dialog.ShowAsync();
+        }
+        finally
+        {
+            _dialogGate.Release();
         }
     }
 

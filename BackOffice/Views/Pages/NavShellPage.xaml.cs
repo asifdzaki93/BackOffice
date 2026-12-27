@@ -124,21 +124,19 @@ public sealed partial class NavShellPage : Page
             var newPass = new PasswordBox { Header = "Kata Sandi Baru", PlaceholderText = "Minimal 4 karakter" };
             var dialog = new ContentDialog
             {
-                XamlRoot = XamlRoot,
                 Title = "Ganti Kata Sandi",
                 Content = newPass,
                 PrimaryButtonText = "Simpan",
-                CloseButtonText = "Batal",
-                RequestedTheme = ThemeBrushHelper.GetEffectiveTheme(this)
+                CloseButtonText = "Batal"
             };
-            if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(newPass.Password))
+            var dlgSvc = Ioc.Default.GetRequiredService<IDialogService>();
+            if (await dlgSvc.ShowDialogAsync(App.MainWindow, dialog, 400) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(newPass.Password))
             {
                 var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
                 var res = await api.ChangePasswordAsync(newPass.Password);
                 if (!res.Success)
                 {
-                    await Ioc.Default.GetRequiredService<IDialogService>()
-                        .ShowOneButtonDialogAsync(App.MainWindow, "Gagal Mengganti Kata Sandi", res.Error ?? "Terjadi kesalahan.");
+                    await dlgSvc.ShowOneButtonDialogAsync(App.MainWindow, "Gagal Mengganti Kata Sandi", res.Error ?? "Terjadi kesalahan.");
                 }
             }
         }

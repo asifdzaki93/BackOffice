@@ -54,19 +54,22 @@ public sealed partial class ReportsPage : Page
 
     private async void ExportCsv_Click(object sender, RoutedEventArgs e)
     {
-        var csv = await ViewModel.GetCsvContentAsync();
-        if (string.IsNullOrEmpty(csv)) return;
-
-        var picker = new FileSavePicker();
-        picker.FileTypeChoices.Add("File CSV", [".csv"]);
-        picker.SuggestedFileName = $"{ViewModel.SelectedReportKey}_{DateTime.Now:yyyyMMdd}";
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
-
-        var file = await picker.PickSaveFileAsync();
-        if (file is not null)
+        try
         {
-            await File.WriteAllTextAsync(file.Path, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-            ViewModel.StatusMessage = $"Berhasil diekspor ke {file.Name}.";
+            var csv = await ViewModel.GetCsvContentAsync();
+            if (string.IsNullOrEmpty(csv)) return;
+
+            var path = await Ioc.Default.GetRequiredService<IFilePickerService>()
+                .PickSaveFileAsync($"{ViewModel.SelectedReportKey}_{DateTime.Now:yyyyMMdd}", "File CSV", ".csv");
+            if (!string.IsNullOrEmpty(path))
+            {
+                await File.WriteAllTextAsync(path, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+                ViewModel.StatusMessage = $"Berhasil diekspor ke {Path.GetFileName(path)}.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = $"Gagal mengekspor CSV: {ex.Message}";
         }
     }
 }

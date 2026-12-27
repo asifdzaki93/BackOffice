@@ -78,7 +78,7 @@ public sealed partial class PurchasingPage : Page
         if (row is null) return;
         var gudang = new ComboBox { Header = "Gudang Tujuan", ItemsSource = ViewModel.Warehouses, SelectedIndex = 0, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Terima PO: {row.Nomor}", Content = gudang, PrimaryButtonText = "Terima", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
             await ViewModel.ReceiveOrderAsync(row.Nomor, (gudang.SelectedItem as FilterOption)?.Kode ?? "GD01");
     }
 
@@ -110,7 +110,7 @@ public sealed partial class PurchasingPage : Page
         var panel = new StackPanel { Spacing = 8, Children = { jmlBox, jtPicker, refBox, ketBox } };
 
         var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Edit Bilyet Giro — {row.Nomor}", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             await ViewModel.UpdateGiroAsync(
                 row.Nomor,
@@ -135,7 +135,7 @@ public sealed partial class PurchasingPage : Page
         var panel = new StackPanel { Spacing = 8, Children = { nomBox, kasBox, ketBox } };
 
         var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Settlement Konsinyasi — {kdPemasok}", Content = panel, PrimaryButtonText = "Catat Settlement", CloseButtonText = "Batal" };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             decimal nom = double.IsNaN(nomBox.Value) ? 0m : (decimal)nomBox.Value;
             await ViewModel.SettleConsignmentAsync(kdPemasok, nom, kasBox.SelectedItem?.ToString() ?? "Kantor", ketBox.Text?.Trim());
@@ -162,7 +162,7 @@ public sealed partial class PurchasingPage : Page
             controls.Add((it, chk, qty));
         }
         var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Retur Pembelian — {ViewModel.DetailNomor}", Content = new ScrollViewer { MaxHeight = 380, Content = list }, PrimaryButtonText = "Simpan Retur", CloseButtonText = "Batal" };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             var reqItems = controls.Where(c => c.Chk.IsChecked == true)
                 .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
@@ -183,7 +183,7 @@ public sealed partial class PurchasingPage : Page
         var panel = new StackPanel { Spacing = 8, Children = { ke, bayar, ket } };
 
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Bayar Hutang: {row.Nomor}", Content = panel, PrimaryButtonText = "Bayar", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
         {
             await ViewModel.PayPayableAsync(row.Nomor, new InstallmentPayRequest { SetoranKe = (int)ke.Value, JmlBayar = (decimal)bayar.Value, Keterangan = ket.Text.Trim() });
         }
@@ -235,7 +235,7 @@ public sealed partial class PurchasingPage : Page
 
         var body = new StackPanel { Spacing = 10, MinWidth = 460, Children = { supCombo, totalText, new ScrollViewer { MaxHeight = 320, Content = rowsPanel } } };
         var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = "Pelunasan Hutang Multi-Faktur", Content = body, PrimaryButtonText = "Bayar Terpilih", CloseButtonText = "Tutup" };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             var payload = selectedItems.Where(x => x.Chk.IsChecked == true && !double.IsNaN(x.Amt.Value) && x.Amt.Value > 0)
                 .Select(x => new { notrans = x.Notrans, setoranKe = x.Ke, jmlBayar = (decimal)x.Amt.Value, potongan = 0m, keterangan = "Pelunasan multi-faktur" })
@@ -335,7 +335,7 @@ public sealed partial class PurchasingPage : Page
 
         var body = new StackPanel { Spacing = 8, MinWidth = 490, Children = { isPo, topGrid, caraBayar, addBar, new ScrollViewer { MaxHeight = 260, Content = itemsPanel }, totalLbl } };
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "Buat PO / Penerimaan Barang Baru", Content = body, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && itemLines.Count > 0 && pemasok.SelectedItem is FilterOption sp)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && itemLines.Count > 0 && pemasok.SelectedItem is FilterOption sp)
         {
             var bayar = caraBayar.SelectedItem?.ToString() ?? "Tunai";
             var reqItems = itemLines.Select(l => new PurchaseItemRequest
@@ -367,7 +367,7 @@ public sealed partial class PurchasingPage : Page
         var panel = new StackPanel { Spacing = 8, Children = { refNo, gudang, kodeBrg, qty } };
 
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "Retur Pembelian", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(refNo.Text) && !string.IsNullOrWhiteSpace(kodeBrg.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(refNo.Text) && !string.IsNullOrWhiteSpace(kodeBrg.Text))
         {
             await ViewModel.CreateReturnAsync(new PurchaseReturnRequest
             {
@@ -387,7 +387,7 @@ public sealed partial class PurchasingPage : Page
         var panel = new StackPanel { Spacing = 8, Children = { noBg, jml, noRef, ket } };
 
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "Catat Bilyet Giro / Cek", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(noBg.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(noBg.Text))
             await ViewModel.CreateGiroAsync(new GiroRequest { NoBg = noBg.Text.Trim(), JmlBg = (decimal)jml.Value, NoRef = noRef.Text.Trim(), Keterangan = ket.Text.Trim() });
     }
 

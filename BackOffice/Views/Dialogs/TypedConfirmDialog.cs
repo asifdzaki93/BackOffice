@@ -72,7 +72,9 @@ public static class TypedConfirmDialog
             dialog.IsPrimaryButtonEnabled = string.Equals(inputBox.Text?.Trim(), expected, StringComparison.Ordinal);
         };
 
-        var result = await dialog.ShowAsync();
+        var result = await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+            .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+            .ShowDialogAsync(App.MainWindow, dialog, 420);
         return result == ContentDialogResult.Primary;
     }
 }

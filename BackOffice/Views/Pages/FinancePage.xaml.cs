@@ -75,7 +75,7 @@ public sealed partial class FinancePage : Page
             PrimaryButtonText = "Proses",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
         {
             await ViewModel.TransferCashAsync(
                 dari.SelectedItem?.ToString() ?? "Kantor",
@@ -106,7 +106,7 @@ public sealed partial class FinancePage : Page
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(ket.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(ket.Text))
         {
             await ViewModel.SavePettyCashAsync(new PettyCashRequest
             {
@@ -139,7 +139,7 @@ public sealed partial class FinancePage : Page
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveDepositAsync(new SetoranKasirRequest
             {

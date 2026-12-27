@@ -84,19 +84,21 @@ public sealed partial class CustomerEditorDialog : ContentDialog
 
     private async void PickPhoto_Click(object sender, RoutedEventArgs e)
     {
-        var picker = new FileOpenPicker();
-        picker.FileTypeFilter.Add(".jpg");
-        picker.FileTypeFilter.Add(".jpeg");
-        picker.FileTypeFilter.Add(".png");
-        var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
-        var file = await picker.PickSingleFileAsync();
-        if (file is null) return;
+        try
+        {
+            var path = await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<IFilePickerService>()
+                .PickOpenFileAsync(".jpg", ".jpeg", ".png");
+            if (string.IsNullOrEmpty(path)) return;
 
-        PendingPhotoPath = file.Path;
-        RemovePhotoRequested = false;
-        MemberPhotoImage.Source = SafeImageHelper.FromUrlOrPath(file.Path);
-        NoImageHint.Visibility = Visibility.Collapsed;
+            PendingPhotoPath = path;
+            RemovePhotoRequested = false;
+            MemberPhotoImage.Source = SafeImageHelper.FromUrlOrPath(path);
+            NoImageHint.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "CustomerEditorDialog.PickPhoto_Click failed");
+        }
     }
 
     private void ClearPhoto_Click(object sender, RoutedEventArgs e)

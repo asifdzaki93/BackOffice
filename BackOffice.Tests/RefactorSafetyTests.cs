@@ -86,11 +86,11 @@ public sealed class RefactorSafetyTests : IDisposable
     }
 
     [Fact]
-    public void FileService_DisposesCleanly()
+    public async Task FileService_DisposesCleanly()
     {
         using var fs = new FileService();
         var data = new Dictionary<string, string> { ["k"] = "v" };
-        var path = fs.SaveAsync(_tempDir, "test.json", data, true).GetAwaiter().GetResult();
+        var path = await fs.SaveAsync(_tempDir, "test.json", data, true);
         Assert.NotNull(path);
         var read = fs.Read<Dictionary<string, string>>(_tempDir, "test.json");
         Assert.Equal("v", read?["k"]);

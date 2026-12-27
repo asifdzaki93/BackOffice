@@ -69,7 +69,7 @@ public sealed partial class InventoryPage : Page
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
         {
             await ViewModel.SaveOpnameAsync(new StockAdjustmentRequest
             {
@@ -101,7 +101,7 @@ public sealed partial class InventoryPage : Page
             PrimaryButtonText = "Proses",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
         {
             await ViewModel.SaveWarehouseMutationAsync(new WarehouseMutationRequest
             {
@@ -171,7 +171,7 @@ public sealed partial class InventoryPage : Page
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
         {
             await ViewModel.SaveBranchMutationAsync(new BranchMutationRequest
             {
@@ -214,7 +214,7 @@ public sealed partial class InventoryPage : Page
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
         {
             int st = statusSwitch.IsOn ? 1 : 0;
             string k = kode.Text.Trim();
@@ -260,7 +260,7 @@ public sealed partial class InventoryPage : Page
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
         {
             await ViewModel.SaveVoucherAsync(new VoucherRequest
             {

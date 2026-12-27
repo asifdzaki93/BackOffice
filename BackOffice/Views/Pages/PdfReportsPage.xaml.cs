@@ -199,19 +199,22 @@ public sealed partial class PdfReportsPage : Page
 
     private async void SavePdf_Click(object sender, RoutedEventArgs e)
     {
-        var bytes = ViewModel.CurrentPdfBytes;
-        if (bytes is null || bytes.Length == 0) return;
-
-        var picker = new FileSavePicker();
-        picker.FileTypeChoices.Add("Dokumen PDF", [".pdf"]);
-        picker.SuggestedFileName = Path.GetFileNameWithoutExtension(ViewModel.CurrentFileName);
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
-
-        var file = await picker.PickSaveFileAsync();
-        if (file is not null)
+        try
         {
-            await File.WriteAllBytesAsync(file.Path, bytes);
-            ViewModel.StatusMessage = $"Berhasil menyimpan {file.Name}.";
+            var bytes = ViewModel.CurrentPdfBytes;
+            if (bytes is null || bytes.Length == 0) return;
+
+            var path = await Ioc.Default.GetRequiredService<IFilePickerService>()
+                .PickSaveFileAsync(Path.GetFileNameWithoutExtension(ViewModel.CurrentFileName), "Dokumen PDF", ".pdf");
+            if (!string.IsNullOrEmpty(path))
+            {
+                await File.WriteAllBytesAsync(path, bytes);
+                ViewModel.StatusMessage = $"Berhasil menyimpan {Path.GetFileName(path)}.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = $"Gagal menyimpan PDF: {ex.Message}";
         }
     }
 

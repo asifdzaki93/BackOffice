@@ -79,7 +79,16 @@ public sealed partial class CategoryPieChart : UserControl
     public CategoryPieChart()
     {
         InitializeComponent();
-        ActualThemeChanged += (_, _) => RenderChart();
+        ActualThemeChanged += OnActualThemeChanged;
+        Unloaded += OnChartUnloaded;
+    }
+
+    private void OnActualThemeChanged(FrameworkElement sender, object args) => RenderChart();
+
+    private void OnChartUnloaded(object sender, RoutedEventArgs e)
+    {
+        ActualThemeChanged -= OnActualThemeChanged;
+        Unloaded -= OnChartUnloaded;
     }
 
     private static void OnVisualPropertyChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)

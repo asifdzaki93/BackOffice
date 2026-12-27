@@ -337,6 +337,8 @@ public partial class App : Application
         _log.Information("Exiting current application");
         try
         {
+            Ioc.Default.GetService<AppUpdateService>()?.StopBackgroundLoop();
+
             // Unregister app notification service
             Ioc.Default.GetRequiredService<IAppNotificationService>().Unregister();
 

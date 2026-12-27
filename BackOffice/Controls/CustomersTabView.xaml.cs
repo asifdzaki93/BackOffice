@@ -108,7 +108,7 @@ public sealed partial class CustomersTabView : UserControl
         if (_api is null) return;
         var dlg = new CustomerEditorDialog(_api) { XamlRoot = XamlRoot };
         await dlg.InitializeAsync(existing);
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary && dlg.ResultRequest is not null)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary && dlg.ResultRequest is not null)
         {
             var res = await _api.UpsertCustomerAsync(dlg.ResultRequest);
             if (!res.Success) { ErrorOccurred?.Invoke(res.Error ?? "Gagal menyimpan pelanggan."); return; }
@@ -350,7 +350,7 @@ public sealed partial class CustomersTabView : UserControl
     {
         if (_api is null || _selectedCodes.Count == 0) return;
         var dlg = new CustomerBulkOptionsDialog(_selectedCodes.ToList()) { XamlRoot = XamlRoot };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary && dlg.ResultRequest is not null)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary && dlg.ResultRequest is not null)
         {
             var res = await _api.BulkCustomerOptionsAsync(dlg.ResultRequest);
             if (!res.Success) { ErrorOccurred?.Invoke(res.Error ?? "Gagal ubah opsi member massal."); return; }
@@ -479,7 +479,7 @@ public sealed partial class CustomersTabView : UserControl
             Content = panel,
             CloseButtonText = "Tutup"
         };
-        await dlg.ShowAsync();
+        await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg);
     }
 
     private async void ExtendExpiredSingle_Click(object sender, RoutedEventArgs e)
@@ -509,7 +509,7 @@ public sealed partial class CustomersTabView : UserControl
             PrimaryButtonText = "Perpanjang",
             CloseButtonText = "Batal"
         };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             int months = int.TryParse((monthsBox.SelectedItem as ComboBoxItem)?.Tag?.ToString(), out var m) ? m : 12;
             var res = await _api.ExtendCustomerExpiredAsync(new ExtendExpiredRequest { Codes = codes, AddMonths = months });

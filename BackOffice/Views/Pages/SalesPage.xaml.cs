@@ -88,7 +88,7 @@ public sealed partial class SalesPage : Page
             PrimaryButtonText = "Simpan Retur",
             CloseButtonText = "Batal"
         };
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             var reqItems = controls.Where(c => c.Chk.IsChecked == true)
                 .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
@@ -211,7 +211,7 @@ public sealed partial class SalesPage : Page
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
         {
             decimal byr = double.IsNaN(jmlBayar.Value) ? 0m : (decimal)jmlBayar.Value;
             decimal pot = double.IsNaN(potongan.Value) ? 0m : (decimal)potongan.Value;

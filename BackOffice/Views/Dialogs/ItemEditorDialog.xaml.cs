@@ -121,16 +121,17 @@ public sealed partial class ItemEditorDialog : ContentDialog
 
     private async void PickImage_Click(object sender, RoutedEventArgs e)
     {
-        var picker = new FileOpenPicker();
-        picker.FileTypeFilter.Add(".jpg");
-        picker.FileTypeFilter.Add(".jpeg");
-        picker.FileTypeFilter.Add(".png");
-        picker.FileTypeFilter.Add(".webp");
-        picker.FileTypeFilter.Add(".bmp");
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
-        var file = await picker.PickSingleFileAsync();
-        if (file is not null)
-            ViewModel.SetPendingImage(file.Path);
+        try
+        {
+            var path = await Ioc.Default.GetRequiredService<IFilePickerService>()
+                .PickOpenFileAsync(".jpg", ".jpeg", ".png", ".webp", ".bmp");
+            if (!string.IsNullOrEmpty(path))
+                ViewModel.SetPendingImage(path);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.PickImage_Click failed");
+        }
     }
 
     private void RemoveImage_Click(object sender, RoutedEventArgs e) =>

@@ -51,32 +51,31 @@ public sealed partial class AdminPage : Page
         if (bytes is null) return;
 
         var ext = ViewModel.SelectedExcelFormat;
-        var picker = new FileSavePicker();
-        if (ext == "xls")
-            picker.FileTypeChoices.Add("Excel 97-2003 (Kompatibel KASIR.exe)", [".xls"]);
-        else
-            picker.FileTypeChoices.Add("Excel Workbook", [".xlsx"]);
+        var label = ext == "xls" ? "Excel 97-2003 (Kompatibel KASIR.exe)" : "Excel Workbook";
+        var fileExt = ext == "xls" ? ".xls" : ".xlsx";
+        var suggested = $"{(templateOnly ? "Template_SIMPOS" : "Export_Master_SIMPOS")}_{DateTime.Now:yyyyMMdd_HHmm}";
 
-        picker.SuggestedFileName = $"{(templateOnly ? "Template_SIMPOS" : "Export_Master_SIMPOS")}_{DateTime.Now:yyyyMMdd_HHmm}";
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
+        var path = await Ioc.Default.GetRequiredService<IFilePickerService>()
+            .PickSaveFileAsync(suggested, label, fileExt);
+        if (string.IsNullOrEmpty(path)) return;
 
-        var file = await picker.PickSaveFileAsync();
-        if (file is null) return;
-
-        await File.WriteAllBytesAsync(file.Path, bytes);
-        ViewModel.StatusMessage = $"File Excel berhasil disimpan ke: {file.Path}";
+        await File.WriteAllBytesAsync(path, bytes);
+        ViewModel.StatusMessage = $"File Excel berhasil disimpan ke: {path}";
     }
 
     private async void PickExcelImportFile_Click(object sender, RoutedEventArgs e)
     {
-        var picker = new FileOpenPicker();
-        picker.FileTypeFilter.Add(".xlsx");
-        picker.FileTypeFilter.Add(".xls");
-        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
-
-        var file = await picker.PickSingleFileAsync();
-        if (file is not null)
-            ViewModel.SetSelectedImportFile(file.Path);
+        try
+        {
+            var path = await Ioc.Default.GetRequiredService<IFilePickerService>()
+                .PickOpenFileAsync(".xlsx", ".xls");
+            if (!string.IsNullOrEmpty(path))
+                ViewModel.SetSelectedImportFile(path);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = $"Gagal memilih file Excel: {ex.Message}";
+        }
     }
 
     private async void PreviewExcelImport_Click(object sender, RoutedEventArgs e) =>
@@ -105,7 +104,7 @@ public sealed partial class AdminPage : Page
             DefaultButton = ContentDialogButton.Close
         };
 
-        if (await confirm.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
             await ViewModel.RunExcelImportAsync(dryRun: false);
     }
 
@@ -129,7 +128,7 @@ public sealed partial class AdminPage : Page
             PrimaryButtonText = "Nonaktifkan",
             CloseButtonText = "Batal"
         };
-        if (await confirm.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
             await ViewModel.DeactivateUserAsync(row.Col1);
     }
 
@@ -159,7 +158,7 @@ public sealed partial class AdminPage : Page
             CloseButtonText = "Batal"
         };
 
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
         {
             var list = checks.Select(c => new UserMenuPermissionItem
             {
@@ -195,7 +194,7 @@ public sealed partial class AdminPage : Page
             PrimaryButtonText = "Simpan",
             CloseButtonText = "Batal"
         };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(usrId.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(usrId.Text))
         {
             await ViewModel.SaveUserAsync(new UserCreateUpdateRequest
             {

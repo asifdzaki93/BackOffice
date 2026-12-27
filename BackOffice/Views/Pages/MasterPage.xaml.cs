@@ -169,7 +169,7 @@ public sealed partial class MasterPage : Page
             dialog.Hide();
         };
         await dialog.InitializeAsync(kode);
-        await dialog.ShowAsync();
+        await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog);
 
         if (dialog.ViewModel.SavedAtLeastOnce)
             await ViewModel.ReloadAfterEditorAsync(dialog.ViewModel.LastSavedKode);
@@ -347,7 +347,7 @@ public sealed partial class MasterPage : Page
             DefaultButton = ContentDialogButton.Primary
         };
 
-        if (await dlg.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
         {
             var req = draft.Select(d => new BundleComponentRequest { KodeBarang = d.KodeBarang, Jml = d.Jml }).ToList();
             await ViewModel.SaveBundleComponentsAsync(parent.KodeBarang, req, syncHppChk.IsChecked == true);
@@ -458,7 +458,7 @@ public sealed partial class MasterPage : Page
         try
         {
             var dialog = new BulkBarcodeDialog(ViewModel.ApiClient, items, template) { XamlRoot = XamlRoot };
-            await dialog.ShowAsync();
+            await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog);
         }
         catch (Exception ex)
         {
@@ -492,7 +492,7 @@ public sealed partial class MasterPage : Page
             ViewModel.Suppliers,
             ViewModel.Units)
         { XamlRoot = XamlRoot };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && dialog.ResultRequest is not null)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && dialog.ResultRequest is not null)
         {
             await ViewModel.BulkApplyAttributesAsync(dialog.ResultRequest);
             SyncSelectAllHeaderState();
@@ -505,7 +505,7 @@ public sealed partial class MasterPage : Page
         var codes = ViewModel.GetSelectedCodes();
         if (codes.Count == 0) return;
         var dialog = new BulkPricingDialog(ViewModel.ApiClient, codes) { XamlRoot = XamlRoot };
-        await dialog.ShowAsync();
+        await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog);
         if (dialog.AppliedResult is not null)
         {
             ViewModel.StatusMessage = $"{dialog.AppliedResult.Affected} barang berhasil diubah harganya (tercatat di USR_LOG).";
@@ -600,7 +600,7 @@ public sealed partial class MasterPage : Page
             PrimaryButtonText = "Hapus",
             CloseButtonText = "Batal"
         };
-        if (await confirm.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
             await ViewModel.DeleteItemAsync(item.KodeBarang);
     }
 
@@ -657,7 +657,7 @@ public sealed partial class MasterPage : Page
             CloseButtonText = "Tutup"
         };
 
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
         {
             var jns = jnsCombo.SelectedItem?.ToString() ?? "Persentase";
             var val = double.IsNaN(valBox.Value) ? 0m : (decimal)valBox.Value;
@@ -680,36 +680,15 @@ public sealed partial class MasterPage : Page
 
     private async Task ShowBarcodeDialogAsync(ItemDto item)
     {
-        var copiesBox = new NumberBox { Header = "Jumlah Label", Minimum = 1, Maximum = 500, Value = 1 };
-        var previewText = new StackPanel
-        {
-            Spacing = 4,
-            Children =
-            {
-                new TextBlock { Text = item.NamaBarang, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = $"PLU: {item.KodeBarang}", FontSize = 12 },
-                new TextBlock { Text = $"EAN/Barcode2: {(string.IsNullOrWhiteSpace(item.Barcode2) ? item.Barcode : item.Barcode2)}", FontSize = 12 },
-                new TextBlock { Text = item.HrgJualText, FontSize = 16, FontWeight = Microsoft.UI.Text.FontWeights.Bold },
-                copiesBox
-            }
-        };
-
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = "Pratinjau Label Barcode",
-            Content = previewText,
-            PrimaryButtonText = "Siapkan Payload",
-            SecondaryButtonText = "Buka Cetak PDF",
-            CloseButtonText = "Tutup"
-        };
-
-        var result = await dialog.ShowAsync();
+        var barcodeValue = string.IsNullOrWhiteSpace(item.Barcode2) ? (item.Barcode ?? string.Empty) : item.Barcode2;
+        var dialog = new ItemBarcodeEditorDialog(item.NamaBarang, item.KodeBarang, barcodeValue, item.HrgJualText);
+        var result = await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+            .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+            .ShowDialogAsync(App.MainWindow, dialog, 420);
         if (result == ContentDialogResult.Primary)
         {
-            int copies = Math.Max(1, (int)Math.Round(double.IsNaN(copiesBox.Value) ? 1 : copiesBox.Value));
-            var res = await ViewModel.GetBarcodePayloadAsync(item.KodeBarang, copies);
-            if (res.Success) ViewModel.StatusMessage = $"Payload barcode {copies} label untuk {item.KodeBarang} siap dicetak.";
+            var res = await ViewModel.GetBarcodePayloadAsync(item.KodeBarang, dialog.Copies);
+            if (res.Success) ViewModel.StatusMessage = $"Payload barcode {dialog.Copies} label untuk {item.KodeBarang} siap dicetak.";
             else ViewModel.ErrorMessage = res.Error ?? "Gagal menyiapkan payload barcode.";
         }
         else if (result == ContentDialogResult.Secondary)
@@ -792,7 +771,7 @@ public sealed partial class MasterPage : Page
             PrimaryButtonText = "Hapus",
             CloseButtonText = "Batal"
         };
-        if (await confirm.ShowAsync() == ContentDialogResult.Primary)
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
             await ViewModel.DeleteGenericAsync(endpoint, row.Nama);
     }
 
@@ -808,7 +787,7 @@ public sealed partial class MasterPage : Page
         panel.Children.Add(kode); panel.Children.Add(nama); panel.Children.Add(alamat); panel.Children.Add(kota); panel.Children.Add(noHp);
 
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = row is null ? "Tambah Pemasok" : "Ubah Pemasok", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
             await ViewModel.SaveGenericAsync("/api/master/suppliers", new { kodePemasok = kode.Text.Trim(), namaPemasok = nama.Text.Trim(), alamat = alamat.Text.Trim(), kota = kota.Text.Trim(), noHp = noHp.Text.Trim() }, "Pemasok");
     }
 
@@ -824,7 +803,7 @@ public sealed partial class MasterPage : Page
         panel.Children.Add(kode); panel.Children.Add(nama); panel.Children.Add(alamat); panel.Children.Add(noHp); panel.Children.Add(plevel);
 
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = row is null ? "Tambah Pelanggan" : "Ubah Pelanggan", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
             await ViewModel.SaveGenericAsync("/api/master/customers", new { kodePelanggan = kode.Text.Trim(), namaPelanggan = nama.Text.Trim(), alamat = alamat.Text.Trim(), noHp = noHp.Text.Trim(), plevel = (int)plevel.Value }, "Pelanggan");
     }
 
@@ -839,46 +818,48 @@ public sealed partial class MasterPage : Page
         panel.Children.Add(kode); panel.Children.Add(nama); panel.Children.Add(jabatan); panel.Children.Add(noHp);
 
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = row is null ? "Tambah Karyawan" : "Ubah Karyawan", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
             await ViewModel.SaveGenericAsync("/api/master/employees", new { kodeKaryawan = kode.Text.Trim(), namaKaryawan = nama.Text.Trim(), jabatan = jabatan.Text.Trim(), noHp = noHp.Text.Trim() }, "Karyawan");
     }
 
     private async Task ShowServiceDialogAsync(MasterRowModel? row)
     {
-        var kode = new TextBox { Header = "Kode Jasa", Text = row?.Kode ?? string.Empty, IsReadOnly = row is not null };
-        var nama = new TextBox { Header = "Nama Jasa", Text = row?.Nama ?? string.Empty };
-        var biaya = new NumberBox { Header = "Biaya", Value = (double)(row?.Raw?.GetDecimal("BIAYA") ?? 0) };
-
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(kode); panel.Children.Add(nama); panel.Children.Add(biaya);
-
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = row is null ? "Tambah Jasa" : "Ubah Jasa", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
-            await ViewModel.SaveGenericAsync("/api/master/services", new { kodeService = kode.Text.Trim(), namaService = nama.Text.Trim(), biaya = (decimal)biaya.Value }, "Jasa");
+        var dialog = new ServiceItemEditorDialog(row?.Kode, row?.Nama, row?.Raw?.GetDecimal("BIAYA") ?? 0, row is not null);
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog, 440) == ContentDialogResult.Primary &&
+            !string.IsNullOrWhiteSpace(dialog.CodeValue))
+        {
+            await ViewModel.SaveGenericAsync("/api/master/services", new { kodeService = dialog.CodeValue, namaService = dialog.NameValue, biaya = dialog.FeeValue }, "Jasa");
+        }
     }
 
     private async Task ShowReferenceDialogAsync(MasterRowModel? row)
     {
-        var kode = new TextBox { Header = "Kode", Text = row?.Kode ?? string.Empty, IsReadOnly = row is not null };
-        var nama = new TextBox { Header = "Nama", Text = row?.Nama ?? string.Empty };
-        var divisi = new TextBox { Header = "Kode Divisi", Text = row?.Raw?.GetString("KODE_DIVISI", "") ?? string.Empty };
+        var dialog = new SimpleLookupEditorDialog(
+            row is null ? "Tambah Referensi" : "Ubah Referensi",
+            "Kode",
+            "Nama",
+            row?.Kode,
+            row?.Nama,
+            isEdit: row is not null,
+            extraLabel: ViewModel.SelectedRefEntity == "groups" ? "Kode Divisi" : null,
+            initialExtra: row?.Raw?.GetString("KODE_DIVISI", ""));
 
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(kode); panel.Children.Add(nama);
-        if (ViewModel.SelectedRefEntity == "groups") panel.Children.Add(divisi);
-
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = row is null ? "Tambah Referensi" : "Ubah Referensi", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog, 440) == ContentDialogResult.Primary &&
+            !string.IsNullOrWhiteSpace(dialog.CodeValue))
         {
             object payload = ViewModel.SelectedRefEntity switch
             {
-                "divisions" => new { kodeDivisi = kode.Text.Trim(), namaDivisi = nama.Text.Trim() },
-                "groups" => new { kodeKelompok = kode.Text.Trim(), namaKelompok = nama.Text.Trim(), kodeDivisi = divisi.Text.Trim() },
-                "units" => new { kodeSatuan = kode.Text.Trim(), namaSatuan = nama.Text.Trim() },
-                "warehouses" => new { kodeGudang = kode.Text.Trim(), namaGudang = nama.Text.Trim() },
-                "racks" => new { kodeRak = kode.Text.Trim(), namaRak = nama.Text.Trim() },
-                "banks" => new { kodeBank = kode.Text.Trim(), namaBank = nama.Text.Trim() },
-                _ => new { kodeCabang = kode.Text.Trim(), namaCabang = nama.Text.Trim() }
+                "divisions" => new { kodeDivisi = dialog.CodeValue, namaDivisi = dialog.NameValue },
+                "groups" => new { kodeKelompok = dialog.CodeValue, namaKelompok = dialog.NameValue, kodeDivisi = dialog.ExtraValue },
+                "units" => new { kodeSatuan = dialog.CodeValue, namaSatuan = dialog.NameValue },
+                "warehouses" => new { kodeGudang = dialog.CodeValue, namaGudang = dialog.NameValue },
+                "racks" => new { kodeRak = dialog.CodeValue, namaRak = dialog.NameValue },
+                "banks" => new { kodeBank = dialog.CodeValue, namaBank = dialog.NameValue },
+                _ => new { kodeCabang = dialog.CodeValue, namaCabang = dialog.NameValue }
             };
             await ViewModel.SaveGenericAsync($"/api/master/{ViewModel.SelectedRefEntity}", payload, "Referensi");
         }

@@ -17,6 +17,7 @@ namespace BackOffice.Core.Services;
 public class LocalSettingsService : ILocalSettingsService
 {
     private readonly IFileService _fileService;
+    private readonly SemaphoreSlim _settingsLock = new(1, 1);
 
     private readonly string _localSettingsPath;
 
@@ -112,17 +113,25 @@ public class LocalSettingsService : ILocalSettingsService
         }
         else
         {
-            await InitializeSettingsAsync();
-
-            if (_settings != null && _settings.TryGetValue(key, out var obj) &&
-                JsonHelper.ConvertToString(obj) == stringValue)
+            await _settingsLock.WaitAsync();
+            try
             {
-                return;
+                await InitializeSettingsAsync();
+
+                if (_settings != null && _settings.TryGetValue(key, out var obj) &&
+                    JsonHelper.ConvertToString(obj) == stringValue)
+                {
+                    return;
+                }
+
+                _settings![key] = stringValue;
+
+                await _fileService.SaveAsync(_localSettingsPath, _localsettingsFile, _settings, true);
             }
-
-            _settings![key] = stringValue;
-
-            await _fileService.SaveAsync(_localSettingsPath, _localsettingsFile, _settings, true);
+            finally
+            {
+                _settingsLock.Release();
+            }
         }
     }
 

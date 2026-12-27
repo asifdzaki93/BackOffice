@@ -7,7 +7,7 @@ namespace BackOffice.Helpers;
 
 public sealed class IncrementalLoadingCollection<T> : ObservableCollection<T>, ISupportIncrementalLoading
 {
-    private readonly Func<int, int, Task<(IReadOnlyList<T> Items, bool HasMore)>> _fetchPageAsync;
+    private readonly Func<int, int, CancellationToken, Task<(IReadOnlyList<T> Items, bool HasMore)>> _fetchPageAsync;
     private readonly int _pageSize;
     private int _currentPage = 1;
     private bool _hasMoreItems = true;
@@ -18,6 +18,13 @@ public sealed class IncrementalLoadingCollection<T> : ObservableCollection<T>, I
     public IncrementalLoadingCollection(
         Func<int, int, Task<(IReadOnlyList<T> Items, bool HasMore)>> fetchPageAsync,
         int pageSize = 25)
+        : this((page, size, _) => fetchPageAsync(page, size), pageSize)
+    {
+    }
+
+    public IncrementalLoadingCollection(
+        Func<int, int, CancellationToken, Task<(IReadOnlyList<T> Items, bool HasMore)>> fetchPageAsync,
+        int pageSize = 25)
     {
         _fetchPageAsync = fetchPageAsync;
         _pageSize = pageSize;
@@ -27,13 +34,15 @@ public sealed class IncrementalLoadingCollection<T> : ObservableCollection<T>, I
     {
         return AsyncInfo.Run(async ct =>
         {
-            if (_isLoading || !_hasMoreItems)
+            if (_isLoading || !_hasMoreItems || ct.IsCancellationRequested)
                 return new LoadMoreItemsResult { Count = 0 };
 
             _isLoading = true;
             try
             {
-                var (items, hasMore) = await _fetchPageAsync(_currentPage, _pageSize);
+                var (items, hasMore) = await _fetchPageAsync(_currentPage, _pageSize, ct);
+                if (ct.IsCancellationRequested)
+                    return new LoadMoreItemsResult { Count = 0 };
                 foreach (var item in items)
                     Add(item);
 

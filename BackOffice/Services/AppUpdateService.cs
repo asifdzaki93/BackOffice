@@ -13,6 +13,7 @@ public sealed class AppUpdateService
     private readonly string? _token;
     private UpdateManager? _manager;
     private UpdateInfo? _pendingUpdate;
+    private CancellationTokenSource? _loopCts;
     private bool _loopStarted;
 
     public string CurrentVersion => InfoHelper.GetVersion().ToString();
@@ -49,23 +50,34 @@ public sealed class AppUpdateService
     {
         if (_loopStarted) return;
         _loopStarted = true;
+        _loopCts = new CancellationTokenSource();
+        var ct = _loopCts.Token;
         _ = Task.Run(async () =>
         {
             try
             {
-                await Task.Delay(TimeSpan.FromSeconds(8));
+                await Task.Delay(TimeSpan.FromSeconds(8), ct);
                 await CheckAndDownloadSilentlyAsync(manual: false);
                 using var timer = new PeriodicTimer(TimeSpan.FromHours(4));
-                while (await timer.WaitForNextTickAsync())
+                while (await timer.WaitForNextTickAsync(ct))
                 {
                     await CheckAndDownloadSilentlyAsync(manual: false);
                 }
             }
+            catch (OperationCanceledException) { /* shutdown normal */ }
             catch (Exception ex)
             {
                 _log.Warning(ex, "Background update loop error");
             }
-        });
+        }, ct);
+    }
+
+    public void StopBackgroundLoop()
+    {
+        try { _loopCts?.Cancel(); } catch { }
+        _loopCts?.Dispose();
+        _loopCts = null;
+        _loopStarted = false;
     }
 
     public async Task CheckAndDownloadSilentlyAsync(bool manual = false)

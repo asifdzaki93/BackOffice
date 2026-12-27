@@ -1,0 +1,25 @@
+<ContentDialog
+    x:Class="BackOffice.Views.Dialogs.SimpleLookupEditorDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    PrimaryButtonText="Simpan"
+    CloseButtonText="Batal"
+    DefaultButton="Primary">
+
+    <StackPanel Width="420" Spacing="10">
+        <TextBox
+            x:Name="CodeBox"
+            Header="Kode"
+            PlaceholderText="Masukkan kode..." />
+        <TextBox
+            x:Name="NameBox"
+            Header="Nama"
+            PlaceholderText="Masukkan nama..." />
+        <TextBox
+            x:Name="ExtraBox"
+            Header="Keterangan Tambahan"
+            PlaceholderText="Opsional..."
+            Visibility="Collapsed" />
+    </StackPanel>
+</ContentDialog>
+
