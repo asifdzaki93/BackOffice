@@ -6,11 +6,11 @@ param(
 
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$csproj = Join-Path $repoRoot "WinUI3Template\WinUI3Template.csproj"
+$csproj = Join-Path $repoRoot "BackOffice\BackOffice.csproj"
 $pubDir = Join-Path $repoRoot "_publish_velopack"
 $outDir = Join-Path $repoRoot "_releases"
 
-Write-Host "==> Update versi ke $Version di WinUI3Template.csproj" -ForegroundColor Cyan
+Write-Host "==> Update versi ke $Version di BackOffice.csproj" -ForegroundColor Cyan
 $xml = Get-Content $csproj -Raw
 $xml = [regex]::Replace($xml, "<Version>.*?</Version>", "<Version>$Version</Version>")
 Set-Content $csproj $xml -Encoding UTF8
@@ -34,7 +34,7 @@ vpk pack `
     --packId SIMPOSBackOffice `
     --packVersion $Version `
     --packDir $pubDir `
-    --mainExe WinUI3Template.exe `
+    --mainExe BackOffice.exe `
     --packTitle "SIMPOS BackOffice" `
     --runtime win-x64 `
     --outputDir $outDir

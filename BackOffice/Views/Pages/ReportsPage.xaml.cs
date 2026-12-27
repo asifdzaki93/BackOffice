@@ -1,0 +1,72 @@
+using System.Text;
+using CommunityToolkit.Mvvm.DependencyInjection;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
+using Windows.Storage.Pickers;
+using Windows.System;
+using BackOffice.ViewModels.Pages;
+
+namespace BackOffice.Views.Pages;
+
+public sealed partial class ReportsPage : Page
+{
+    public ReportsPageViewModel ViewModel { get; }
+
+    public ReportsPage()
+    {
+        ViewModel = Ioc.Default.GetRequiredService<ReportsPageViewModel>();
+        InitializeComponent();
+    }
+
+    private async void Page_Loaded(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ViewModel.LoadCommand.ExecuteAsync(null);
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private async void Retry_Click(object sender, RoutedEventArgs e) =>
+        await ViewModel.LoadCommand.ExecuteAsync(null);
+
+    private async void ProductSearch_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == VirtualKey.Enter)
+        {
+            e.Handled = true;
+            await ViewModel.ApplyProductSearchCommand.ExecuteAsync(null);
+        }
+    }
+
+    private async void ReportList_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (ViewModel.IsProductSalesReport && e.ClickedItem is ReportTableRow row)
+            await ViewModel.OpenProductDetailAsync(row);
+    }
+
+    private async void CategoryPieChart_SliceClicked(object sender, string kodeKelompok) =>
+        await ViewModel.SelectCategorySliceCommand.ExecuteAsync(kodeKelompok);
+
+    private async void ExportCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var csv = await ViewModel.GetCsvContentAsync();
+        if (string.IsNullOrEmpty(csv)) return;
+
+        var picker = new FileSavePicker();
+        picker.FileTypeChoices.Add("File CSV", [".csv"]);
+        picker.SuggestedFileName = $"{ViewModel.SelectedReportKey}_{DateTime.Now:yyyyMMdd}";
+        WinRT.Interop.InitializeWithWindow.Initialize(picker, App.MainWindow.WindowHandle);
+
+        var file = await picker.PickSaveFileAsync();
+        if (file is not null)
+        {
+            await File.WriteAllTextAsync(file.Path, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+            ViewModel.StatusMessage = $"Berhasil diekspor ke {file.Name}.";
+        }
+    }
+}

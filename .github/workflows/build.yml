@@ -27,8 +27,8 @@ jobs:
         platform: [arm64, x64, x86]
 
     env:
-      SOLUTION_PATH: WinUI3Template.sln
-      PACKAGE_PROJECT_PATH: WinUI3Template\WinUI3Template.csproj
+      SOLUTION_PATH: BackOffice.sln
+      PACKAGE_PROJECT_PATH: BackOffice\BackOffice.csproj
       CONFIGURATION: ${{ matrix.configuration }}
       ARCHITECTURE: ${{ matrix.platform }}
 

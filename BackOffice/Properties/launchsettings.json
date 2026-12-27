@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "BackOffice (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "BackOffice (Unpackaged)": {
+      "commandName": "Project",
+      "commandLineArgs": "/startup"
+    }
+  }
+}

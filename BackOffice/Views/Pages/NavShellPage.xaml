@@ -1,0 +1,108 @@
+<Page
+    x:Class="BackOffice.Views.Pages.NavShellPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:helpers="using:BackOffice.Helpers.Navigation"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:viewmodels="using:BackOffice.ViewModels.Pages"
+    d:DataContext="{d:DesignInstance Type=viewmodels:NavShellPageViewModel}"
+    Loaded="Page_Loaded"
+    NavigationCacheMode="Required"
+    mc:Ignorable="d">
+
+    <Grid x:Name="ContentArea">
+        <Grid
+            x:Name="AppTitleBar"
+            Height="{Binding ElementName=NavigationViewControl, Path=CompactPaneLength}"
+            VerticalAlignment="Top"
+            Canvas.ZIndex="1"
+            IsHitTestVisible="True">
+            <Image
+                Width="16"
+                Height="16"
+                HorizontalAlignment="Left"
+                Source="ms-appx:///Assets/Icon.ico" />
+            <TextBlock
+                x:Name="AppTitleBarText"
+                Margin="28 0 0 0"
+                VerticalAlignment="Center"
+                Style="{StaticResource CaptionTextBlockStyle}"
+                TextWrapping="NoWrap" />
+        </Grid>
+        <NavigationView
+            x:Name="NavigationViewControl"
+            AlwaysShowHeader="False"
+            Canvas.ZIndex="0"
+            DisplayModeChanged="NavigationViewControl_DisplayModeChanged"
+            ExpandedModeThresholdWidth="1280"
+            IsBackButtonVisible="Visible"
+            IsBackEnabled="{x:Bind ViewModel.IsBackEnabled, Mode=OneWay}"
+            IsPaneVisible="{x:Bind ViewModel.IsPaneVisible, Mode=OneWay}"
+            IsSettingsVisible="True"
+            SelectedItem="{x:Bind ViewModel.Selected, Mode=OneWay}">
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Dashboard" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.HomePageViewModel" ToolTipService.ToolTip="Ringkasan KPI hari ini">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE80F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Master" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.MasterPageViewModel" ToolTipService.ToolTip="Barang, pemasok, pelanggan &amp; referensi" Visibility="{x:Bind ViewModel.CanViewMaster, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE71D;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Penjualan" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.SalesPageViewModel" ToolTipService.ToolTip="Riwayat penjualan, retur &amp; piutang" Visibility="{x:Bind ViewModel.CanViewSales, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE7BF;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Pembelian" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.PurchasingPageViewModel" ToolTipService.ToolTip="PO, pembelian, hutang, retur &amp; giro" Visibility="{x:Bind ViewModel.CanViewPurchasing, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8F1;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Inventori" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.InventoryPageViewModel" ToolTipService.ToolTip="Stok gudang, kartu stok, opname, mutasi &amp; promo" Visibility="{x:Bind ViewModel.CanViewInventory, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE7B8;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Keuangan" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.FinancePageViewModel" ToolTipService.ToolTip="Petty cash, mutasi kas, shift &amp; setoran" Visibility="{x:Bind ViewModel.CanViewFinance, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8C7;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Laporan" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.ReportsPageViewModel" ToolTipService.ToolTip="Laporan stok, laba/rugi &amp; penjualan" Visibility="{x:Bind ViewModel.CanViewReports, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE9D2;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Cetak PDF" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.PdfReportsPageViewModel" ToolTipService.ToolTip="Generator &amp; pratinjau laporan PDF siap cetak" Visibility="{x:Bind ViewModel.CanViewPdfReports, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE749;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Admin" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.AdminPageViewModel" ToolTipService.ToolTip="User, hak akses, pengaturan &amp; backup" Visibility="{x:Bind ViewModel.CanViewAdmin, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE713;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Ganti Sandi" SelectsOnInvoked="False" Tapped="ChangePassword_Tapped" ToolTipService.ToolTip="Ubah kata sandi akun">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8D7;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Keluar" SelectsOnInvoked="False" Tapped="Logout_Tapped" ToolTipService.ToolTip="Keluar dari akun">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xF3B1;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+            <Grid x:Name="ShellContentArea" Padding="{StaticResource NavigationViewPageContentMargin}">
+                <Frame x:Name="NavigationFrame" />
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Page>
