@@ -146,8 +146,25 @@ public sealed class ChangePasswordRequest
 public sealed class HealthResponse
 {
     public string Status { get; set; } = string.Empty;
+    public string? ApiVersion { get; set; }
+    public bool TunnelEnabled { get; set; }
+    public bool TunnelConnected { get; set; }
+    public string? TunnelStatus { get; set; }
+    public string? PublicUrl { get; set; }
     public string? FirebirdVersion { get; set; }
     public string? Database { get; set; }
+    public JsonElement? ServerDate { get; set; }
+}
+
+public sealed class VerifySupervisorResponse
+{
+    public bool Authorized { get; set; }
+    public bool Verified { get; set; }
+    public string SupervisorId { get; set; } = string.Empty;
+    public string SupervisorCode { get; set; } = string.Empty;
+    public string SupervisorName { get; set; } = string.Empty;
+    public string Level { get; set; } = string.Empty;
+    public string? Message { get; set; }
 }
 
 public sealed class AppSettingsDto
@@ -421,6 +438,20 @@ public sealed class LookupRefDto
     public string? ParentKode { get; set; }
 }
 
+public sealed class MasterEnumsDto
+{
+    public List<string> PaymentMethods { get; set; } = [];
+    public List<string> PurchaseTerms { get; set; } = [];
+    public List<string> MemberLevels { get; set; } = [];
+    public List<string> ItemTypes { get; set; } = [];
+    public List<string> Positions { get; set; } = [];
+    public List<string> Shifts { get; set; } = [];
+    public List<string> CashTypes { get; set; } = [];
+    public List<string> PettyCashGroups { get; set; } = [];
+    public List<string> CashGroups { get; set; } = [];
+    public List<string> UserLevels { get; set; } = [];
+}
+
 public sealed class MasterLookupsDto
 {
     public List<LookupRefDto> Divisions { get; set; } = [];
@@ -428,6 +459,7 @@ public sealed class MasterLookupsDto
     public List<LookupRefDto> Units { get; set; } = [];
     public List<LookupRefDto> Racks { get; set; } = [];
     public List<LookupRefDto> Suppliers { get; set; } = [];
+    public MasterEnumsDto? Enums { get; set; }
     public int BarcodeSameAsCode { get; set; } = 1;
     public DateTime CatalogTimestampUtc { get; set; }
 }
@@ -509,6 +541,8 @@ public sealed class SaleReturnRequest
 {
     public string NoRefPenjualan { get; set; } = string.Empty;
     public string? KodeGudang { get; set; }
+    public string? MetodeRefund { get; set; }
+    public DateTime? TglRetur { get; set; }
     public string? Keterangan { get; set; }
     public List<QtyItemRequest> Items { get; set; } = [];
 }
@@ -517,6 +551,8 @@ public sealed class PurchaseReturnRequest
 {
     public string NoRefPembelian { get; set; } = string.Empty;
     public string? KodeGudang { get; set; }
+    public string? MetodePenyelesaian { get; set; }
+    public DateTime? TglRetur { get; set; }
     public string? Keterangan { get; set; }
     public List<QtyItemRequest> Items { get; set; } = [];
 }
@@ -525,6 +561,40 @@ public sealed class QtyItemRequest
 {
     public string KodeBarang { get; set; } = string.Empty;
     public decimal Qty { get; set; }
+    public int? Urutan { get; set; }
+    public string? SatuanJual { get; set; }
+}
+
+public sealed class ReceiveOrderRequest
+{
+    public string? KodeGudang { get; set; }
+    public string? NoFaktur { get; set; }
+    public string? CaraBayar { get; set; }
+    public decimal? Potongan { get; set; }
+    public decimal? BiayaLain { get; set; }
+    public decimal? JmlBayar { get; set; }
+    public int? JmlCicilan { get; set; }
+    public DateTime? TglJatuhTempo { get; set; }
+    public string? Catatan { get; set; }
+}
+
+public sealed class BatchPayItemDto
+{
+    public string Notrans { get; set; } = string.Empty;
+    public int? SetoranKe { get; set; }
+    public decimal Nominal { get; set; }
+    public decimal Potongan { get; set; }
+    public decimal Denda { get; set; }
+}
+
+public sealed class BatchPayRequestDto
+{
+    public string CaraBayar { get; set; } = "Tunai";
+    public DateTime? TglBayar { get; set; }
+    public string? KodeBank { get; set; }
+    public string? NoRef { get; set; }
+    public string? Keterangan { get; set; }
+    public List<BatchPayItemDto> Items { get; set; } = [];
 }
 
 public sealed class GiroRequest
@@ -608,20 +678,106 @@ public sealed class PettyCashRequest
     public string? JenisBiaya { get; set; }
 }
 
+public sealed class OpenShiftRequestDto
+{
+    public decimal SaldoAwal { get; set; }
+    public string? Keterangan { get; set; }
+}
+
 public sealed class SetoranKasirRequest
 {
+    public string? Notrans { get; set; }
     public decimal SaldoAwal { get; set; }
     public decimal JmlSetor { get; set; }
     public decimal JmlTransTunai { get; set; }
     public string? Catatan { get; set; }
+    public string? Keterangan { get; set; }
     public List<SetoranDenomItem> Denominations { get; set; } = [];
 }
 
 public sealed class SetoranDenomItem
 {
-    public string Jenis { get; set; } = "Kertas";
+    public string Jenis { get; set; } = "KERTAS";
     public decimal Nominal { get; set; }
     public int Jml { get; set; }
+    public string? Keterangan { get; set; }
+}
+
+public sealed class AiConfigMaskedDto
+{
+    public bool Enabled { get; set; }
+    public string SumopodBaseUrl { get; set; } = "https://ai.sumopod.com";
+    public string SumopodModel { get; set; } = "gpt-4o-mini";
+    public string SumopodVisionModel { get; set; } = "gpt-4o-mini";
+    public bool HasSumopodKey { get; set; }
+    public string SumopodKeyMasked { get; set; } = string.Empty;
+    public bool HasTavilyKey { get; set; }
+    public string TavilyKeyMasked { get; set; } = string.Empty;
+}
+
+public sealed class UpdateAiConfigDto
+{
+    public bool Enabled { get; set; }
+    public string? SumopodBaseUrl { get; set; }
+    public string? SumopodModel { get; set; }
+    public string? SumopodVisionModel { get; set; }
+    public string? SumopodApiKey { get; set; }
+    public string? TavilyApiKey { get; set; }
+    public bool ClearSumopodKey { get; set; }
+    public bool ClearTavilyKey { get; set; }
+}
+
+public sealed class AiStatusDto
+{
+    public bool Enabled { get; set; }
+    public bool HasSumopodKey { get; set; }
+    public bool HasTavilyKey { get; set; }
+    public string SumopodModel { get; set; } = string.Empty;
+    public string SumopodVisionModel { get; set; } = string.Empty;
+}
+
+public sealed class AiAnalystChatRequestDto
+{
+    public string Message { get; set; } = string.Empty;
+    public bool IncludeWebSearch { get; set; }
+    public DateTime? From { get; set; }
+    public DateTime? To { get; set; }
+}
+
+public sealed class AiAnalystChatResponseDto
+{
+    public string Answer { get; set; } = string.Empty;
+    public string Model { get; set; } = string.Empty;
+    public bool UsedStoreContext { get; set; }
+    public bool UsedWebSearch { get; set; }
+    public List<string> Sources { get; set; } = [];
+}
+
+public sealed class ReceiptParsedItemDto
+{
+    public string RawName { get; set; } = string.Empty;
+    public string? Barcode { get; set; }
+    public decimal Qty { get; set; }
+    public string Unit { get; set; } = "PCS";
+    public decimal UnitPrice { get; set; }
+    public decimal DiscountRp { get; set; }
+    public decimal Subtotal { get; set; }
+    public string? MatchedKodeBarang { get; set; }
+    public string? MatchedNamaBarang { get; set; }
+    public decimal? CurrentHrgBeli { get; set; }
+    public decimal? CurrentHrgJual { get; set; }
+    public bool IsNewItem { get; set; }
+}
+
+public sealed class ReceiptParseResponseDto
+{
+    public string? SupplierName { get; set; }
+    public string? InvoiceNumber { get; set; }
+    public string? InvoiceDate { get; set; }
+    public decimal GrandTotal { get; set; }
+    public decimal DiscountTotal { get; set; }
+    public string RawJson { get; set; } = string.Empty;
+    public List<ReceiptParsedItemDto> Items { get; set; } = [];
 }
 
 // ==================== ADMIN ====================

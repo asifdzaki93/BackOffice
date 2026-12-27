@@ -149,5 +149,44 @@ public interface IKasirApiClient
     Task<ApiResponse<byte[]>> DownloadExcelExportAsync(string sheets = "all", string format = "xlsx", bool includeInactive = false, CancellationToken ct = default);
     Task<ApiResponse<byte[]>> DownloadExcelTemplateAsync(string sheets = "all", string format = "xlsx", CancellationToken ct = default);
     Task<ApiResponse<ExcelImportResultDto>> ImportExcelAsync(string filePath, bool dryRun = true, string sheets = "all", bool updateExisting = true, bool updateStock = false, CancellationToken ct = default);
+
+    // Sync Parity (Android dff2190 & Backend v1.1+)
+    Task<ApiResponse<VerifySupervisorResponse>> VerifySupervisorAsync(string usrId, string password, CancellationToken ct = default);
+    Task<ApiResponse<MasterEnumsDto>> GetMasterEnumsAsync(bool refresh = false, CancellationToken ct = default);
+    Task<ApiResponse<DataRowItem>> GetRawAppSettingsAsync(CancellationToken ct = default);
+    Task<ApiResponse<object>> UpdateAppSettingsMapAsync(Dictionary<string, string?> settings, CancellationToken ct = default);
+
+    // Cash Deposits / Shifts
+    Task<ApiResponse<DataRowItem>> GetActiveDepositAsync(CancellationToken ct = default);
+    Task<ApiResponse<DataRowItem>> OpenDepositAsync(OpenShiftRequestDto req, CancellationToken ct = default);
+    Task<ApiResponse<DataRowItem>> GetDepositSummaryAsync(string notrans, CancellationToken ct = default);
+    Task<ApiResponse<DataRowItem>> GetDepositReceiptPayloadAsync(string notrans, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadDepositPdfAsync(string notrans, CancellationToken ct = default);
+
+    // Sales Documents, Returnables & Batch Receivables
+    Task<ApiResponse<byte[]>> DownloadSaleInvoicePdfAsync(string notrans, string paper = "a4", CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadSaleDeliveryNotePdfAsync(string notrans, string paper = "a4", CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadSaleReturnPdfAsync(string notrans, string paper = "a4", CancellationToken ct = default);
+    Task<ApiResponse<DataRowItem>> GetSaleReceiptPayloadAsync(string notrans, CancellationToken ct = default);
+    Task<ApiResponse<List<DataRowItem>>> GetSaleReturnableAsync(string notrans, CancellationToken ct = default);
+    Task<ApiResponse<object>> BatchPayReceivablesAsync(BatchPayRequestDto req, CancellationToken ct = default);
+
+    // Purchasing Last Prices & Receive
+    Task<ApiResponse<List<DataRowItem>>> GetLastPurchasePricesAsync(string? codes = null, string? supplier = null, CancellationToken ct = default);
+    Task<ApiResponse<object>> ReceiveOrderWithBodyAsync(string notrans, ReceiveOrderRequest req, CancellationToken ct = default);
+
+    // Inventory Details & Extra Reports
+    Task<ApiResponse<DataRowItem>> GetStockAdjustmentDetailAsync(string notrans, CancellationToken ct = default);
+    Task<ApiResponse<DataRowItem>> GetWarehouseMutationDetailAsync(string kodeMutasi, CancellationToken ct = default);
+    Task<ApiResponse<List<DataRowItem>>> GetExpiringReportAsync(int days = 30, CancellationToken ct = default);
+    Task<ApiResponse<List<DataRowItem>>> GetForecastReportAsync(int lookbackDays = 30, int leadTimeDays = 7, CancellationToken ct = default);
+    Task<ApiResponse<List<DataRowItem>>> GetSalesByGroupReportAsync(DateTime? from = null, DateTime? to = null, int limit = 50, CancellationToken ct = default);
+
+    // Centralized AI Config & Proxy
+    Task<ApiResponse<AiConfigMaskedDto>> GetAiConfigAsync(CancellationToken ct = default);
+    Task<ApiResponse<AiConfigMaskedDto>> UpdateAiConfigAsync(UpdateAiConfigDto req, CancellationToken ct = default);
+    Task<ApiResponse<AiStatusDto>> GetAiStatusAsync(CancellationToken ct = default);
+    Task<ApiResponse<AiAnalystChatResponseDto>> AnalystChatAsync(AiAnalystChatRequestDto req, CancellationToken ct = default);
+    Task<ApiResponse<ReceiptParseResponseDto>> ParseReceiptImagesAsync(IReadOnlyList<string> filePaths, CancellationToken ct = default);
 }
 

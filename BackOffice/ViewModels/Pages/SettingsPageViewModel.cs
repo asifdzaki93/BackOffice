@@ -117,6 +117,20 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
     [ObservableProperty] private string _updateStatusText = string.Empty;
     [ObservableProperty] private bool _isUpdateReady;
 
+    // Server API & LAN Discovery
+    [ObservableProperty] private string _serverApiUrl = "http://localhost:5050";
+    [ObservableProperty] private string _serverHealthStatus = string.Empty;
+    [ObservableProperty] private bool _isScanningLan;
+
+    // Centralized AI Config (Sumopod & Tavily — disimpan terenkripsi DPAPI di KasirApiService)
+    [ObservableProperty] private bool _aiEnabled;
+    [ObservableProperty] private string _aiBaseUrl = "https://ai.sumopod.com";
+    [ObservableProperty] private string _aiModel = "gpt-4o-mini";
+    [ObservableProperty] private string _aiVisionModel = "gpt-4o-mini";
+    [ObservableProperty] private string _aiSumopodKeyInput = string.Empty;
+    [ObservableProperty] private string _aiTavilyKeyInput = string.Empty;
+    [ObservableProperty] private string _aiStatusMessage = string.Empty;
+
     #endregion
 
     private readonly IAppSettingsService _appSettingsService;
@@ -390,10 +404,122 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
             LogonTask = logonTask;
 
             ShowRestartTip = false;
+            ServerApiUrl = _apiClient.BaseUrl;
+            await LoadAiConfigSafeAsync();
         }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "SettingsPageViewModel.OnNavigatedTo failed");
+        }
+    }
+
+    [RelayCommand]
+    private async Task TestServerConnectionAsync()
+    {
+        try
+        {
+            ServerApiUrl = LanServerScanner.NormalizeBaseUrl(ServerApiUrl);
+            var session = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.ISessionService>();
+            session.SetServerBaseUrl(ServerApiUrl);
+            var res = await _apiClient.CheckHealthAsync();
+            if (res.Success && res.Data is not null)
+            {
+                var ver = string.IsNullOrWhiteSpace(res.Data.ApiVersion) ? "" : $" v{res.Data.ApiVersion}";
+                var tunnel = res.Data.TunnelEnabled && !string.IsNullOrWhiteSpace(res.Data.TunnelStatus)
+                    ? $" · Tunnel: {res.Data.TunnelStatus}"
+                    : "";
+                ServerHealthStatus = $"Terhubung ({res.Data.Status}{ver}){tunnel}";
+            }
+            else
+            {
+                ServerHealthStatus = res.Error ?? "Gagal terhubung ke server.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ServerHealthStatus = ex.Message;
+        }
+    }
+
+    [RelayCommand]
+    private async Task ScanLanServerAsync()
+    {
+        if (IsScanningLan) return;
+        IsScanningLan = true;
+        ServerHealthStatus = "Memindai server LAN port 5050...";
+        try
+        {
+            var found = await LanServerScanner.ScanLocalNetworkAsync(LanServerScanner.DefaultLanPort);
+            if (found.Count > 0)
+            {
+                ServerApiUrl = found[0].Url;
+                var session = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.ISessionService>();
+                session.SetServerBaseUrl(ServerApiUrl);
+                ServerHealthStatus = $"Ditemukan {found.Count} server — dipilih {found[0].Url} ({found[0].LatencyMs} ms)";
+            }
+            else
+            {
+                ServerHealthStatus = "Tidak ditemukan server KasirApiService pada port 5050 di LAN.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ServerHealthStatus = $"Gagal scan LAN: {ex.Message}";
+        }
+        finally
+        {
+            IsScanningLan = false;
+        }
+    }
+
+    private async Task LoadAiConfigSafeAsync()
+    {
+        try
+        {
+            var res = await _apiClient.GetAiConfigAsync();
+            if (!res.Success || res.Data is null) return;
+            AiEnabled = res.Data.Enabled;
+            AiBaseUrl = res.Data.SumopodBaseUrl;
+            AiModel = res.Data.SumopodModel;
+            AiVisionModel = res.Data.SumopodVisionModel;
+            AiSumopodKeyInput = res.Data.SumopodKeyMasked;
+            AiTavilyKeyInput = res.Data.TavilyKeyMasked;
+            AiStatusMessage = res.Data.HasSumopodKey
+                ? "API Key Sumopod tersimpan terenkripsi di server."
+                : "API Key Sumopod belum dikonfigurasi.";
+        }
+        catch
+        {
+            // Non-admin mungkin tidak punya MN0147 — abaikan diam-diam.
+        }
+    }
+
+    [RelayCommand]
+    private async Task SaveAiConfigAsync()
+    {
+        try
+        {
+            var res = await _apiClient.UpdateAiConfigAsync(new UpdateAiConfigDto
+            {
+                Enabled = AiEnabled,
+                SumopodBaseUrl = AiBaseUrl.Trim(),
+                SumopodModel = AiModel.Trim(),
+                SumopodVisionModel = AiVisionModel.Trim(),
+                SumopodApiKey = AiSumopodKeyInput.Trim(),
+                TavilyApiKey = AiTavilyKeyInput.Trim()
+            });
+            if (!res.Success || res.Data is null)
+            {
+                AiStatusMessage = res.Error ?? "Gagal menyimpan konfigurasi AI (perlu akses Admin MN0147).";
+                return;
+            }
+            AiSumopodKeyInput = res.Data.SumopodKeyMasked;
+            AiTavilyKeyInput = res.Data.TavilyKeyMasked;
+            AiStatusMessage = $"Konfigurasi AI tersimpan terenkripsi di server ({DateTime.Now:HH:mm:ss}) — aktif untuk Desktop & Android.";
+        }
+        catch (Exception ex)
+        {
+            AiStatusMessage = $"Gagal menyimpan AI config: {ex.Message}";
         }
     }
 

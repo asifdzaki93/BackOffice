@@ -19,17 +19,57 @@ public partial class AdminPageViewModel : ObservableRecipient
     [ObservableProperty]
     private int _selectedTabIndex;
 
-    [ObservableProperty]
-    private string _namaPerusahaan = string.Empty;
+    [ObservableProperty] private string _namaPerusahaan = string.Empty;
+    [ObservableProperty] private string _bidangUsaha = string.Empty;
+    [ObservableProperty] private string _alamatPerusahaan = string.Empty;
+    [ObservableProperty] private string _kotaPerusahaan = string.Empty;
+    [ObservableProperty] private string _kodePosPerusahaan = string.Empty;
+    [ObservableProperty] private string _provinsiPerusahaan = string.Empty;
+    [ObservableProperty] private string _telpPerusahaan = string.Empty;
+    [ObservableProperty] private string _faxPerusahaan = string.Empty;
+    [ObservableProperty] private string _emailPerusahaan = string.Empty;
+    [ObservableProperty] private string _websitePerusahaan = string.Empty;
+    [ObservableProperty] private string _npwpPerusahaan = string.Empty;
+    [ObservableProperty] private string _pemilikPerusahaan = string.Empty;
 
-    [ObservableProperty]
-    private string _alamatPerusahaan = string.Empty;
+    [ObservableProperty] private string _fakturHeader1 = string.Empty;
+    [ObservableProperty] private string _fakturHeader2 = string.Empty;
+    [ObservableProperty] private string _headerStruk3 = string.Empty;
+    [ObservableProperty] private string _fakturFooter1 = string.Empty;
+    [ObservableProperty] private string _fakturFooter2 = string.Empty;
+    [ObservableProperty] private string _fakturFooter3 = string.Empty;
+    [ObservableProperty] private int _fieldNamaStrukIndex;
+    [ObservableProperty] private string _ukuranKertasStruk = "58";
+    [ObservableProperty] private bool _cetakLogoStruk;
+    [ObservableProperty] private bool _autoCetakStruk;
 
-    [ObservableProperty]
-    private string _telpPerusahaan = string.Empty;
+    [ObservableProperty] private string _gudangPembelian = "GD01";
+    [ObservableProperty] private string _gudangPenjualan = "GD01";
+    [ObservableProperty] private string _pelangganDefault = "Tunai";
+    [ObservableProperty] private string _pemasokDefault = string.Empty;
+    [ObservableProperty] private string _cabangDefault = string.Empty;
+    [ObservableProperty] private string _printerDefault = string.Empty;
+    [ObservableProperty] private string _satuanDefault = "PCS";
 
-    [ObservableProperty]
-    private bool _updateHrgJual;
+    [ObservableProperty] private bool _updateHrgBeli;
+    [ObservableProperty] private bool _updateHrgJual;
+    [ObservableProperty] private bool _ijinUserUpdateJual;
+    [ObservableProperty] private bool _ijinUserUpdateDiskon;
+    [ObservableProperty] private bool _ijinStokMin;
+    [ObservableProperty] private bool _aktifSetoranKasir = true;
+    [ObservableProperty] private bool _aktifKas;
+    [ObservableProperty] private bool _konfirmasiCetak = true;
+    [ObservableProperty] private bool _barcodeSmKode = true;
+    [ObservableProperty] private bool _blockBelowCost;
+    [ObservableProperty] private bool _aktifMultiSatuan = true;
+    [ObservableProperty] private bool _tampilHrgGrosir;
+    [ObservableProperty] private double _ppnPersen;
+
+    [ObservableProperty] private double _pembulatan;
+    [ObservableProperty] private string _modePembulatan = "KEATAS";
+    [ObservableProperty] private double _masaAktifMemberBulan = 12;
+
+    private Dictionary<string, string?> _rawSettingsSnapshot = new(StringComparer.OrdinalIgnoreCase);
 
     [ObservableProperty]
     private string _kodePeriode = DateTime.Now.ToString("yyyyMM");
@@ -189,13 +229,71 @@ public partial class AdminPageViewModel : ObservableRecipient
 
     private async Task LoadSettingsAsync()
     {
-        var res = await _apiClient.GetAppSettingsAsync();
+        var res = await _apiClient.GetRawAppSettingsAsync();
         if (!res.Success || res.Data is null) { ErrorMessage = res.Error ?? "Gagal memuat pengaturan toko."; return; }
 
-        NamaPerusahaan = res.Data.NamaPerusahaan ?? string.Empty;
-        AlamatPerusahaan = res.Data.Alamat ?? string.Empty;
-        TelpPerusahaan = res.Data.Telp ?? string.Empty;
-        UpdateHrgJual = res.Data.UpdateHrgJual == 1;
+        var d = res.Data;
+        _rawSettingsSnapshot = d.Fields.ToDictionary(kv => kv.Key, kv => (string?)(kv.Value.ValueKind == System.Text.Json.JsonValueKind.Null ? "" : kv.Value.ToString()), StringComparer.OrdinalIgnoreCase);
+        static bool Flag(DataRowItem r, string key, bool fallback = false)
+        {
+            var s = r.GetString(key, "");
+            if (string.IsNullOrWhiteSpace(s)) return fallback;
+            if (int.TryParse(s, out var i)) return i == 1;
+            return bool.TryParse(s, out var b) && b;
+        }
+        static double Num(DataRowItem r, string key, double fallback = 0) =>
+            double.TryParse(r.GetString(key, ""), System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var v) ? v : fallback;
+
+        NamaPerusahaan = d.GetString("NAMA_PERUSAHAAN", "");
+        BidangUsaha = d.GetString("BIDANG_USAHA", "");
+        AlamatPerusahaan = d.GetString("ALAMAT", "");
+        KotaPerusahaan = d.GetString("KOTA", "");
+        KodePosPerusahaan = d.GetString("KODEPOS", "");
+        ProvinsiPerusahaan = d.GetString("PROVINSI", "");
+        TelpPerusahaan = d.GetString("TELP", "");
+        FaxPerusahaan = d.GetString("FAX", "");
+        EmailPerusahaan = d.GetString("EMAIL", "");
+        WebsitePerusahaan = d.GetString("WEBSITE", "");
+        NpwpPerusahaan = d.GetString("npwp", "");
+        PemilikPerusahaan = d.GetString("pemilik", "");
+
+        FakturHeader1 = d.GetString("FAKTUR_HEADER1", "");
+        FakturHeader2 = d.GetString("FAKTUR_HEADER2", "");
+        HeaderStruk3 = d.GetString("headerStruk3", "");
+        FakturFooter1 = d.GetString("FAKTUR_FOOTER1", "");
+        FakturFooter2 = d.GetString("FAKTUR_FOOTER2", "");
+        FakturFooter3 = d.GetString("FAKTUR_FOOTER3", "");
+        var fns = d.GetString("FIELDNAMASTRUK", "0");
+        FieldNamaStrukIndex = (fns == "1" || fns.Equals("ALIAS", StringComparison.OrdinalIgnoreCase)) ? 1 : 0;
+        UkuranKertasStruk = d.GetString("ukuranKertasStruk", "58");
+        CetakLogoStruk = Flag(d, "cetakLogoStruk");
+        AutoCetakStruk = Flag(d, "autoCetakStruk");
+
+        GudangPembelian = d.GetString("GUDANG_PEMBELIAN", "GD01");
+        GudangPenjualan = d.GetString("GUDANG_PENJUALAN", "GD01");
+        PelangganDefault = d.GetString("pelangganDefault", "Tunai");
+        PemasokDefault = d.GetString("pemasokDefault", "");
+        CabangDefault = d.GetString("cabangDefault", "");
+        PrinterDefault = d.GetString("printerDefault", "");
+        SatuanDefault = d.GetString("satuanDefault", "PCS");
+
+        UpdateHrgBeli = Flag(d, "UPDATE_HRGBELI");
+        UpdateHrgJual = Flag(d, "UPDATE_HRGJUAL");
+        IjinUserUpdateJual = Flag(d, "IJIN_USER_UPDATE_JUAL");
+        IjinUserUpdateDiskon = Flag(d, "IJIN_USER_UPDATE_DISKON");
+        IjinStokMin = Flag(d, "IJIN_STOKMIN");
+        AktifSetoranKasir = Flag(d, "AKTIFSETORANKASIR", true);
+        AktifKas = Flag(d, "AKTIFKAS");
+        KonfirmasiCetak = Flag(d, "KONFIRMASI_CETAK", true);
+        BarcodeSmKode = Flag(d, "BARCODE_SM_KODE", true);
+        BlockBelowCost = Flag(d, "blockBelowCost");
+        AktifMultiSatuan = Flag(d, "aktifMultiSatuan", true);
+        TampilHrgGrosir = Flag(d, "tampilHrgGrosir");
+        PpnPersen = Num(d, "ppnPersen", 0);
+
+        Pembulatan = Num(d, "PEMBULATAN", 0);
+        ModePembulatan = d.GetString("modePembulatan", "KEATAS");
+        MasaAktifMemberBulan = Num(d, "masaAktifMemberBulan", 12);
     }
 
     private async Task LoadLogsAsync()
@@ -265,15 +363,58 @@ public partial class AdminPageViewModel : ObservableRecipient
     [RelayCommand]
     private async Task SaveSettingsAsync()
     {
-        var res = await _apiClient.PutAsync("/api/admin/settings", new UpdateAppSettingsRequest
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        var payload = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
         {
-            NamaPerusahaan = NamaPerusahaan.Trim(),
-            Alamat = AlamatPerusahaan.Trim(),
-            Telp = TelpPerusahaan.Trim(),
-            UpdateHrgJual = UpdateHrgJual ? 1 : 0
-        });
+            ["namaPerusahaan"] = NamaPerusahaan.Trim(),
+            ["bidangUsaha"] = BidangUsaha.Trim(),
+            ["alamat"] = AlamatPerusahaan.Trim(),
+            ["kota"] = KotaPerusahaan.Trim(),
+            ["kodePos"] = KodePosPerusahaan.Trim(),
+            ["provinsi"] = ProvinsiPerusahaan.Trim(),
+            ["telp"] = TelpPerusahaan.Trim(),
+            ["fax"] = FaxPerusahaan.Trim(),
+            ["email"] = EmailPerusahaan.Trim(),
+            ["website"] = WebsitePerusahaan.Trim(),
+            ["npwp"] = NpwpPerusahaan.Trim(),
+            ["pemilik"] = PemilikPerusahaan.Trim(),
+            ["fakturHeader1"] = FakturHeader1.Trim(),
+            ["fakturHeader2"] = FakturHeader2.Trim(),
+            ["headerStruk3"] = HeaderStruk3.Trim(),
+            ["fakturFooter1"] = FakturFooter1.Trim(),
+            ["fakturFooter2"] = FakturFooter2.Trim(),
+            ["fakturFooter3"] = FakturFooter3.Trim(),
+            ["fieldNamaStruk"] = FieldNamaStrukIndex == 1 ? "1" : "0",
+            ["ukuranKertasStruk"] = string.IsNullOrWhiteSpace(UkuranKertasStruk) ? "58" : UkuranKertasStruk.Trim(),
+            ["cetakLogoStruk"] = CetakLogoStruk ? "1" : "0",
+            ["autoCetakStruk"] = AutoCetakStruk ? "1" : "0",
+            ["gudangPembelian"] = GudangPembelian.Trim(),
+            ["gudangPenjualan"] = GudangPenjualan.Trim(),
+            ["pelangganDefault"] = PelangganDefault.Trim(),
+            ["pemasokDefault"] = PemasokDefault.Trim(),
+            ["cabangDefault"] = CabangDefault.Trim(),
+            ["printerDefault"] = PrinterDefault.Trim(),
+            ["satuanDefault"] = SatuanDefault.Trim(),
+            ["updateHrgBeli"] = UpdateHrgBeli ? "1" : "0",
+            ["updateHrgJual"] = UpdateHrgJual ? "1" : "0",
+            ["ijinUserUpdateJual"] = IjinUserUpdateJual ? "1" : "0",
+            ["ijinUserUpdateDiskon"] = IjinUserUpdateDiskon ? "1" : "0",
+            ["ijinStokMin"] = IjinStokMin ? "1" : "0",
+            ["aktifSetoranKasir"] = AktifSetoranKasir ? "1" : "0",
+            ["aktifKas"] = AktifKas ? "1" : "0",
+            ["konfirmasiCetak"] = KonfirmasiCetak ? "1" : "0",
+            ["barcodeSmKode"] = BarcodeSmKode ? "1" : "0",
+            ["blockBelowCost"] = BlockBelowCost ? "1" : "0",
+            ["aktifMultiSatuan"] = AktifMultiSatuan ? "1" : "0",
+            ["tampilHrgGrosir"] = TampilHrgGrosir ? "1" : "0",
+            ["ppnPersen"] = (double.IsNaN(PpnPersen) ? 0 : PpnPersen).ToString(inv),
+            ["pembulatan"] = (double.IsNaN(Pembulatan) ? 0 : Pembulatan).ToString(inv),
+            ["modePembulatan"] = string.IsNullOrWhiteSpace(ModePembulatan) ? "KEATAS" : ModePembulatan.Trim(),
+            ["masaAktifMemberBulan"] = ((int)(double.IsNaN(MasaAktifMemberBulan) ? 12 : MasaAktifMemberBulan)).ToString(inv)
+        };
+        var res = await _apiClient.UpdateAppSettingsMapAsync(payload);
         if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menyimpan pengaturan."; return; }
-        StatusMessage = "Pengaturan toko berhasil disimpan.";
+        StatusMessage = "Seluruh pengaturan toko berhasil disimpan & disinkronkan ke server.";
     }
 
     [RelayCommand]

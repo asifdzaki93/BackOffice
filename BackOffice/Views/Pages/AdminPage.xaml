@@ -72,23 +72,130 @@
             <InfoBar IsClosable="True" IsOpen="{x:Bind ViewModel.StatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}" Message="{x:Bind ViewModel.StatusMessage, Mode=OneWay}" Severity="Success" />
         </StackPanel>
 
-        <!-- Form Pengaturan Toko -->
-        <Border
+        <!-- Form Pengaturan Toko Lengkap (5 Seksi — Paritas Android & SETING Firebird) -->
+        <ScrollViewer
             Grid.Row="3"
-            MaxWidth="520"
-            Padding="20"
-            HorizontalAlignment="Left"
-            VerticalAlignment="Top"
-            Style="{StaticResource CardContainerStyle}"
+            VerticalScrollBarVisibility="Auto"
             Visibility="{x:Bind ViewModel.IsSettingsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-            <StackPanel Spacing="12">
-                <TextBox Header="Nama Perusahaan / Toko" Text="{x:Bind ViewModel.NamaPerusahaan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBox Header="Alamat" Text="{x:Bind ViewModel.AlamatPerusahaan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <TextBox Header="Telepon" Text="{x:Bind ViewModel.TelpPerusahaan, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                <ToggleSwitch Header="Auto-update harga jual saat pembelian" IsOn="{x:Bind ViewModel.UpdateHrgJual, Mode=TwoWay}" />
-                <Button Command="{x:Bind ViewModel.SaveSettingsCommand}" Content="Simpan Pengaturan" Style="{StaticResource AccentButtonStyle}" />
+            <StackPanel MaxWidth="980" Spacing="12" Padding="0,0,8,16">
+                <Border Padding="16" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Text="1. Identitas &amp; Profil Toko" />
+                        <Grid ColumnSpacing="10" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBox Header="Nama Perusahaan / Toko" Text="{x:Bind ViewModel.NamaPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Column="1" Header="Bidang Usaha" Text="{x:Bind ViewModel.BidangUsaha, Mode=TwoWay}" />
+                            <TextBox Grid.Column="2" Header="Pemilik" Text="{x:Bind ViewModel.PemilikPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Row="1" Grid.ColumnSpan="2" Header="Alamat" Text="{x:Bind ViewModel.AlamatPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Row="1" Grid.Column="2" Header="NPWP" Text="{x:Bind ViewModel.NpwpPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Row="2" Header="Kota" Text="{x:Bind ViewModel.KotaPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Row="2" Grid.Column="1" Header="Provinsi" Text="{x:Bind ViewModel.ProvinsiPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Row="2" Grid.Column="2" Header="Kode Pos" Text="{x:Bind ViewModel.KodePosPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Row="3" Header="Telepon" Text="{x:Bind ViewModel.TelpPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Row="3" Grid.Column="1" Header="Email / Fax" Text="{x:Bind ViewModel.EmailPerusahaan, Mode=TwoWay}" />
+                            <TextBox Grid.Row="3" Grid.Column="2" Header="Website" Text="{x:Bind ViewModel.WebsitePerusahaan, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="16" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Text="2. Header, Footer &amp; Format Struk" />
+                        <Grid ColumnSpacing="10" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBox Header="Header Struk 1" Text="{x:Bind ViewModel.FakturHeader1, Mode=TwoWay}" />
+                            <TextBox Grid.Column="1" Header="Header Struk 2" Text="{x:Bind ViewModel.FakturHeader2, Mode=TwoWay}" />
+                            <TextBox Grid.Column="2" Header="Header Struk 3" Text="{x:Bind ViewModel.HeaderStruk3, Mode=TwoWay}" />
+                            <TextBox Grid.Row="1" Header="Footer Struk 1" Text="{x:Bind ViewModel.FakturFooter1, Mode=TwoWay}" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Header="Footer Struk 2" Text="{x:Bind ViewModel.FakturFooter2, Mode=TwoWay}" />
+                            <TextBox Grid.Row="1" Grid.Column="2" Header="Footer Struk 3" Text="{x:Bind ViewModel.FakturFooter3, Mode=TwoWay}" />
+                            <ComboBox Grid.Row="2" HorizontalAlignment="Stretch" Header="Nama Barang di Struk" SelectedIndex="{x:Bind ViewModel.FieldNamaStrukIndex, Mode=TwoWay}">
+                                <ComboBoxItem Content="Nama Barang Lengkap" />
+                                <ComboBoxItem Content="Alias Barang" />
+                            </ComboBox>
+                            <TextBox Grid.Row="2" Grid.Column="1" Header="Lebar Kertas (58 / 80 mm)" Text="{x:Bind ViewModel.UkuranKertasStruk, Mode=TwoWay}" />
+                            <StackPanel Grid.Row="2" Grid.Column="2" VerticalAlignment="Bottom" Orientation="Horizontal" Spacing="12">
+                                <CheckBox Content="Logo" IsChecked="{x:Bind ViewModel.CetakLogoStruk, Mode=TwoWay}" />
+                                <CheckBox Content="Auto Cetak" IsChecked="{x:Bind ViewModel.AutoCetakStruk, Mode=TwoWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="16" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Text="3. Gudang &amp; Default Transaksi" />
+                        <Grid ColumnSpacing="10" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox Header="Gudang Pembelian" Text="{x:Bind ViewModel.GudangPembelian, Mode=TwoWay}" />
+                            <TextBox Grid.Column="1" Header="Gudang Penjualan" Text="{x:Bind ViewModel.GudangPenjualan, Mode=TwoWay}" />
+                            <TextBox Grid.Column="2" Header="Pelanggan Default" Text="{x:Bind ViewModel.PelangganDefault, Mode=TwoWay}" />
+                            <TextBox Grid.Column="3" Header="Satuan Default" Text="{x:Bind ViewModel.SatuanDefault, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="16" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Text="4. Kebijakan Operasional, Harga &amp; Pembulatan" />
+                        <Grid ColumnSpacing="12" RowSpacing="6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Content="Auto-update Harga Beli" IsChecked="{x:Bind ViewModel.UpdateHrgBeli, Mode=TwoWay}" />
+                            <CheckBox Grid.Column="1" Content="Auto-update Harga Jual" IsChecked="{x:Bind ViewModel.UpdateHrgJual, Mode=TwoWay}" />
+                            <CheckBox Grid.Column="2" Content="Izin Kasir Ubah Harga Jual" IsChecked="{x:Bind ViewModel.IjinUserUpdateJual, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="1" Content="Izin Kasir Ubah Diskon" IsChecked="{x:Bind ViewModel.IjinUserUpdateDiskon, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="1" Grid.Column="1" Content="Izinkan Stok Minus" IsChecked="{x:Bind ViewModel.IjinStokMin, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="1" Grid.Column="2" Content="Blokir Jual di Bawah HPP" IsChecked="{x:Bind ViewModel.BlockBelowCost, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="2" Content="Aktif Setoran Kasir" IsChecked="{x:Bind ViewModel.AktifSetoranKasir, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="2" Grid.Column="1" Content="Aktif Buku Kas" IsChecked="{x:Bind ViewModel.AktifKas, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="2" Grid.Column="2" Content="Konfirmasi Cetak Struk" IsChecked="{x:Bind ViewModel.KonfirmasiCetak, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="3" Content="Barcode = Kode Barang" IsChecked="{x:Bind ViewModel.BarcodeSmKode, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="3" Grid.Column="1" Content="Aktif Multi Satuan" IsChecked="{x:Bind ViewModel.AktifMultiSatuan, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="3" Grid.Column="2" Content="Tampilkan Harga Grosir" IsChecked="{x:Bind ViewModel.TampilHrgGrosir, Mode=TwoWay}" />
+                            <NumberBox Grid.Row="4" Header="PPN (%)" Minimum="0" Maximum="100" Value="{x:Bind ViewModel.PpnPersen, Mode=TwoWay}" />
+                            <NumberBox Grid.Row="4" Grid.Column="1" Header="Kelipatan Pembulatan (Rp)" Minimum="0" Value="{x:Bind ViewModel.Pembulatan, Mode=TwoWay}" />
+                            <NumberBox Grid.Row="4" Grid.Column="2" Header="Masa Aktif Member (Bulan)" Minimum="1" Value="{x:Bind ViewModel.MasaAktifMemberBulan, Mode=TwoWay}" />
+                        </Grid>
+                        <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.SaveSettingsCommand}" Content="Simpan Seluruh Pengaturan Toko" Style="{StaticResource SuccessButtonStyle}" />
+                    </StackPanel>
+                </Border>
             </StackPanel>
-        </Border>
+        </ScrollViewer>
 
         <!-- Panel Ekspor & Impor Excel (Format 8-Sheet SIMPOS / Template Grosir.xls) -->
         <ScrollViewer

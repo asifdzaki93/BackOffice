@@ -35,6 +35,47 @@ public partial class LoginPageViewModel : ObservableRecipient
     [ObservableProperty]
     private bool _isConnectionSuccess;
 
+    [ObservableProperty]
+    private bool _isScanningLan;
+
+    public System.Collections.ObjectModel.ObservableCollection<DiscoveredServer> DiscoveredServers { get; } = [];
+
+    [RelayCommand]
+    private async Task ScanLanAsync()
+    {
+        if (IsBusy || IsScanningLan) return;
+        IsScanningLan = true;
+        ConnectionStatus = "Memindai server KasirApiService di jaringan LAN (port 5050)...";
+        DiscoveredServers.Clear();
+        try
+        {
+            var found = await LanServerScanner.ScanLocalNetworkAsync(LanServerScanner.DefaultLanPort);
+            foreach (var s in found) DiscoveredServers.Add(s);
+            if (found.Count > 0)
+            {
+                ServerUrl = found[0].Url;
+                _sessionService.SetServerBaseUrl(ServerUrl);
+                IsConnectionSuccess = true;
+                var tunnelInfo = !string.IsNullOrWhiteSpace(found[0].TunnelPublicUrl) ? $" · Tunnel: {found[0].TunnelPublicUrl}" : "";
+                ConnectionStatus = $"Ditemukan {found.Count} server — dipilih {found[0].Url} ({found[0].LatencyMs} ms){tunnelInfo}";
+            }
+            else
+            {
+                IsConnectionSuccess = false;
+                ConnectionStatus = "Tidak ditemukan server KasirApiService pada port 5050 di jaringan LAN.";
+            }
+        }
+        catch (Exception ex)
+        {
+            IsConnectionSuccess = false;
+            ConnectionStatus = $"Gagal memindai LAN: {ex.Message}";
+        }
+        finally
+        {
+            IsScanningLan = false;
+        }
+    }
+
     public LoginPageViewModel(
         IKasirApiClient apiClient,
         ISessionService sessionService,
@@ -62,12 +103,17 @@ public partial class LoginPageViewModel : ObservableRecipient
 
         try
         {
+            ServerUrl = LanServerScanner.NormalizeBaseUrl(ServerUrl);
             _sessionService.SetServerBaseUrl(ServerUrl);
             var res = await _apiClient.CheckHealthAsync();
             if (res.Success && res.Data is not null)
             {
                 IsConnectionSuccess = true;
-                ConnectionStatus = $"Terhubung ({res.Data.Status})";
+                var ver = string.IsNullOrWhiteSpace(res.Data.ApiVersion) ? "" : $" v{res.Data.ApiVersion}";
+                var tunnel = res.Data.TunnelEnabled && !string.IsNullOrWhiteSpace(res.Data.TunnelStatus)
+                    ? $"\nTunnel: {res.Data.TunnelStatus}"
+                    : "";
+                ConnectionStatus = $"Terhubung ({res.Data.Status}{ver}){tunnel}";
             }
             else
             {

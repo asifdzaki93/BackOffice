@@ -58,6 +58,130 @@ public sealed class KasirApiClient : IKasirApiClient
     public Task<ApiResponse<AppSettingsDto>> GetAppSettingsAsync(CancellationToken ct = default) =>
         SendAsync<AppSettingsDto>(HttpMethod.Get, "/api/app/settings", null, ct);
 
+    public Task<ApiResponse<VerifySupervisorResponse>> VerifySupervisorAsync(string usrId, string password, CancellationToken ct = default) =>
+        SendAsync<VerifySupervisorResponse>(HttpMethod.Post, "/api/auth/verify-supervisor", new LoginRequest { UsrId = usrId, Password = password }, ct);
+
+    public Task<ApiResponse<MasterEnumsDto>> GetMasterEnumsAsync(bool refresh = false, CancellationToken ct = default) =>
+        SendAsync<MasterEnumsDto>(HttpMethod.Get, refresh ? "/api/master/enums?refresh=true" : "/api/master/enums", null, ct);
+
+    public Task<ApiResponse<DataRowItem>> GetRawAppSettingsAsync(CancellationToken ct = default) =>
+        GetRowAsync("/api/app/settings", ct);
+
+    public Task<ApiResponse<object>> UpdateAppSettingsMapAsync(Dictionary<string, string?> settings, CancellationToken ct = default) =>
+        PutAsync("/api/admin/settings", settings, ct);
+
+    public Task<ApiResponse<DataRowItem>> GetActiveDepositAsync(CancellationToken ct = default) =>
+        GetRowAsync("/api/cash/deposits/active", ct);
+
+    public Task<ApiResponse<DataRowItem>> OpenDepositAsync(OpenShiftRequestDto req, CancellationToken ct = default) =>
+        SendAsync<DataRowItem>(HttpMethod.Post, "/api/cash/deposits/open", req, ct);
+
+    public Task<ApiResponse<DataRowItem>> GetDepositSummaryAsync(string notrans, CancellationToken ct = default) =>
+        GetRowAsync($"/api/cash/deposits/{Uri.EscapeDataString(notrans)}/summary", ct);
+
+    public Task<ApiResponse<DataRowItem>> GetDepositReceiptPayloadAsync(string notrans, CancellationToken ct = default) =>
+        GetRowAsync($"/api/cash/deposits/{Uri.EscapeDataString(notrans)}/receipt-payload", ct);
+
+    public Task<ApiResponse<byte[]>> DownloadDepositPdfAsync(string notrans, CancellationToken ct = default) =>
+        DownloadBytesAsync($"/api/cash/deposits/{Uri.EscapeDataString(notrans)}/pdf", ct);
+
+    public Task<ApiResponse<byte[]>> DownloadSaleInvoicePdfAsync(string notrans, string paper = "a4", CancellationToken ct = default) =>
+        DownloadBytesAsync($"/api/pos/sales/{Uri.EscapeDataString(notrans)}/pdf?paper={Uri.EscapeDataString(paper)}", ct);
+
+    public Task<ApiResponse<byte[]>> DownloadSaleDeliveryNotePdfAsync(string notrans, string paper = "a4", CancellationToken ct = default) =>
+        DownloadBytesAsync($"/api/pos/sales/{Uri.EscapeDataString(notrans)}/delivery-note/pdf?paper={Uri.EscapeDataString(paper)}", ct);
+
+    public Task<ApiResponse<byte[]>> DownloadSaleReturnPdfAsync(string notrans, string paper = "a4", CancellationToken ct = default) =>
+        DownloadBytesAsync($"/api/pos/returns/{Uri.EscapeDataString(notrans)}/pdf?paper={Uri.EscapeDataString(paper)}", ct);
+
+    public Task<ApiResponse<DataRowItem>> GetSaleReceiptPayloadAsync(string notrans, CancellationToken ct = default) =>
+        GetRowAsync($"/api/pos/sales/{Uri.EscapeDataString(notrans)}/receipt-payload", ct);
+
+    public Task<ApiResponse<List<DataRowItem>>> GetSaleReturnableAsync(string notrans, CancellationToken ct = default) =>
+        GetRowsAsync($"/api/pos/sales/{Uri.EscapeDataString(notrans)}/returnable", ct);
+
+    public Task<ApiResponse<object>> BatchPayReceivablesAsync(BatchPayRequestDto req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "/api/pos/receivables/batch-pay", req, ct);
+
+    public Task<ApiResponse<List<DataRowItem>>> GetLastPurchasePricesAsync(string? codes = null, string? supplier = null, CancellationToken ct = default)
+    {
+        var qs = new List<string>();
+        if (!string.IsNullOrWhiteSpace(codes)) qs.Add($"codes={Uri.EscapeDataString(codes)}");
+        if (!string.IsNullOrWhiteSpace(supplier)) qs.Add($"supplier={Uri.EscapeDataString(supplier)}");
+        var ep = qs.Count == 0 ? "/api/purchasing/last-prices" : $"/api/purchasing/last-prices?{string.Join("&", qs)}";
+        return GetRowsAsync(ep, ct);
+    }
+
+    public Task<ApiResponse<object>> ReceiveOrderWithBodyAsync(string notrans, ReceiveOrderRequest req, CancellationToken ct = default)
+    {
+        var q = !string.IsNullOrWhiteSpace(req.KodeGudang) ? $"?kodeGudang={Uri.EscapeDataString(req.KodeGudang)}" : string.Empty;
+        return SendAsync<object>(HttpMethod.Post, $"/api/purchasing/orders/{Uri.EscapeDataString(notrans)}/receive{q}", req, ct);
+    }
+
+    public Task<ApiResponse<DataRowItem>> GetStockAdjustmentDetailAsync(string notrans, CancellationToken ct = default) =>
+        GetRowAsync($"/api/inventory/adjustments/{Uri.EscapeDataString(notrans)}", ct);
+
+    public Task<ApiResponse<DataRowItem>> GetWarehouseMutationDetailAsync(string kodeMutasi, CancellationToken ct = default) =>
+        GetRowAsync($"/api/inventory/warehouse-mutations/{Uri.EscapeDataString(kodeMutasi)}", ct);
+
+    public Task<ApiResponse<List<DataRowItem>>> GetExpiringReportAsync(int days = 30, CancellationToken ct = default) =>
+        GetRowsAsync($"/api/reports/expiring?days={Math.Clamp(days, 1, 365)}", ct);
+
+    public Task<ApiResponse<List<DataRowItem>>> GetForecastReportAsync(int lookbackDays = 30, int leadTimeDays = 7, CancellationToken ct = default) =>
+        GetRowsAsync($"/api/reports/forecast?lookbackDays={Math.Clamp(lookbackDays, 7, 365)}&leadTimeDays={Math.Clamp(leadTimeDays, 1, 90)}", ct);
+
+    public Task<ApiResponse<List<DataRowItem>>> GetSalesByGroupReportAsync(DateTime? from = null, DateTime? to = null, int limit = 50, CancellationToken ct = default)
+    {
+        var qs = new List<string> { $"limit={Math.Clamp(limit, 1, 200)}" };
+        if (from.HasValue) qs.Add($"from={from.Value:yyyy-MM-dd}");
+        if (to.HasValue) qs.Add($"to={to.Value:yyyy-MM-dd}");
+        return GetRowsAsync($"/api/reports/sales-by-group?{string.Join("&", qs)}", ct);
+    }
+
+    public Task<ApiResponse<AiConfigMaskedDto>> GetAiConfigAsync(CancellationToken ct = default) =>
+        SendAsync<AiConfigMaskedDto>(HttpMethod.Get, "/api/admin/ai-config", null, ct);
+
+    public Task<ApiResponse<AiConfigMaskedDto>> UpdateAiConfigAsync(UpdateAiConfigDto req, CancellationToken ct = default) =>
+        SendAsync<AiConfigMaskedDto>(HttpMethod.Put, "/api/admin/ai-config", req, ct);
+
+    public Task<ApiResponse<AiStatusDto>> GetAiStatusAsync(CancellationToken ct = default) =>
+        SendAsync<AiStatusDto>(HttpMethod.Get, "/api/ai/status", null, ct);
+
+    public Task<ApiResponse<AiAnalystChatResponseDto>> AnalystChatAsync(AiAnalystChatRequestDto req, CancellationToken ct = default) =>
+        SendAsync<AiAnalystChatResponseDto>(HttpMethod.Post, "/api/ai/analyst/chat", req, ct);
+
+    public async Task<ApiResponse<ReceiptParseResponseDto>> ParseReceiptImagesAsync(IReadOnlyList<string> filePaths, CancellationToken ct = default)
+    {
+        try
+        {
+            using var form = new MultipartFormDataContent();
+            foreach (var p in filePaths)
+            {
+                if (!File.Exists(p)) continue;
+                var bytes = await File.ReadAllBytesAsync(p, ct);
+                var part = new ByteArrayContent(bytes);
+                var ext = Path.GetExtension(p).ToLowerInvariant();
+                part.Headers.ContentType = new MediaTypeHeaderValue(ext == ".png" ? "image/png" : "image/jpeg");
+                form.Add(part, "files", Path.GetFileName(p));
+            }
+
+            using var req = new HttpRequestMessage(HttpMethod.Post, $"{_baseUrl}/api/ai/receipt/parse") { Content = form };
+            if (!string.IsNullOrEmpty(_token))
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+
+            using var resp = await _http.SendAsync(req, ct);
+            return await ParseResponseAsync<ReceiptParseResponseDto>(resp, ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return new ApiResponse<ReceiptParseResponseDto> { Success = false, ErrorKind = ApiErrorKind.None, Error = "Permintaan dibatalkan." };
+        }
+        catch (Exception ex)
+        {
+            return new ApiResponse<ReceiptParseResponseDto> { Success = false, ErrorKind = ApiErrorKind.ServerError, Error = ex.Message };
+        }
+    }
+
     public Task<ApiResponse<DashboardSummaryDto>> GetDashboardAsync(DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
     {
         var qs = new List<string>();

@@ -56,9 +56,10 @@
                 <StackPanel
                     Spacing="8"
                     Visibility="{x:Bind ViewModel.ShowServerConfig, Mode=OneWay}">
-                    <Grid ColumnSpacing="8">
+                    <Grid ColumnSpacing="6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox
@@ -67,6 +68,14 @@
                             Text="{x:Bind ViewModel.ServerUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <Button
                             Grid.Column="1"
+                            VerticalAlignment="Bottom"
+                            Command="{x:Bind ViewModel.ScanLanCommand}"
+                            IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                            ToolTipService.ToolTip="Scan otomatis server KasirApiService di LAN (port 5050)">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE704;" />
+                        </Button>
+                        <Button
+                            Grid.Column="2"
                             VerticalAlignment="Bottom"
                             Command="{x:Bind ViewModel.TestConnectionCommand}"
                             IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
@@ -78,6 +87,7 @@
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
                         Text="{x:Bind ViewModel.ConnectionStatus, Mode=OneWay}"
+                        TextWrapping="Wrap"
                         Visibility="{x:Bind ViewModel.ConnectionStatus, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}" />
                 </StackPanel>
 

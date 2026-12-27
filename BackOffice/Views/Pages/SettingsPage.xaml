@@ -337,6 +337,51 @@
                     </controls:SettingsExpander.Items>
                 </controls:SettingsExpander>
 
+                <!--  Server API & LAN Discovery + Konfigurasi AI Terpusat  -->
+                <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="Server API &amp; AI Terpusat" />
+
+                <controls:SettingsExpander Description="Atur URL KasirApiService, scan otomatis jaringan LAN (port 5050), dan lihat status Cloudflare Tunnel" Header="Koneksi Server API">
+                    <controls:SettingsExpander.HeaderIcon>
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE774;" />
+                    </controls:SettingsExpander.HeaderIcon>
+                    <controls:SettingsExpander.Items>
+                        <controls:SettingsCard Description="{x:Bind ViewModel.ServerHealthStatus, Mode=OneWay}" Header="Alamat Server API">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <TextBox MinWidth="240" PlaceholderText="http://localhost:5050" Text="{x:Bind ViewModel.ServerApiUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Command="{x:Bind ViewModel.ScanLanServerCommand}" Content="Scan LAN" />
+                                <Button Command="{x:Bind ViewModel.TestServerConnectionCommand}" Content="Uji &amp; Simpan" Style="{StaticResource SuccessButtonStyle}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                    </controls:SettingsExpander.Items>
+                </controls:SettingsExpander>
+
+                <controls:SettingsExpander Description="API Key Sumopod &amp; Tavily disimpan terenkripsi DPAPI di server agar dipakai bersama Desktop &amp; Android (MN0147)" Header="Asisten Data AI &amp; OCR Nota (Terpusat)">
+                    <controls:SettingsExpander.HeaderIcon>
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE99A;" />
+                    </controls:SettingsExpander.HeaderIcon>
+                    <Button Command="{x:Bind ViewModel.SaveAiConfigCommand}" Content="Simpan AI Config" Style="{StaticResource SuccessButtonStyle}" />
+                    <controls:SettingsExpander.Items>
+                        <controls:SettingsCard Description="{x:Bind ViewModel.AiStatusMessage, Mode=OneWay}" Header="Aktifkan Fitur AI Server">
+                            <ToggleSwitch IsOn="{x:Bind ViewModel.AiEnabled, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Base URL kompatibel OpenAI (default https://ai.sumopod.com)" Header="Sumopod Base URL">
+                            <TextBox MinWidth="260" Text="{x:Bind ViewModel.AiBaseUrl, Mode=TwoWay}" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Model LLM untuk Tanya Data AI dan model Vision untuk OCR Nota" Header="Model LLM &amp; Vision">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBox Width="150" Header="Chat Model" Text="{x:Bind ViewModel.AiModel, Mode=TwoWay}" />
+                                <TextBox Width="150" Header="Vision Model" Text="{x:Bind ViewModel.AiVisionModel, Mode=TwoWay}" />
+                            </StackPanel>
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Biarkan nilai tersamar (••••) jika tidak ingin mengganti key" Header="Sumopod API Key">
+                            <TextBox MinWidth="260" PlaceholderText="sk-..." Text="{x:Bind ViewModel.AiSumopodKeyInput, Mode=TwoWay}" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="Opsional untuk pencarian web di Tanya Data AI" Header="Tavily API Key">
+                            <TextBox MinWidth="260" PlaceholderText="tvly-..." Text="{x:Bind ViewModel.AiTavilyKeyInput, Mode=TwoWay}" />
+                        </controls:SettingsCard>
+                    </controls:SettingsExpander.Items>
+                </controls:SettingsExpander>
+
                 <!--  About  -->
                 <TextBlock x:Uid="Settings_About" Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" />
 

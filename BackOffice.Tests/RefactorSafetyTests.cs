@@ -169,5 +169,21 @@ public sealed class RefactorSafetyTests : IDisposable
             Assert.Contains("IDisposable", text);
         }
     }
+
+    [Fact]
+    public void LanServerScanner_NormalizesUrlsAndDetectsPrivateHosts()
+    {
+        Assert.True(BackOffice.Infrastructure.Api.LanServerScanner.IsPrivateOrLocalHost("localhost"));
+        Assert.True(BackOffice.Infrastructure.Api.LanServerScanner.IsPrivateOrLocalHost("127.0.0.1"));
+        Assert.True(BackOffice.Infrastructure.Api.LanServerScanner.IsPrivateOrLocalHost("192.168.1.50"));
+        Assert.True(BackOffice.Infrastructure.Api.LanServerScanner.IsPrivateOrLocalHost("10.0.0.5"));
+        Assert.True(BackOffice.Infrastructure.Api.LanServerScanner.IsPrivateOrLocalHost("172.16.5.2"));
+        Assert.False(BackOffice.Infrastructure.Api.LanServerScanner.IsPrivateOrLocalHost("mariz.sarungtambalan.my.id"));
+        Assert.False(BackOffice.Infrastructure.Api.LanServerScanner.IsPrivateOrLocalHost("8.8.8.8"));
+
+        Assert.Equal("http://192.168.1.50:5050", BackOffice.Infrastructure.Api.LanServerScanner.NormalizeBaseUrl("192.168.1.50:5050/swagger"));
+        Assert.Equal("http://localhost:5050", BackOffice.Infrastructure.Api.LanServerScanner.NormalizeBaseUrl("http://localhost:5050/api/"));
+        Assert.Equal("https://mariz.sarungtambalan.my.id", BackOffice.Infrastructure.Api.LanServerScanner.NormalizeBaseUrl("mariz.sarungtambalan.my.id/"));
+    }
 }
 
