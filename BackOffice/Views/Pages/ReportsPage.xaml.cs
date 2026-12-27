@@ -31,26 +31,68 @@ public sealed partial class ReportsPage : Page
         }
     }
 
-    private async void Retry_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.LoadCommand.ExecuteAsync(null);
+    protected override void OnNavigatedFrom(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        ViewModel.CancelPendingOperations();
+    }
+
+    private async void Retry_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.LoadCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ReportsPage.Retry_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void ProductSearch_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter)
+        try
         {
-            e.Handled = true;
-            await ViewModel.ApplyProductSearchCommand.ExecuteAsync(null);
+            if (e.Key == VirtualKey.Enter)
+            {
+                e.Handled = true;
+                await ViewModel.ApplyProductSearchCommand.ExecuteAsync(null);
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ReportsPage.ProductSearch_KeyDown failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void ReportList_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (ViewModel.IsProductSalesReport && e.ClickedItem is ReportTableRow row)
-            await ViewModel.OpenProductDetailAsync(row);
+        try
+        {
+            if (ViewModel.IsProductSalesReport && e.ClickedItem is ReportTableRow row)
+                await ViewModel.OpenProductDetailAsync(row);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ReportsPage.ReportList_ItemClick failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
-    private async void CategoryPieChart_SliceClicked(object sender, string kodeKelompok) =>
-        await ViewModel.SelectCategorySliceCommand.ExecuteAsync(kodeKelompok);
+    private async void CategoryPieChart_SliceClicked(object sender, string kodeKelompok) 
+    {
+        try { await ViewModel.SelectCategorySliceCommand.ExecuteAsync(kodeKelompok); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ReportsPage.CategoryPieChart_SliceClicked failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void ExportCsv_Click(object sender, RoutedEventArgs e)
     {

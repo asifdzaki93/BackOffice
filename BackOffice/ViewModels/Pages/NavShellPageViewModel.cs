@@ -5,7 +5,7 @@ using BackOffice.Core.Contracts.Services;
 
 namespace BackOffice.ViewModels.Pages;
 
-public partial class NavShellPageViewModel : ObservableRecipient
+public partial class NavShellPageViewModel : ObservableRecipient, IDisposable
 {
     private readonly ISessionService _sessionService;
 
@@ -58,19 +58,24 @@ public partial class NavShellPageViewModel : ObservableRecipient
         _sessionService = sessionService;
 
         NavigationService.Navigated += OnNavigated;
-        _sessionService.SessionChanged += (_, _) =>
-        {
-            var dq = App.MainWindow?.DispatcherQueue;
-            if (dq is not null && !dq.HasThreadAccess)
-            {
-                dq.TryEnqueue(SyncSessionState);
-            }
-            else
-            {
-                SyncSessionState();
-            }
-        };
+        _sessionService.SessionChanged += OnSessionChanged;
         SyncSessionState();
+    }
+
+    private void OnSessionChanged(object? sender, EventArgs e)
+    {
+        var dq = App.MainWindow?.DispatcherQueue;
+        if (dq is not null && !dq.HasThreadAccess)
+            dq.TryEnqueue(SyncSessionState);
+        else
+            SyncSessionState();
+    }
+
+    public void Dispose()
+    {
+        NavigationService.Navigated -= OnNavigated;
+        _sessionService.SessionChanged -= OnSessionChanged;
+        GC.SuppressFinalize(this);
     }
 
     private void SyncSessionState()

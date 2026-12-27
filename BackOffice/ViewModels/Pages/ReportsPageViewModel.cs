@@ -50,7 +50,7 @@ public sealed record DivisionRankItem(
 
 public sealed record GroupFilterRecord(string Kode, string Nama, string KodeDivisi);
 
-public partial class ReportsPageViewModel : ObservableRecipient
+public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
 {
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
     private readonly IKasirApiClient _apiClient;
@@ -61,6 +61,30 @@ public partial class ReportsPageViewModel : ObservableRecipient
     private bool _groupsLoaded;
     private readonly List<GroupFilterRecord> _allGroups = [];
     private bool _isInitializing;
+
+    public void CancelPendingOperations()
+    {
+        try
+        {
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            _loadCts = null;
+        }
+        catch (ObjectDisposedException) { }
+        try
+        {
+            _detailCts?.Cancel();
+            _detailCts?.Dispose();
+            _detailCts = null;
+        }
+        catch (ObjectDisposedException) { }
+    }
+
+    public void Dispose()
+    {
+        CancelPendingOperations();
+        GC.SuppressFinalize(this);
+    }
 
     public IReadOnlyList<FilterOption> ReportOptions { get; } =
     [

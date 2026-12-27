@@ -73,38 +73,79 @@ public sealed partial class ItemEditorDialog : ContentDialog
         double w = Math.Clamp(XamlRoot.Size.Width - 48, 800, 1140);
         double bodyMaxH = Math.Max(320, XamlRoot.Size.Height - 165);
         RootGrid.Width = w;
-        BodyScrollViewer.MaxHeight = bodyMaxH;
+        BodyGrid.MaxHeight = bodyMaxH;
+        BodyGrid.Height = bodyMaxH;
     }
 
     private async void SaveAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        args.Handled = true;
-        if (await ViewModel.SaveAsync())
-            Hide();
+        try
+        {
+            args.Handled = true;
+            if (await ViewModel.SaveAsync())
+                Hide();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.SaveAccelerator_Invoked failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void SaveAndNewAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        args.Handled = true;
-        if (await ViewModel.SaveAsync())
+        try
         {
-            await ViewModel.ResetAndGenerateNextAsync();
-            Barcode2Box.Focus(FocusState.Programmatic);
+            args.Handled = true;
+            if (await ViewModel.SaveAsync())
+            {
+                await ViewModel.ResetAndGenerateNextAsync();
+                Barcode2Box.Focus(FocusState.Programmatic);
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.SaveAndNewAccelerator_Invoked failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
-        if (await ViewModel.SaveAsync())
-            Hide();
+        try
+        {
+            if (await ViewModel.SaveAsync())
+                Hide();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.Save_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void SaveAndNew_Click(object sender, RoutedEventArgs e)
     {
-        if (await ViewModel.SaveAsync())
+        try
         {
-            await ViewModel.ResetAndGenerateNextAsync();
-            Barcode2Box.Focus(FocusState.Programmatic);
+            if (await ViewModel.SaveAsync())
+            {
+                await ViewModel.ResetAndGenerateNextAsync();
+                Barcode2Box.Focus(FocusState.Programmatic);
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.SaveAndNew_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
@@ -116,8 +157,16 @@ public sealed partial class ItemEditorDialog : ContentDialog
             OpenPromoRequested?.Invoke(ViewModel.KodeBarang.Trim());
     }
 
-    private async void GeneratePlu_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.GenerateNextPluAsync();
+    private async void GeneratePlu_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.GenerateNextPluAsync(); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.GeneratePlu_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void PickImage_Click(object sender, RoutedEventArgs e)
     {
@@ -137,17 +186,43 @@ public sealed partial class ItemEditorDialog : ContentDialog
     private void RemoveImage_Click(object sender, RoutedEventArgs e) =>
         ViewModel.ClearImage();
 
-    private async void AddUnit_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.AddUnitAsync();
+    private async void AddUnit_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.AddUnitAsync(); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.AddUnit_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void RemoveUnit_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is UnitConversionRow row)
-            await ViewModel.RemoveUnitAsync(row);
+        try
+        {
+            if ((sender as FrameworkElement)?.Tag is UnitConversionRow row)
+                await ViewModel.RemoveUnitAsync(row);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.RemoveUnit_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
-    private async void SearchBundle_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.SearchBundleCandidatesAsync();
+    private async void SearchBundle_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.SearchBundleCandidatesAsync(); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.SearchBundle_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private void AddBundleComponent_Click(object sender, RoutedEventArgs e)
     {
@@ -171,43 +246,93 @@ public sealed partial class ItemEditorDialog : ContentDialog
 
     private async void QuickAddDivisi_Click(object sender, RoutedEventArgs e)
     {
-        var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Divisi Baru", "Kode Divisi", "Nama Divisi",
-            (k, n) => _apiClient.PostAsync("/api/master/divisions", new { kodeDivisi = k, namaDivisi = n }));
-        if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectDivisi: created, forceRefresh: true);
+        try
+        {
+            var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Divisi Baru", "Kode Divisi", "Nama Divisi",
+                (k, n) => _apiClient.PostAsync("/api/master/divisions", new { kodeDivisi = k, namaDivisi = n }));
+            if (created is not null)
+                await ViewModel.LoadReferencesAsync(selectDivisi: created, forceRefresh: true);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.QuickAddDivisi_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void QuickAddKelompok_Click(object sender, RoutedEventArgs e)
     {
-        var divKode = ViewModel.SelectedDivisi?.Kode ?? "";
-        var created = await PromptQuickRefAsync(sender as FrameworkElement, $"Tambah Kelompok (Divisi {divKode})", "Kode Kelompok", "Nama Kelompok",
-            (k, n) => _apiClient.PostAsync("/api/master/groups", new { kodeKelompok = k, namaKelompok = n, kodeDivisi = divKode }));
-        if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectKelompok: created, forceRefresh: true);
+        try
+        {
+            var divKode = ViewModel.SelectedDivisi?.Kode ?? "";
+            var created = await PromptQuickRefAsync(sender as FrameworkElement, $"Tambah Kelompok (Divisi {divKode})", "Kode Kelompok", "Nama Kelompok",
+                (k, n) => _apiClient.PostAsync("/api/master/groups", new { kodeKelompok = k, namaKelompok = n, kodeDivisi = divKode }));
+            if (created is not null)
+                await ViewModel.LoadReferencesAsync(selectKelompok: created, forceRefresh: true);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.QuickAddKelompok_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void QuickAddSatuan_Click(object sender, RoutedEventArgs e)
     {
-        var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Satuan Baru", "Kode Satuan (mis. DUS)", "Nama Satuan",
-            (k, n) => _apiClient.PostAsync("/api/master/units", new { kodeSatuan = k, namaSatuan = n }));
-        if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectSatuan: created, forceRefresh: true);
+        try
+        {
+            var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Satuan Baru", "Kode Satuan (mis. DUS)", "Nama Satuan",
+                (k, n) => _apiClient.PostAsync("/api/master/units", new { kodeSatuan = k, namaSatuan = n }));
+            if (created is not null)
+                await ViewModel.LoadReferencesAsync(selectSatuan: created, forceRefresh: true);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.QuickAddSatuan_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void QuickAddRak_Click(object sender, RoutedEventArgs e)
     {
-        var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Rak Baru", "Kode Rak (mis. 004)", "Nama Rak",
-            (k, n) => _apiClient.PostAsync("/api/master/racks", new { kodeRak = k, namaRak = n }));
-        if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectRak: created, forceRefresh: true);
+        try
+        {
+            var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Rak Baru", "Kode Rak (mis. 004)", "Nama Rak",
+                (k, n) => _apiClient.PostAsync("/api/master/racks", new { kodeRak = k, namaRak = n }));
+            if (created is not null)
+                await ViewModel.LoadReferencesAsync(selectRak: created, forceRefresh: true);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.QuickAddRak_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void QuickAddPemasok_Click(object sender, RoutedEventArgs e)
     {
-        var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Pemasok Baru", "Kode Pemasok", "Nama Pemasok",
-            (k, n) => _apiClient.PostAsync("/api/master/suppliers", new { kodePemasok = k, namaPemasok = n }));
-        if (created is not null)
-            await ViewModel.LoadReferencesAsync(selectPemasok: created, forceRefresh: true);
+        try
+        {
+            var created = await PromptQuickRefAsync(sender as FrameworkElement, "Tambah Pemasok Baru", "Kode Pemasok", "Nama Pemasok",
+                (k, n) => _apiClient.PostAsync("/api/master/suppliers", new { kodePemasok = k, namaPemasok = n }));
+            if (created is not null)
+                await ViewModel.LoadReferencesAsync(selectPemasok: created, forceRefresh: true);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ItemEditorDialog.QuickAddPemasok_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async Task<string?> PromptQuickRefAsync(FrameworkElement? anchor, string title, string codeLabel, string nameLabel, Func<string, string, Task<ApiResponse<object>>> saveFunc)

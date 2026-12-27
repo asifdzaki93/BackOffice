@@ -115,5 +115,59 @@ public sealed class RefactorSafetyTests : IDisposable
             Assert.DoesNotContain("WinUI3Template", key);
         }
     }
+
+    [Fact]
+    public void Wave3Views_ExposeViewModelAndCleanStaticSafety()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        if (!Directory.Exists(Path.Combine(repoRoot, "BackOffice")))
+            repoRoot = @"d:\Program Files (x86)\Software Kasir\BackOffice";
+
+        string[] wave3Files =
+        [
+            @"BackOffice\Controls\CustomersTabView.xaml.cs",
+            @"BackOffice\Controls\EmployeesTabView.xaml.cs",
+            @"BackOffice\Controls\SuppliersTabView.xaml.cs",
+            @"BackOffice\Views\Dialogs\CustomerEditorDialog.xaml.cs",
+            @"BackOffice\Views\Dialogs\SupplierEditorDialog.xaml.cs",
+            @"BackOffice\Views\Dialogs\BulkPricingDialog.xaml.cs",
+            @"BackOffice\Views\Dialogs\BulkBarcodeDialog.xaml.cs"
+        ];
+
+        foreach (var rel in wave3Files)
+        {
+            var full = Path.Combine(repoRoot, rel);
+            Assert.True(File.Exists(full), $"Missing {full}");
+            var text = File.ReadAllText(full);
+            Assert.Contains("public ", text);
+            Assert.Contains("ViewModel { get; }", text);
+            Assert.DoesNotContain(".ShowAsync(", text);
+            Assert.DoesNotContain("new FileOpenPicker", text);
+            Assert.DoesNotContain("new FileSavePicker", text);
+        }
+    }
+
+    [Fact]
+    public void LifecycleViewModels_ImplementIDisposable()
+    {
+        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+        if (!Directory.Exists(Path.Combine(repoRoot, "BackOffice")))
+            repoRoot = @"d:\Program Files (x86)\Software Kasir\BackOffice";
+
+        string[] vmFiles =
+        [
+            @"BackOffice\ViewModels\Pages\MasterPageViewModel.cs",
+            @"BackOffice\ViewModels\Pages\PdfReportsPageViewModel.cs",
+            @"BackOffice\ViewModels\Pages\ReportsPageViewModel.cs",
+            @"BackOffice\ViewModels\Pages\NavShellPageViewModel.cs",
+            @"BackOffice\ViewModels\Pages\SettingsPageViewModel.cs"
+        ];
+
+        foreach (var rel in vmFiles)
+        {
+            var text = File.ReadAllText(Path.Combine(repoRoot, rel));
+            Assert.Contains("IDisposable", text);
+        }
+    }
 }
 

@@ -1,0 +1,120 @@
+<ContentDialog
+    x:Class="BackOffice.Views.Dialogs.BundleEditorDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:infra="using:BackOffice.Infrastructure.Api.Models"
+    xmlns:local="using:BackOffice.Views.Dialogs"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    CloseButtonText="Batal"
+    DefaultButton="Primary"
+    PrimaryButtonText="Simpan Komponen"
+    Title="Editor Komponen Barang Gabungan"
+    mc:Ignorable="d">
+
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">680</x:Double>
+        <x:Double x:Key="ContentDialogMinWidth">560</x:Double>
+    </ContentDialog.Resources>
+
+    <Grid Height="470" MinWidth="540" RowSpacing="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="HeaderText" FontSize="12" Opacity="0.85" TextWrapping="Wrap" />
+
+        <InfoBar x:Name="WarningBar" Grid.Row="1" IsClosable="True" IsOpen="False" Severity="Warning" />
+
+        <!-- Komponen Paket (Scroll hanya di ListView) -->
+        <Border
+            Grid.Row="2"
+            Padding="6"
+            BorderBrush="{ThemeResource CardBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="6">
+            <Grid>
+                <TextBlock
+                    x:Name="EmptyHintText"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Opacity="0.7"
+                    Text="Belum ada komponen. Cari barang di bawah untuk menambahkan ke paket." />
+                <ListView x:Name="ComponentsList" ItemsSource="{x:Bind DraftRows}" SelectionMode="None">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:BundleDraftRow">
+                            <Grid Padding="4,4" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="108" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="1" VerticalAlignment="Center">
+                                    <TextBlock FontSize="12" FontWeight="Medium" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock FontSize="11" Opacity="0.75" Text="{x:Bind MetaText}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <NumberBox
+                                    Grid.Column="1"
+                                    Minimum="0.01"
+                                    SpinButtonPlacementMode="Inline"
+                                    Tag="{x:Bind}"
+                                    Value="{x:Bind JmlDouble, Mode=TwoWay}"
+                                    ValueChanged="QtyBox_ValueChanged" />
+                                <Button Grid.Column="2" Click="RemoveRow_Click" Content="Hapus" Padding="8,4" Style="{StaticResource DangerButtonStyle}" Tag="{x:Bind}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </Border>
+
+        <!-- Pencarian Tambah Komponen -->
+        <Grid Grid.Row="3" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox
+                x:Name="SearchBox"
+                Header="Tambah Komponen (Cari Nama / Kode / Barcode)"
+                KeyDown="SearchBox_KeyDown"
+                PlaceholderText="Ketik minimal 2 huruf lalu tekan Enter..." />
+            <Button Grid.Column="1" VerticalAlignment="Bottom" Click="SearchBtn_Click" Content="Cari" Style="{StaticResource SuccessButtonStyle}" />
+        </Grid>
+
+        <!-- Hasil Pencarian -->
+        <ListView
+            x:Name="SearchResultsList"
+            Grid.Row="4"
+            MaxHeight="110"
+            IsItemClickEnabled="True"
+            ItemClick="SearchResults_ItemClick"
+            ItemsSource="{x:Bind SearchHits}"
+            SelectionMode="None"
+            Visibility="Collapsed">
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="infra:ItemDto">
+                    <Grid Padding="4,3" ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock FontSize="12" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock Grid.Column="1" FontSize="11" Opacity="0.75" Text="{x:Bind KodeBarang}" />
+                    </Grid>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+
+        <TextBlock x:Name="SummaryText" Grid.Row="5" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <CheckBox x:Name="SyncHppCheck" Grid.Row="6" Content="Perbarui HRG_BELI &amp; HPP paket induk mengikuti Total Estimasi HPP" IsChecked="False" />
+    </Grid>
+</ContentDialog>
+

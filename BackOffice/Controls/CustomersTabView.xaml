@@ -29,8 +29,8 @@
                 <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="1">
                         <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Pelanggan" />
-                        <TextBlock x:Name="KpiTotalText" FontSize="17" FontWeight="SemiBold" Text="0" />
-                        <TextBlock x:Name="KpiActiveSubText" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="0 aktif" />
+                        <TextBlock FontSize="17" FontWeight="SemiBold" Text="{x:Bind ViewModel.KpiTotalText, Mode=OneWay}" />
+                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.KpiActiveSubText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
             </Button>
@@ -39,8 +39,8 @@
                 <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="1">
                         <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Poin Aktif" />
-                        <TextBlock x:Name="KpiTotalPointsText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="0" />
-                        <TextBlock x:Name="KpiWithPointsSubText" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="0 member berpoin" />
+                        <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.KpiTotalPointsText, Mode=OneWay}" />
+                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.KpiWithPointsSubText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
             </Button>
@@ -49,8 +49,8 @@
                 <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="1">
                         <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Akan / Expired" />
-                        <TextBlock x:Name="KpiExpText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource StatusWarningFgBrush}" Text="0" />
-                        <TextBlock x:Name="KpiExpSubText" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="0 expired" />
+                        <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource StatusWarningFgBrush}" Text="{x:Bind ViewModel.KpiExpText, Mode=OneWay}" />
+                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.KpiExpSubText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
             </Button>
@@ -59,8 +59,8 @@
                 <Border Padding="12,8" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="1">
                         <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Piutang Belum Lunas" />
-                        <TextBlock x:Name="KpiPiutangText" FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource StatusDangerFgBrush}" Text="Rp 0" />
-                        <TextBlock x:Name="KpiPiutangSubText" FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="0 pelanggan" />
+                        <TextBlock FontSize="17" FontWeight="SemiBold" Foreground="{ThemeResource StatusDangerFgBrush}" Text="{x:Bind ViewModel.KpiPiutangText, Mode=OneWay}" />
+                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.KpiPiutangSubText, Mode=OneWay}" />
                     </StackPanel>
                 </Border>
             </Button>
@@ -78,14 +78,24 @@
 
             <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <ComboBox x:Name="CityFilterCombo" MinWidth="128" SelectionChanged="Filter_Changed">
+                    <ComboBox
+                        x:Name="CityFilterCombo"
+                        MinWidth="128"
+                        ItemsSource="{x:Bind ViewModel.Cities}"
+                        SelectedItem="{x:Bind ViewModel.SelectedCity, Mode=TwoWay}"
+                        SelectionChanged="Filter_Changed">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:FilterOption">
                                 <TextBlock Text="{x:Bind Nama}" />
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
-                    <ComboBox x:Name="LevelFilterCombo" MinWidth="122" SelectionChanged="Filter_Changed">
+                    <ComboBox
+                        x:Name="LevelFilterCombo"
+                        MinWidth="122"
+                        ItemsSource="{x:Bind ViewModel.Levels}"
+                        SelectedItem="{x:Bind ViewModel.SelectedLevel, Mode=TwoWay}"
+                        SelectionChanged="Filter_Changed">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:FilterOption">
                                 <TextBlock Text="{x:Bind Nama}" />
@@ -138,17 +148,16 @@
 
                     <!-- Bulk Action Bar -->
                     <Border
-                        x:Name="BulkBar"
                         Grid.Row="0"
                         Padding="10,6"
                         Background="{ThemeResource CardSubtleBrush}"
                         BorderBrush="{ThemeResource BrandAccentBrush}"
                         BorderThickness="1"
                         CornerRadius="6"
-                        Visibility="Collapsed">
+                        Visibility="{x:Bind ViewModel.HasSelection, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <Grid ColumnSpacing="8">
                             <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="8">
-                                <TextBlock x:Name="BulkCountText" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="0 pelanggan dipilih" />
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.BulkCountText, Mode=OneWay}" />
                                 <Button Click="ClearSelection_Click" Padding="6,2" Style="{StaticResource SubtleButtonStyle}">
                                     <TextBlock FontSize="11" Text="Batal Pilih" />
                                 </Button>
@@ -200,7 +209,7 @@
                                 <ColumnDefinition Width="95" />
                                 <ColumnDefinition Width="72" />
                             </Grid.ColumnDefinitions>
-                            <CheckBox x:Name="SelectAllChk" MinWidth="0" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="SelectAll_Click" ToolTipService.ToolTip="Pilih semua pelanggan terfilter" />
+                            <CheckBox x:Name="SelectAllChk" MinWidth="0" Padding="0" HorizontalAlignment="Center" VerticalAlignment="Center" Click="SelectAll_Click" IsChecked="{x:Bind ViewModel.SelectAllState, Mode=OneWay}" ToolTipService.ToolTip="Pilih semua pelanggan terfilter" />
                             <Button Grid.Column="1" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Kode" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="kode" />
                             <Button Grid.Column="2" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Nama Pelanggan" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="nama" />
                             <Button Grid.Column="3" Padding="0" Background="Transparent" BorderThickness="0" Click="SortHeader_Click" Content="Kota" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TableHeaderTextBrush}" Tag="kota" />
@@ -219,6 +228,7 @@
                         DoubleTapped="CustomersList_DoubleTapped"
                         IsItemClickEnabled="True"
                         ItemClick="CustomersList_ItemClick"
+                        ItemsSource="{x:Bind ViewModel.Rows}"
                         SelectionMode="Single">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="models:CustomerListItemDto">
@@ -254,12 +264,11 @@
 
             <!-- Panel Preview Kanan -->
             <Border
-                x:Name="PreviewPanel"
                 Grid.Column="1"
                 Width="295"
                 Padding="14"
                 Style="{StaticResource CardContainerStyle}"
-                Visibility="Collapsed">
+                Visibility="{x:Bind ViewModel.IsPreviewOpen, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="10">
                         <Grid>
@@ -277,29 +286,29 @@
                         </Border>
 
                         <StackPanel Spacing="2">
-                            <TextBlock x:Name="PvNamaText" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock FontSize="15" FontWeight="SemiBold" Text="{x:Bind ViewModel.PvNamaText, Mode=OneWay}" TextWrapping="Wrap" />
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <TextBlock x:Name="PvKodeText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <controls:StatusBadge x:Name="PvStatusBadge" />
+                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.PvKodeText, Mode=OneWay}" />
+                                <controls:StatusBadge Text="{x:Bind ViewModel.PvStatusText, Mode=OneWay}" />
                             </StackPanel>
-                            <TextBlock x:Name="PvFlagsText" FontSize="10" Foreground="{ThemeResource BrandAccentBrush}" />
+                            <TextBlock FontSize="10" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.PvFlagsText, Mode=OneWay}" />
                         </StackPanel>
 
                         <Border Padding="10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
                             <StackPanel Spacing="4">
-                                <TextBlock x:Name="PvAlamatText" FontSize="11" TextWrapping="Wrap" />
-                                <TextBlock x:Name="PvTelpText" FontSize="11" />
-                                <TextBlock x:Name="PvEmailText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="PvDaftarExpText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                <TextBlock FontSize="11" Text="{x:Bind ViewModel.PvAlamatText, Mode=OneWay}" TextWrapping="Wrap" />
+                                <TextBlock FontSize="11" Text="{x:Bind ViewModel.PvTelpText, Mode=OneWay}" />
+                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.PvEmailText, Mode=OneWay}" />
+                                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.PvDaftarExpText, Mode=OneWay}" />
                             </StackPanel>
                         </Border>
 
                         <Border Padding="10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
                             <StackPanel Spacing="5">
-                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Level / Poin" /><TextBlock x:Name="PvLevelPoinText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" /></Grid>
-                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Belanja" /><TextBlock x:Name="PvBelanjaText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" /></Grid>
-                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Frekuensi Transaksi" /><TextBlock x:Name="PvTxCountText" HorizontalAlignment="Right" FontSize="12" /></Grid>
-                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Sisa Piutang" /><TextBlock x:Name="PvPiutangText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource StatusDangerFgBrush}" /></Grid>
+                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Level / Poin" /><TextBlock HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="{x:Bind ViewModel.PvLevelPoinText, Mode=OneWay}" /></Grid>
+                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Total Belanja" /><TextBlock HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind ViewModel.PvBelanjaText, Mode=OneWay}" /></Grid>
+                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Frekuensi Transaksi" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.PvTxCountText, Mode=OneWay}" /></Grid>
+                                <Grid><TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Sisa Piutang" /><TextBlock HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource StatusDangerFgBrush}" Text="{x:Bind ViewModel.PvPiutangText, Mode=OneWay}" /></Grid>
                             </StackPanel>
                         </Border>
 
@@ -310,7 +319,30 @@
                                     <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="Lihat Semua" />
                                 </Button>
                             </Grid>
-                            <StackPanel x:Name="PvRecentList" Spacing="2" />
+                            <TextBlock
+                                FontSize="11"
+                                Opacity="0.65"
+                                Text="Belum ada riwayat transaksi."
+                                Visibility="{x:Bind ViewModel.HasNoRecentTransactions, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                            <ItemsRepeater ItemsSource="{x:Bind ViewModel.PreviewRecentTransactions}">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="models:CustomerRecentTxDto">
+                                        <Button
+                                            Margin="0,1"
+                                            Padding="8,5"
+                                            HorizontalAlignment="Stretch"
+                                            HorizontalContentAlignment="Left"
+                                            Background="{ThemeResource CardSubtleBrush}"
+                                            BorderThickness="0"
+                                            Click="RecentTx_Click"
+                                            CornerRadius="5"
+                                            Tag="{x:Bind NoTrans}"
+                                            ToolTipService.ToolTip="Klik untuk membuka struk di halaman Penjualan">
+                                            <TextBlock FontSize="11" Text="{x:Bind SummaryText}" TextTrimming="CharacterEllipsis" />
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
                         </StackPanel>
 
                         <!-- Aksi Loyalitas Pelanggan -->
@@ -356,4 +388,3 @@
         </Grid>
     </Grid>
 </UserControl>
-

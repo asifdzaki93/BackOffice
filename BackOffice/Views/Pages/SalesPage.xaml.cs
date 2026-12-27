@@ -42,73 +42,141 @@ public sealed partial class SalesPage : Page
     }
 
     private void Header_SearchSubmitted(object? sender, EventArgs e) => _ = ViewModel.LoadCommand.ExecuteAsync(null);
-    private async void Retry_Click(object sender, RoutedEventArgs e) => await ViewModel.LoadCommand.ExecuteAsync(null);
+    private async void Retry_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.LoadCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.Retry_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void RowsList_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is SalesRowModel row)
-            await ViewModel.OpenDetailAsync(row);
+        try
+        {
+            if (e.ClickedItem is SalesRowModel row)
+                await ViewModel.OpenDetailAsync(row);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.RowsList_ItemClick failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
-    private async void JumpToRef_Click(object sender, RoutedEventArgs e) => await ViewModel.JumpToRefSaleAsync();
+    private async void JumpToRef_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.JumpToRefSaleAsync(); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.JumpToRef_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void PrintReceiptPdf_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
-        var path = await ViewModel.DownloadReceiptPdfAsync(ViewModel.DetailNotrans);
-        if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
+            var path = await ViewModel.DownloadReceiptPdfAsync(ViewModel.DetailNotrans);
+            if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.PrintReceiptPdf_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void ReturnSale_Click(object sender, RoutedEventArgs e)
     {
-        var items = ViewModel.CurrentReturnableItems;
-        if (items.Count == 0) { ViewModel.ErrorMessage = "Semua barang pada nota ini sudah diretur."; return; }
-
-        var list = new StackPanel { Spacing = 8 };
-        var controls = new List<(SaleReturnableItem Item, CheckBox Chk, NumberBox Qty)>();
-        foreach (var it in items)
+        try
         {
-            var chk = new CheckBox { Content = $"{it.NamaBarang} (maks {it.MaxQty:N0} {it.Satuan})", VerticalAlignment = VerticalAlignment.Center };
-            var qty = new NumberBox { Width = 96, Minimum = 1, Maximum = (double)it.MaxQty, Value = 1 };
-            var row = new Grid { ColumnSpacing = 8 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(chk);
-            Grid.SetColumn(qty, 1);
-            row.Children.Add(qty);
-            list.Children.Add(row);
-            controls.Add((it, chk, qty));
+            var items = ViewModel.CurrentReturnableItems;
+            if (items.Count == 0) { ViewModel.ErrorMessage = "Semua barang pada nota ini sudah diretur."; return; }
+
+            var list = new StackPanel { Spacing = 8 };
+            var controls = new List<(SaleReturnableItem Item, CheckBox Chk, NumberBox Qty)>();
+            foreach (var it in items)
+            {
+                var chk = new CheckBox { Content = $"{it.NamaBarang} (maks {it.MaxQty:N0} {it.Satuan})", VerticalAlignment = VerticalAlignment.Center };
+                var qty = new NumberBox { Width = 96, Minimum = 1, Maximum = (double)it.MaxQty, Value = 1 };
+                var row = new Grid { ColumnSpacing = 8 };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.Children.Add(chk);
+                Grid.SetColumn(qty, 1);
+                row.Children.Add(qty);
+                list.Children.Add(row);
+                controls.Add((it, chk, qty));
+            }
+
+            var dlg = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = $"Buat Retur — {ViewModel.DetailNotrans}",
+                Content = new ScrollViewer { MaxHeight = 380, Content = list },
+                PrimaryButtonText = "Simpan Retur",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+            {
+                var reqItems = controls.Where(c => c.Chk.IsChecked == true)
+                    .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
+                    .ToList();
+                if (reqItems.Count == 0) return;
+                await ViewModel.CreateReturnFromSaleAsync(new SaleReturnRequest { NoRefPenjualan = ViewModel.DetailNotrans, Items = reqItems });
+            }
+    
         }
-
-        var dlg = new ContentDialog
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
-            XamlRoot = XamlRoot,
-            Title = $"Buat Retur — {ViewModel.DetailNotrans}",
-            Content = new ScrollViewer { MaxHeight = 380, Content = list },
-            PrimaryButtonText = "Simpan Retur",
-            CloseButtonText = "Batal"
-        };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
-        {
-            var reqItems = controls.Where(c => c.Chk.IsChecked == true)
-                .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
-                .ToList();
-            if (reqItems.Count == 0) return;
-            await ViewModel.CreateReturnFromSaleAsync(new SaleReturnRequest { NoRefPenjualan = ViewModel.DetailNotrans, Items = reqItems });
+            Serilog.Log.Error(ex, "SalesPage.ReturnSale_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void PayDetail_Click(object sender, RoutedEventArgs e)
     {
-        var row = ViewModel.GetSelectedRow();
-        if (row is null) return;
-        await ShowInstallmentPayDialogAsync(row.Notrans, ViewModel.GetNextUnpaidInstallment());
+        try
+        {
+            var row = ViewModel.GetSelectedRow();
+            if (row is null) return;
+            await ShowInstallmentPayDialogAsync(row.Notrans, ViewModel.GetNextUnpaidInstallment());
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.PayDetail_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void PayInstallment_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is InstallmentScheduleItem item && !string.IsNullOrWhiteSpace(ViewModel.DetailNotrans))
-            await ShowInstallmentPayDialogAsync(ViewModel.DetailNotrans, item);
+        try
+        {
+            if ((sender as FrameworkElement)?.Tag is InstallmentScheduleItem item && !string.IsNullOrWhiteSpace(ViewModel.DetailNotrans))
+                await ShowInstallmentPayDialogAsync(ViewModel.DetailNotrans, item);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.PayInstallment_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async Task ShowInstallmentPayDialogAsync(string notrans, InstallmentScheduleItem? term)
@@ -289,7 +357,17 @@ public sealed partial class SalesPage : Page
 
     private async void ExportCsv_Click(object sender, RoutedEventArgs e)
     {
-        var path = await ViewModel.ExportSelectedCsvAsync();
-        if (!string.IsNullOrWhiteSpace(path)) ViewModel.StatusMessage = $"CSV disimpan: {path}";
+        try
+        {
+            var path = await ViewModel.ExportSelectedCsvAsync();
+            if (!string.IsNullOrWhiteSpace(path)) ViewModel.StatusMessage = $"CSV disimpan: {path}";
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.ExportCsv_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 }

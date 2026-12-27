@@ -41,7 +41,7 @@ public sealed record MasterRowModel(
     string Status,
     DataRowItem? Raw = null);
 
-public partial class MasterPageViewModel : ObservableRecipient
+public partial class MasterPageViewModel : ObservableRecipient, IDisposable
 {
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
     private readonly IKasirApiClient _apiClient;
@@ -210,6 +210,23 @@ public partial class MasterPageViewModel : ObservableRecipient
         ((SelectedJenisOption?.Kode ?? "all") != "all" ? 1 : 0) +
         ((SelectedKonsinyasiOption?.Kode ?? "all") != "all" ? 1 : 0) +
         (IncludeInactive ? 1 : 0);
+
+    public void CancelPendingOperations()
+    {
+        try
+        {
+            _itemsCts?.Cancel();
+            _itemsCts?.Dispose();
+            _itemsCts = null;
+        }
+        catch (ObjectDisposedException) { }
+    }
+
+    public void Dispose()
+    {
+        CancelPendingOperations();
+        GC.SuppressFinalize(this);
+    }
     public bool HasAdvancedFilters => AdvancedFilterCount > 0;
     public string AdvancedFilterBadge => AdvancedFilterCount.ToString();
 

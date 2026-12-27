@@ -4,8 +4,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:infra="using:BackOffice.Infrastructure.Models"
-    xmlns:local="using:BackOffice.Views.Dialogs"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:BackOffice.ViewModels.Dialogs"
     DefaultButton="None"
     KeyboardAcceleratorPlacementMode="Hidden"
     mc:Ignorable="d">
@@ -33,7 +33,7 @@
             </Grid.RowDefinitions>
             <StackPanel Spacing="1">
                 <TextBlock FontSize="17" FontWeight="SemiBold" Text="Cetak Price Tag &amp; Label Barcode" />
-                <TextBlock x:Name="SubtitleText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Paritas penuh ARDaftarBarangPriceTag (1/2/3) &amp; CetakBarcode.rpx KASIR.exe" />
+                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.SubtitleText, Mode=OneWay}" />
             </StackPanel>
             <SelectorBar x:Name="ModeBar" Grid.Row="1" Margin="0,4,0,0" SelectionChanged="ModeBar_SelectionChanged">
                 <SelectorBarItem x:Name="ModePriceTagNormal" Tag="pricetag_normal" Text="Price Tag Normal" />
@@ -43,7 +43,7 @@
             </SelectorBar>
         </Grid>
 
-        <!-- Pengaturan Cetak (auto-load dari SettingsPage) -->
+        <!-- Pengaturan Cetak -->
         <Border Grid.Row="1" Padding="12" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
             <StackPanel Spacing="10">
                 <Grid ColumnSpacing="8">
@@ -53,10 +53,10 @@
                         <ColumnDefinition Width="0.9*" />
                     </Grid.ColumnDefinitions>
                     <ComboBox
-                        x:Name="PresetCombo"
                         HorizontalAlignment="Stretch"
                         Header="Ukuran / Preset Kertas"
-                        SelectionChanged="PresetCombo_SelectionChanged">
+                        ItemsSource="{x:Bind ViewModel.Presets}"
+                        SelectedItem="{x:Bind ViewModel.SelectedPreset, Mode=TwoWay}">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="infra:LabelPresetOption">
                                 <TextBlock Text="{x:Bind Label}" />
@@ -64,17 +64,17 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     <ComboBox
-                        x:Name="PrinterCombo"
                         Grid.Column="1"
                         HorizontalAlignment="Stretch"
                         Header="Printer Tujuan"
-                        PlaceholderText="Default Windows" />
+                        ItemsSource="{x:Bind ViewModel.Printers}"
+                        PlaceholderText="Default Windows"
+                        SelectedItem="{x:Bind ViewModel.SelectedPrinter, Mode=TwoWay}" />
                     <ComboBox
-                        x:Name="ProtocolCombo"
                         Grid.Column="2"
                         HorizontalAlignment="Stretch"
                         Header="Mode Bahasa Label"
-                        SelectedIndex="0">
+                        SelectedIndex="{x:Bind ViewModel.ProtocolIndex, Mode=TwoWay}">
                         <ComboBoxItem Content="PDF (Driver Windows)" Tag="pdf" />
                         <ComboBoxItem Content="RAW TSPL (Xprinter/TSC)" Tag="tspl" />
                         <ComboBoxItem Content="RAW ZPL (Zebra)" Tag="zpl" />
@@ -89,30 +89,35 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <NumberBox x:Name="WidthBox" Grid.Column="0" Header="Lebar (mm)" Minimum="15" Maximum="210" ValueChanged="Spec_Changed" />
-                    <NumberBox x:Name="HeightBox" Grid.Column="1" Header="Tinggi (mm)" Minimum="10" Maximum="297" ValueChanged="Spec_Changed" />
-                    <NumberBox x:Name="ColsBox" Grid.Column="2" Header="Kolom" Minimum="1" Maximum="6" ValueChanged="Spec_Changed" />
-                    <NumberBox x:Name="GapHBox" Grid.Column="3" Header="Gap H (mm)" Minimum="0" Maximum="20" />
-                    <ComboBox x:Name="CodeSourceCombo" Grid.Column="4" HorizontalAlignment="Stretch" Header="Sumber Kode" SelectedIndex="0">
+                    <NumberBox Grid.Column="0" Header="Lebar (mm)" Maximum="210" Minimum="15" Value="{x:Bind ViewModel.LabelWidthMm, Mode=TwoWay}" />
+                    <NumberBox Grid.Column="1" Header="Tinggi (mm)" Maximum="297" Minimum="10" Value="{x:Bind ViewModel.LabelHeightMm, Mode=TwoWay}" />
+                    <NumberBox Grid.Column="2" Header="Kolom" Maximum="6" Minimum="1" Value="{x:Bind ViewModel.Columns, Mode=TwoWay}" />
+                    <NumberBox Grid.Column="3" Header="Gap H (mm)" Maximum="20" Minimum="0" Value="{x:Bind ViewModel.HorizontalGapMm, Mode=TwoWay}" />
+                    <ComboBox Grid.Column="4" HorizontalAlignment="Stretch" Header="Sumber Kode" SelectedIndex="{x:Bind ViewModel.CodeSourceIndex, Mode=TwoWay}">
                         <ComboBoxItem Content="Barcode" Tag="barcode" />
                         <ComboBoxItem Content="PLU" Tag="plu" />
                     </ComboBox>
                 </Grid>
 
                 <StackPanel Orientation="Horizontal" Spacing="12">
-                    <ComboBox x:Name="TopInfoCombo" MinWidth="135" VerticalAlignment="Center" Header="Info Atas (Brcd_Info)" SelectedIndex="0" Visibility="Collapsed">
+                    <ComboBox
+                        MinWidth="135"
+                        VerticalAlignment="Center"
+                        Header="Info Atas (Brcd_Info)"
+                        SelectedIndex="{x:Bind ViewModel.TopInfoIndex, Mode=TwoWay}"
+                        Visibility="{x:Bind ViewModel.ShowTopInfo, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <ComboBoxItem Content="Alias" Tag="alias" />
                         <ComboBoxItem Content="Nama Barang" Tag="nama" />
                         <ComboBoxItem Content="Barcode 2" Tag="barcode2" />
                         <ComboBoxItem Content="Kosong" Tag="none" />
                     </ComboBox>
-                    <CheckBox x:Name="ShowStoreChk" Content="Nama Toko" />
-                    <CheckBox x:Name="ShowNameChk" Content="Nama / Info" IsChecked="True" />
-                    <CheckBox x:Name="ShowPriceChk" Content="Harga" IsChecked="True" />
-                    <CheckBox x:Name="ShowUnitChk" Content="Satuan" IsChecked="True" />
-                    <CheckBox x:Name="ShowPluChk" Content="Kode/PLU" IsChecked="True" />
-                    <CheckBox x:Name="ShowRackChk" Content="Rak" />
-                    <CheckBox x:Name="ShowWholesaleChk" Content="Grosir" />
+                    <CheckBox Content="Nama Toko" IsChecked="{x:Bind ViewModel.ShowStoreName, Mode=TwoWay}" />
+                    <CheckBox Content="Nama / Info" IsChecked="{x:Bind ViewModel.ShowName, Mode=TwoWay}" />
+                    <CheckBox Content="Harga" IsChecked="{x:Bind ViewModel.ShowPrice, Mode=TwoWay}" />
+                    <CheckBox Content="Satuan" IsChecked="{x:Bind ViewModel.ShowUnit, Mode=TwoWay}" />
+                    <CheckBox Content="Kode/PLU" IsChecked="{x:Bind ViewModel.ShowPlu, Mode=TwoWay}" />
+                    <CheckBox Content="Rak" IsChecked="{x:Bind ViewModel.ShowRackCode, Mode=TwoWay}" />
+                    <CheckBox Content="Grosir" IsChecked="{x:Bind ViewModel.ShowWholesalePrice, Mode=TwoWay}" />
                 </StackPanel>
             </StackPanel>
         </Border>
@@ -131,31 +136,29 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <RadioButton x:Name="UniformRadio" Checked="CopyMode_Changed" Content="Seragam" GroupName="CopyMode" IsChecked="True" />
-                <RadioButton x:Name="PerItemRadio" Grid.Column="1" Checked="CopyMode_Changed" Content="Per Barang" GroupName="CopyMode" />
+                <RadioButton Content="Seragam" GroupName="CopyMode" IsChecked="{x:Bind ViewModel.IsUniformCopies, Mode=TwoWay}" />
+                <RadioButton Grid.Column="1" Content="Per Barang" GroupName="CopyMode" IsChecked="{x:Bind ViewModel.IsPerItemCopies, Mode=OneWay}" />
                 <NumberBox
-                    x:Name="UniformCopiesBox"
                     Grid.Column="3"
                     Width="150"
                     Header="Copy per Barang"
-                    Minimum="1"
                     Maximum="500"
+                    Minimum="1"
                     SpinButtonPlacementMode="Compact"
-                    Value="1"
-                    ValueChanged="Spec_Changed" />
+                    Value="{x:Bind ViewModel.UniformCopies, Mode=TwoWay}"
+                    Visibility="{x:Bind ViewModel.IsUniformCopies, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
             </Grid>
 
             <Border
-                x:Name="PerItemPanel"
                 Grid.Row="1"
                 Padding="6"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1"
                 CornerRadius="6"
-                Visibility="Collapsed">
-                <ListView x:Name="CopiesList" MaxHeight="200" SelectionMode="None">
+                Visibility="{x:Bind ViewModel.IsPerItemCopies, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <ListView ItemsSource="{x:Bind ViewModel.Rows}" MaxHeight="200" SelectionMode="None">
                     <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="local:BarcodeCopyRow">
+                        <DataTemplate x:DataType="vm:BarcodeCopyRow">
                             <Grid Padding="4,2" ColumnSpacing="8">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="95" />
@@ -166,11 +169,10 @@
                                 <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
                                 <NumberBox
                                     Grid.Column="2"
-                                    Minimum="1"
                                     Maximum="500"
+                                    Minimum="1"
                                     SpinButtonPlacementMode="Compact"
-                                    Value="{x:Bind Copies, Mode=TwoWay}"
-                                    ValueChanged="RowCopy_ValueChanged" />
+                                    Value="{x:Bind Copies, Mode=TwoWay}" />
                             </Grid>
                         </DataTemplate>
                     </ListView.ItemTemplate>
@@ -188,14 +190,14 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel VerticalAlignment="Center" Spacing="1">
-                <TextBlock x:Name="SummaryText" FontSize="12" FontWeight="SemiBold" Text="Total: 0 label" />
-                <TextBlock x:Name="StatusText" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                <TextBlock FontSize="12" FontWeight="SemiBold" Text="{x:Bind ViewModel.SummaryText, Mode=OneWay}" />
+                <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.StatusText, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
 
             <Button
-                x:Name="PreviewSaveBtn"
                 Grid.Column="1"
-                Click="PreviewPdf_Click"
+                Command="{x:Bind ViewModel.PreviewPdfCommand}"
+                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
                 Padding="12,6"
                 ToolTipService.ToolTip="Buat PDF dan buka pratinjau siap cetak">
                 <StackPanel Orientation="Horizontal" Spacing="6">
@@ -205,11 +207,11 @@
             </Button>
 
             <Button
-                x:Name="PrintDirectBtn"
                 Grid.Column="2"
-                Click="PrintDirect_Click"
+                Command="{x:Bind ViewModel.PrintDirectCommand}"
+                IsEnabled="{x:Bind ViewModel.IsNotBusy, Mode=OneWay}"
                 Padding="12,6"
-                Style="{StaticResource AccentButtonStyle}"
+                Style="{StaticResource SuccessButtonStyle}"
                 ToolTipService.ToolTip="Cetak langsung ke printer profil">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE749;" />
@@ -217,8 +219,7 @@
                 </StackPanel>
             </Button>
 
-            <Button Grid.Column="3" Click="Close_Click" Content="Tutup" Padding="12,6" />
+            <Button Grid.Column="3" Click="Close_Click" Content="Tutup" Padding="12,6" Style="{StaticResource DangerButtonStyle}" />
         </Grid>
     </Grid>
 </ContentDialog>
-

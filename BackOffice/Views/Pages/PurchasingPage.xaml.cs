@@ -46,204 +46,332 @@ public sealed partial class PurchasingPage : Page
     }
 
     private void Header_SearchSubmitted(object? sender, EventArgs e) => _ = ViewModel.LoadCommand.ExecuteAsync(null);
-    private async void Retry_Click(object sender, RoutedEventArgs e) => await ViewModel.LoadCommand.ExecuteAsync(null);
-    private async void JumpToRef_Click(object sender, RoutedEventArgs e) => await ViewModel.JumpToRefPurchaseAsync();
+    private async void Retry_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.LoadCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.Retry_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+    private async void JumpToRef_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.JumpToRefPurchaseAsync(); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.JumpToRef_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void RowsList_ItemClick(object sender, ItemClickEventArgs e)
     {
-        if (e.ClickedItem is PurchasingRowModel row)
-            await ViewModel.OpenDetailAsync(row);
+        try
+        {
+            if (e.ClickedItem is PurchasingRowModel row)
+                await ViewModel.OpenDetailAsync(row);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.RowsList_ItemClick failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void PrintPurchasePdf_Click(object sender, RoutedEventArgs e)
     {
-        if (string.IsNullOrWhiteSpace(ViewModel.DetailNomor)) return;
-        var path = await ViewModel.DownloadPurchasePdfAsync(ViewModel.DetailNomor);
-        if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.DetailNomor)) return;
+            var path = await ViewModel.DownloadPurchasePdfAsync(ViewModel.DetailNomor);
+            if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.PrintPurchasePdf_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
-        switch (ViewModel.SelectedTabIndex)
+        try
         {
-            case 0: await ShowPurchaseDialogAsync(); break;
-            case 2: await ShowReturnDialogAsync(); break;
-            case 3: await ShowGiroDialogAsync(); break;
+            switch (ViewModel.SelectedTabIndex)
+            {
+                case 0: await ShowPurchaseDialogAsync(); break;
+                case 2: await ShowReturnDialogAsync(); break;
+                case 3: await ShowGiroDialogAsync(); break;
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.Add_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void ReceivePoDetail_Click(object sender, RoutedEventArgs e)
     {
-        var row = ViewModel.GetSelectedRow();
-        if (row is null) return;
-        var gudang = new ComboBox { Header = "Gudang Tujuan", ItemsSource = ViewModel.Warehouses, SelectedIndex = 0, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Terima PO: {row.Nomor}", Content = gudang, PrimaryButtonText = "Terima", CloseButtonText = "Batal" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
-            await ViewModel.ReceiveOrderAsync(row.Nomor, (gudang.SelectedItem as FilterOption)?.Kode ?? "GD01");
+        try
+        {
+            var row = ViewModel.GetSelectedRow();
+            if (row is null) return;
+            var gudang = new ComboBox { Header = "Gudang Tujuan", ItemsSource = ViewModel.Warehouses, SelectedIndex = 0, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
+            var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Terima PO: {row.Nomor}", Content = gudang, PrimaryButtonText = "Terima", CloseButtonText = "Batal" };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
+                await ViewModel.ReceiveOrderAsync(row.Nomor, (gudang.SelectedItem as FilterOption)?.Kode ?? "GD01");
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.ReceivePoDetail_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void DeletePoDetail_Click(object sender, RoutedEventArgs e)
     {
-        var row = ViewModel.GetSelectedRow();
-        if (row is null) return;
-        if (!await TypedConfirmDialog.ConfirmCountAsync(XamlRoot, "Hapus PO Menunggu", $"Yakin menghapus PO {row.Nomor} (belum diterima ke stok)?", 1, "Hapus PO")) return;
-        await ViewModel.DeletePendingOrderAsync(row.Nomor);
+        try
+        {
+            var row = ViewModel.GetSelectedRow();
+            if (row is null) return;
+            if (!await TypedConfirmDialog.ConfirmCountAsync(XamlRoot, "Hapus PO Menunggu", $"Yakin menghapus PO {row.Nomor} (belum diterima ke stok)?", 1, "Hapus PO")) return;
+            await ViewModel.DeletePendingOrderAsync(row.Nomor);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.DeletePoDetail_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void DeleteGiroDetail_Click(object sender, RoutedEventArgs e)
     {
-        var row = ViewModel.GetSelectedRow();
-        if (row is null) return;
-        if (!await TypedConfirmDialog.ConfirmCountAsync(XamlRoot, "Hapus Bilyet Giro", $"Yakin menghapus Bilyet Giro {row.Nomor}?", 1, "Hapus Giro")) return;
-        await ViewModel.DeleteGiroAsync(row.Nomor);
+        try
+        {
+            var row = ViewModel.GetSelectedRow();
+            if (row is null) return;
+            if (!await TypedConfirmDialog.ConfirmCountAsync(XamlRoot, "Hapus Bilyet Giro", $"Yakin menghapus Bilyet Giro {row.Nomor}?", 1, "Hapus Giro")) return;
+            await ViewModel.DeleteGiroAsync(row.Nomor);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.DeleteGiroDetail_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void EditGiroDetail_Click(object sender, RoutedEventArgs e)
     {
-        var row = ViewModel.GetSelectedRow();
-        if (row is null) return;
-        var jmlBox = new NumberBox { Header = "Nominal Giro (Rp)", Minimum = 0, Value = (double)row.Raw.GetDecimal("JML_BG") };
-        var jtPicker = new CalendarDatePicker { Header = "Tanggal Jatuh Tempo", HorizontalAlignment = HorizontalAlignment.Stretch };
-        if (DateTime.TryParse(row.Tanggal, out var dt)) jtPicker.Date = new DateTimeOffset(dt);
-        var refBox = new TextBox { Header = "No. Referensi", Text = row.Pihak };
-        var ketBox = new TextBox { Header = "Keterangan / Status (Cair/Tolak/Pending)", Text = row.Info };
-        var panel = new StackPanel { Spacing = 8, Children = { jmlBox, jtPicker, refBox, ketBox } };
-
-        var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Edit Bilyet Giro — {row.Nomor}", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+        try
         {
-            await ViewModel.UpdateGiroAsync(
-                row.Nomor,
-                double.IsNaN(jmlBox.Value) ? null : (decimal)jmlBox.Value,
-                jtPicker.Date?.Date,
-                refBox.Text?.Trim(),
-                ketBox.Text?.Trim());
+            var row = ViewModel.GetSelectedRow();
+            if (row is null) return;
+            var jmlBox = new NumberBox { Header = "Nominal Giro (Rp)", Minimum = 0, Value = (double)row.Raw.GetDecimal("JML_BG") };
+            var jtPicker = new CalendarDatePicker { Header = "Tanggal Jatuh Tempo", HorizontalAlignment = HorizontalAlignment.Stretch };
+            if (DateTime.TryParse(row.Tanggal, out var dt)) jtPicker.Date = new DateTimeOffset(dt);
+            var refBox = new TextBox { Header = "No. Referensi", Text = row.Pihak };
+            var ketBox = new TextBox { Header = "Keterangan / Status (Cair/Tolak/Pending)", Text = row.Info };
+            var panel = new StackPanel { Spacing = 8, Children = { jmlBox, jtPicker, refBox, ketBox } };
+
+            var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Edit Bilyet Giro — {row.Nomor}", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+            {
+                await ViewModel.UpdateGiroAsync(
+                    row.Nomor,
+                    double.IsNaN(jmlBox.Value) ? null : (decimal)jmlBox.Value,
+                    jtPicker.Date?.Date,
+                    refBox.Text?.Trim(),
+                    ketBox.Text?.Trim());
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.EditGiroDetail_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void SettleConsignmentDetail_Click(object sender, RoutedEventArgs e)
     {
-        var row = ViewModel.GetSelectedRow();
-        if (row is null) return;
-        string kdPemasok = row.Raw.GetString("KODE_PEMASOK");
-        if (string.IsNullOrWhiteSpace(kdPemasok)) kdPemasok = row.Pihak;
-
-        var nomBox = new NumberBox { Header = "Nominal Settlement (Rp)", Minimum = 1, Value = (double)(row.Raw.GetDecimal("STOK_KELUAR") * row.Raw.GetDecimal("HRG_BELI")) };
-        var kasBox = new ComboBox { Header = "Kelompok Kas", HorizontalAlignment = HorizontalAlignment.Stretch };
-        kasBox.Items.Add("Kantor"); kasBox.Items.Add("Bank"); kasBox.SelectedIndex = 0;
-        var ketBox = new TextBox { Header = "Keterangan", PlaceholderText = $"Settlement konsinyasi {row.Nomor}" };
-        var panel = new StackPanel { Spacing = 8, Children = { nomBox, kasBox, ketBox } };
-
-        var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Settlement Konsinyasi — {kdPemasok}", Content = panel, PrimaryButtonText = "Catat Settlement", CloseButtonText = "Batal" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+        try
         {
-            decimal nom = double.IsNaN(nomBox.Value) ? 0m : (decimal)nomBox.Value;
-            await ViewModel.SettleConsignmentAsync(kdPemasok, nom, kasBox.SelectedItem?.ToString() ?? "Kantor", ketBox.Text?.Trim());
+            var row = ViewModel.GetSelectedRow();
+            if (row is null) return;
+            string kdPemasok = row.Raw.GetString("KODE_PEMASOK");
+            if (string.IsNullOrWhiteSpace(kdPemasok)) kdPemasok = row.Pihak;
+
+            var nomBox = new NumberBox { Header = "Nominal Settlement (Rp)", Minimum = 1, Value = (double)(row.Raw.GetDecimal("STOK_KELUAR") * row.Raw.GetDecimal("HRG_BELI")) };
+            var kasBox = new ComboBox { Header = "Kelompok Kas", HorizontalAlignment = HorizontalAlignment.Stretch };
+            kasBox.Items.Add("Kantor"); kasBox.Items.Add("Bank"); kasBox.SelectedIndex = 0;
+            var ketBox = new TextBox { Header = "Keterangan", PlaceholderText = $"Settlement konsinyasi {row.Nomor}" };
+            var panel = new StackPanel { Spacing = 8, Children = { nomBox, kasBox, ketBox } };
+
+            var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Settlement Konsinyasi — {kdPemasok}", Content = panel, PrimaryButtonText = "Catat Settlement", CloseButtonText = "Batal" };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+            {
+                decimal nom = double.IsNaN(nomBox.Value) ? 0m : (decimal)nomBox.Value;
+                await ViewModel.SettleConsignmentAsync(kdPemasok, nom, kasBox.SelectedItem?.ToString() ?? "Kantor", ketBox.Text?.Trim());
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.SettleConsignmentDetail_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void ReturnPurchase_Click(object sender, RoutedEventArgs e)
     {
-        var items = ViewModel.CurrentReturnableItems;
-        if (items.Count == 0) { ViewModel.ErrorMessage = "Tidak ada barang yang dapat diretur pada transaksi ini."; return; }
-        var list = new StackPanel { Spacing = 8 };
-        var controls = new List<(PurchaseReturnableItem Item, CheckBox Chk, NumberBox Qty)>();
-        foreach (var it in items)
+        try
         {
-            var chk = new CheckBox { Content = $"{it.NamaBarang} (maks {it.MaxQty:N0} {it.Satuan})", VerticalAlignment = VerticalAlignment.Center };
-            var qty = new NumberBox { Width = 96, Minimum = 1, Maximum = (double)it.MaxQty, Value = 1 };
-            var row = new Grid { ColumnSpacing = 8 };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            row.Children.Add(chk);
-            Grid.SetColumn(qty, 1);
-            row.Children.Add(qty);
-            list.Children.Add(row);
-            controls.Add((it, chk, qty));
+            var items = ViewModel.CurrentReturnableItems;
+            if (items.Count == 0) { ViewModel.ErrorMessage = "Tidak ada barang yang dapat diretur pada transaksi ini."; return; }
+            var list = new StackPanel { Spacing = 8 };
+            var controls = new List<(PurchaseReturnableItem Item, CheckBox Chk, NumberBox Qty)>();
+            foreach (var it in items)
+            {
+                var chk = new CheckBox { Content = $"{it.NamaBarang} (maks {it.MaxQty:N0} {it.Satuan})", VerticalAlignment = VerticalAlignment.Center };
+                var qty = new NumberBox { Width = 96, Minimum = 1, Maximum = (double)it.MaxQty, Value = 1 };
+                var row = new Grid { ColumnSpacing = 8 };
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                row.Children.Add(chk);
+                Grid.SetColumn(qty, 1);
+                row.Children.Add(qty);
+                list.Children.Add(row);
+                controls.Add((it, chk, qty));
+            }
+            var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Retur Pembelian — {ViewModel.DetailNomor}", Content = new ScrollViewer { MaxHeight = 380, Content = list }, PrimaryButtonText = "Simpan Retur", CloseButtonText = "Batal" };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+            {
+                var reqItems = controls.Where(c => c.Chk.IsChecked == true)
+                    .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
+                    .ToList();
+                if (reqItems.Count == 0) return;
+                var wh = ViewModel.Warehouses.FirstOrDefault()?.Kode ?? "GD01";
+                await ViewModel.CreateReturnAsync(new PurchaseReturnRequest { NoRefPembelian = ViewModel.DetailNomor, KodeGudang = wh, Items = reqItems });
+            }
+    
         }
-        var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Retur Pembelian — {ViewModel.DetailNomor}", Content = new ScrollViewer { MaxHeight = 380, Content = list }, PrimaryButtonText = "Simpan Retur", CloseButtonText = "Batal" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
-            var reqItems = controls.Where(c => c.Chk.IsChecked == true)
-                .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
-                .ToList();
-            if (reqItems.Count == 0) return;
-            var wh = ViewModel.Warehouses.FirstOrDefault()?.Kode ?? "GD01";
-            await ViewModel.CreateReturnAsync(new PurchaseReturnRequest { NoRefPembelian = ViewModel.DetailNomor, KodeGudang = wh, Items = reqItems });
+            Serilog.Log.Error(ex, "PurchasingPage.ReturnPurchase_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void PayDebtDetail_Click(object sender, RoutedEventArgs e)
     {
-        var row = ViewModel.GetSelectedRow();
-        if (row is null) return;
-        var ke = new NumberBox { Header = "Cicilan Ke", Value = 1, Minimum = 1 };
-        var bayar = new NumberBox { Header = "Jumlah Bayar", Value = (double)row.Raw.GetDecimal("JML_SALDO") };
-        var ket = new TextBox { Header = "Keterangan", PlaceholderText = "Opsional" };
-        var panel = new StackPanel { Spacing = 8, Children = { ke, bayar, ket } };
-
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Bayar Hutang: {row.Nomor}", Content = panel, PrimaryButtonText = "Bayar", CloseButtonText = "Batal" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
+        try
         {
-            await ViewModel.PayPayableAsync(row.Nomor, new InstallmentPayRequest { SetoranKe = (int)ke.Value, JmlBayar = (decimal)bayar.Value, Keterangan = ket.Text.Trim() });
+            var row = ViewModel.GetSelectedRow();
+            if (row is null) return;
+            var ke = new NumberBox { Header = "Cicilan Ke", Value = 1, Minimum = 1 };
+            var bayar = new NumberBox { Header = "Jumlah Bayar", Value = (double)row.Raw.GetDecimal("JML_SALDO") };
+            var ket = new TextBox { Header = "Keterangan", PlaceholderText = "Opsional" };
+            var panel = new StackPanel { Spacing = 8, Children = { ke, bayar, ket } };
+
+            var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Bayar Hutang: {row.Nomor}", Content = panel, PrimaryButtonText = "Bayar", CloseButtonText = "Batal" };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
+            {
+                await ViewModel.PayPayableAsync(row.Nomor, new InstallmentPayRequest { SetoranKe = (int)ke.Value, JmlBayar = (decimal)bayar.Value, Keterangan = ket.Text.Trim() });
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.PayDebtDetail_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void BatchPaySupplier_Click(object sender, RoutedEventArgs e)
     {
-        await ViewModel.EnsureSuppliersLoadedAsync();
-        var supList = ViewModel.Suppliers.Where(s => !string.IsNullOrEmpty(s.Kode)).ToList();
-        if (supList.Count == 0) return;
-
-        var supCombo = new ComboBox { Header = "Pilih Pemasok", ItemsSource = supList, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
-        var rowsPanel = new StackPanel { Spacing = 6 };
-        var totalText = new TextBlock { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Pilih pemasok untuk memuat hutang belum lunas." };
-        var selectedItems = new List<(string Notrans, int Ke, CheckBox Chk, NumberBox Amt)>();
-
-        supCombo.SelectionChanged += async (_, _) =>
+        try
         {
-            rowsPanel.Children.Clear();
-            selectedItems.Clear();
-            if (supCombo.SelectedItem is not FilterOption sup) return;
-            var res = await ViewModel.ApiClient.GetRowsAsync($"/api/purchasing/payables/by-supplier/{Uri.EscapeDataString(sup.Kode)}");
-            if (!res.Success || res.Data is null || res.Data.Count == 0)
-            {
-                totalText.Text = "Tidak ada cicilan hutang belum lunas untuk pemasok ini.";
-                return;
-            }
-            decimal sum = 0;
-            foreach (var r in res.Data)
-            {
-                var no = r.GetString("NOTRANS");
-                int ke = r.GetInt("SETORANKE");
-                var kurang = r.GetDecimal("KEKURANGAN");
-                var jth = r.GetString("TGLSETOR").Split('T')[0];
-                sum += kurang;
-                var chk = new CheckBox { Content = $"{no} · Ke-{ke} (Jth {jth})", IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
-                var amt = new NumberBox { Width = 125, Minimum = 0, Value = (double)kurang };
-                var g = new Grid { ColumnSpacing = 8 };
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                g.Children.Add(chk);
-                Grid.SetColumn(amt, 1);
-                g.Children.Add(amt);
-                rowsPanel.Children.Add(g);
-                selectedItems.Add((no, ke, chk, amt));
-            }
-            totalText.Text = $"Total Kekurangan: Rp {sum.ToString("N0", IdCulture)} ({res.Data.Count} cicilan)";
-        };
+            await ViewModel.EnsureSuppliersLoadedAsync();
+            var supList = ViewModel.Suppliers.Where(s => !string.IsNullOrEmpty(s.Kode)).ToList();
+            if (supList.Count == 0) return;
 
-        var body = new StackPanel { Spacing = 10, MinWidth = 460, Children = { supCombo, totalText, new ScrollViewer { MaxHeight = 320, Content = rowsPanel } } };
-        var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = "Pelunasan Hutang Multi-Faktur", Content = body, PrimaryButtonText = "Bayar Terpilih", CloseButtonText = "Tutup" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+            var supCombo = new ComboBox { Header = "Pilih Pemasok", ItemsSource = supList, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
+            var rowsPanel = new StackPanel { Spacing = 6 };
+            var totalText = new TextBlock { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Pilih pemasok untuk memuat hutang belum lunas." };
+            var selectedItems = new List<(string Notrans, int Ke, CheckBox Chk, NumberBox Amt)>();
+
+            supCombo.SelectionChanged += async (_, _) =>
+            {
+                rowsPanel.Children.Clear();
+                selectedItems.Clear();
+                if (supCombo.SelectedItem is not FilterOption sup) return;
+                var res = await ViewModel.ApiClient.GetRowsAsync($"/api/purchasing/payables/by-supplier/{Uri.EscapeDataString(sup.Kode)}");
+                if (!res.Success || res.Data is null || res.Data.Count == 0)
+                {
+                    totalText.Text = "Tidak ada cicilan hutang belum lunas untuk pemasok ini.";
+                    return;
+                }
+                decimal sum = 0;
+                foreach (var r in res.Data)
+                {
+                    var no = r.GetString("NOTRANS");
+                    int ke = r.GetInt("SETORANKE");
+                    var kurang = r.GetDecimal("KEKURANGAN");
+                    var jth = r.GetString("TGLSETOR").Split('T')[0];
+                    sum += kurang;
+                    var chk = new CheckBox { Content = $"{no} · Ke-{ke} (Jth {jth})", IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
+                    var amt = new NumberBox { Width = 125, Minimum = 0, Value = (double)kurang };
+                    var g = new Grid { ColumnSpacing = 8 };
+                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    g.Children.Add(chk);
+                    Grid.SetColumn(amt, 1);
+                    g.Children.Add(amt);
+                    rowsPanel.Children.Add(g);
+                    selectedItems.Add((no, ke, chk, amt));
+                }
+                totalText.Text = $"Total Kekurangan: Rp {sum.ToString("N0", IdCulture)} ({res.Data.Count} cicilan)";
+            };
+
+            var body = new StackPanel { Spacing = 10, MinWidth = 460, Children = { supCombo, totalText, new ScrollViewer { MaxHeight = 320, Content = rowsPanel } } };
+            var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = "Pelunasan Hutang Multi-Faktur", Content = body, PrimaryButtonText = "Bayar Terpilih", CloseButtonText = "Tutup" };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+            {
+                var payload = selectedItems.Where(x => x.Chk.IsChecked == true && !double.IsNaN(x.Amt.Value) && x.Amt.Value > 0)
+                    .Select(x => new { notrans = x.Notrans, setoranKe = x.Ke, jmlBayar = (decimal)x.Amt.Value, potongan = 0m, keterangan = "Pelunasan multi-faktur" })
+                    .ToList();
+                if (payload.Count == 0) return;
+                var res = await ViewModel.ApiClient.PostAsync("/api/purchasing/payables/batch-pay", new { items = payload });
+                if (res.Success) { ViewModel.StatusMessage = $"{payload.Count} cicilan hutang berhasil dibayar (USR_LOG)."; await ViewModel.LoadAsync(); }
+                else ViewModel.ErrorMessage = res.Error ?? "Gagal memproses pelunasan.";
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
-            var payload = selectedItems.Where(x => x.Chk.IsChecked == true && !double.IsNaN(x.Amt.Value) && x.Amt.Value > 0)
-                .Select(x => new { notrans = x.Notrans, setoranKe = x.Ke, jmlBayar = (decimal)x.Amt.Value, potongan = 0m, keterangan = "Pelunasan multi-faktur" })
-                .ToList();
-            if (payload.Count == 0) return;
-            var res = await ViewModel.ApiClient.PostAsync("/api/purchasing/payables/batch-pay", new { items = payload });
-            if (res.Success) { ViewModel.StatusMessage = $"{payload.Count} cicilan hutang berhasil dibayar (USR_LOG)."; await ViewModel.LoadAsync(); }
-            else ViewModel.ErrorMessage = res.Error ?? "Gagal memproses pelunasan.";
+            Serilog.Log.Error(ex, "PurchasingPage.BatchPaySupplier_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
@@ -442,22 +570,52 @@ public sealed partial class PurchasingPage : Page
 
     private async void BulkReceivePo_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedCount == 0) return;
-        if (!await TypedConfirmDialog.ConfirmCountAsync(XamlRoot, "Terima PO Massal (GRN)", $"Terima semua PO Menunggu di antara {ViewModel.SelectedCount:N0} transaksi terpilih ke gudang utama?", ViewModel.SelectedCount, "Terima PO")) return;
-        var wh = ViewModel.Warehouses.FirstOrDefault()?.Kode ?? "GD01";
-        await ViewModel.BulkReceiveSelectedOrdersAsync(wh);
+        try
+        {
+            if (ViewModel.SelectedCount == 0) return;
+            if (!await TypedConfirmDialog.ConfirmCountAsync(XamlRoot, "Terima PO Massal (GRN)", $"Terima semua PO Menunggu di antara {ViewModel.SelectedCount:N0} transaksi terpilih ke gudang utama?", ViewModel.SelectedCount, "Terima PO")) return;
+            var wh = ViewModel.Warehouses.FirstOrDefault()?.Kode ?? "GD01";
+            await ViewModel.BulkReceiveSelectedOrdersAsync(wh);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.BulkReceivePo_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void BulkDeletePo_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedCount == 0) return;
-        if (!await TypedConfirmDialog.ConfirmCountAsync(XamlRoot, "Hapus PO Menunggu Massal", $"Hapus PO Menunggu di antara {ViewModel.SelectedCount:N0} transaksi terpilih? Pembelian yang sudah diterima tidak akan disentuh.", ViewModel.SelectedCount, "Hapus PO")) return;
-        await ViewModel.BulkDeleteSelectedPendingOrdersAsync();
+        try
+        {
+            if (ViewModel.SelectedCount == 0) return;
+            if (!await TypedConfirmDialog.ConfirmCountAsync(XamlRoot, "Hapus PO Menunggu Massal", $"Hapus PO Menunggu di antara {ViewModel.SelectedCount:N0} transaksi terpilih? Pembelian yang sudah diterima tidak akan disentuh.", ViewModel.SelectedCount, "Hapus PO")) return;
+            await ViewModel.BulkDeleteSelectedPendingOrdersAsync();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.BulkDeletePo_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void ExportCsv_Click(object sender, RoutedEventArgs e)
     {
-        var path = await ViewModel.ExportSelectedCsvAsync();
-        if (!string.IsNullOrWhiteSpace(path)) ViewModel.StatusMessage = $"CSV disimpan: {path}";
+        try
+        {
+            var path = await ViewModel.ExportSelectedCsvAsync();
+            if (!string.IsNullOrWhiteSpace(path)) ViewModel.StatusMessage = $"CSV disimpan: {path}";
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.ExportCsv_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 }

@@ -91,13 +91,11 @@
                 Severity="Success" />
         </StackPanel>
 
-        <!-- Body 2 Kolom Berdampingan di dalam ScrollViewer Adaptif DPI -->
-        <ScrollViewer
-            x:Name="BodyScrollViewer"
+        <!-- Body 2 Kolom Berdampingan (TabView bebas outer ScrollViewer agar ListView native tervirtualisasi) -->
+        <Grid
+            x:Name="BodyGrid"
             Grid.Row="2"
-            HorizontalScrollBarVisibility="Disabled"
-            VerticalScrollBarVisibility="Auto">
-            <Grid ColumnSpacing="12">
+            ColumnSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="0.92*" />
                     <ColumnDefinition Width="1.08*" />
@@ -111,6 +109,7 @@
                     BorderBrush="{ThemeResource CardBorderBrush}"
                     BorderThickness="1"
                     CornerRadius="8">
+                    <ScrollViewer Padding="0,0,6,0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="8">
                         <!-- Baris 1: Foto 76x76 + Nama & Alias -->
                         <Grid ColumnSpacing="10">
@@ -368,6 +367,7 @@
                             <NumberBox Grid.Column="1" Header="Tukar Poin" Minimum="0" Value="{x:Bind ViewModel.PoinPenukaran, Mode=TwoWay}" />
                         </Grid>
                     </StackPanel>
+                    </ScrollViewer>
                 </Border>
 
                 <!-- KOLOM KANAN: 5 Tab Detail (Bebas Terpotong) -->
@@ -684,8 +684,7 @@
                         </TabViewItem>
                     </TabView>
                 </Border>
-            </Grid>
-        </ScrollViewer>
+        </Grid>
 
         <!-- Footer Tetap -->
         <Grid Grid.Row="3" ColumnSpacing="8">

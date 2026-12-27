@@ -44,6 +44,12 @@ public sealed partial class MasterPage : Page
         }
     }
 
+    protected override void OnNavigatedFrom(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    {
+        base.OnNavigatedFrom(e);
+        ViewModel.CancelPendingOperations();
+    }
+
     private void SyncContextualComboVisibility()
     {
         EmployeeModeCombo.Visibility = Visibility.Collapsed;
@@ -89,12 +95,22 @@ public sealed partial class MasterPage : Page
 
     private async void SuppliersView_ViewItemsRequested(string supplierCode)
     {
-        MasterSelector.SelectedItem = TabBarang;
-        ViewModel.SelectedTabIndex = 0;
-        await Task.Delay(50);
-        var match = ViewModel.Suppliers.FirstOrDefault(s => string.Equals(s.Kode, supplierCode, StringComparison.OrdinalIgnoreCase));
-        if (match is not null)
-            ViewModel.SelectedPemasokOption = match;
+        try
+        {
+            MasterSelector.SelectedItem = TabBarang;
+            ViewModel.SelectedTabIndex = 0;
+            await Task.Delay(50);
+            var match = ViewModel.Suppliers.FirstOrDefault(s => string.Equals(s.Kode, supplierCode, StringComparison.OrdinalIgnoreCase));
+            if (match is not null)
+                ViewModel.SelectedPemasokOption = match;
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.SuppliersView_ViewItemsRequested failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private void SuppliersView_OpenPurchaseRequested(string supplierCode, string? noTrans) =>
@@ -112,8 +128,16 @@ public sealed partial class MasterPage : Page
             ViewModel.NavigateToInventoryKartuStok(ViewModel.SelectedItem.KodeBarang);
     }
 
-    private async void Retry_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.LoadCommand.ExecuteAsync(null);
+    private async void Retry_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.LoadCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.Retry_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private void EmployeeModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
@@ -138,11 +162,30 @@ public sealed partial class MasterPage : Page
 
     private async void ItemsList_DoubleTapped(object sender, DoubleTappedRoutedEventArgs e)
     {
-        if (ViewModel.SelectedItem is not null)
-            await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
+        try
+        {
+            if (ViewModel.SelectedItem is not null)
+                await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.ItemsList_DoubleTapped failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
-    private async void AddButton_Click(object sender, RoutedEventArgs e) => await TriggerAddAsync();
+    private async void AddButton_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await TriggerAddAsync(); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.AddButton_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async Task TriggerAddAsync()
     {
@@ -180,200 +223,85 @@ public sealed partial class MasterPage : Page
 
     private async void EditPreview_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedItem is not null)
-            await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
+        try
+        {
+            if (ViewModel.SelectedItem is not null)
+                await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.EditPreview_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void ManageBundle_Click(object sender, RoutedEventArgs e)
     {
-        var parent = ViewModel.SelectedItem;
-        if (parent is null) return;
-
-        var idCulture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
-        var draft = ViewModel.PreviewBundleComponents
-            .Select(c => new BundleDraftRow(c.KodeBarang, c.NamaBarang, c.Satuan, c.Jml, c.HrgBeli, c.Stok))
-            .ToList();
-
-        var warningBar = new InfoBar { IsOpen = false, IsClosable = true, Severity = InfoBarSeverity.Warning };
-        var summaryText = new TextBlock { FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
-        var compListPanel = new StackPanel { Spacing = 6 };
-        var searchResultsPanel = new StackPanel { Spacing = 4 };
-        var syncHppChk = new CheckBox { Content = "Perbarui HRG_BELI & HPP paket induk mengikuti Total Estimasi HPP", IsChecked = false };
-
-        void RebuildDraftUI()
+        try
         {
-            compListPanel.Children.Clear();
-            decimal totalHpp = 0m;
-            int? minPkg = null;
-            string? bottleneck = null;
-
-            if (draft.Count == 0)
+            var parent = ViewModel.SelectedItem;
+            if (parent is null) return;
+            try
             {
-                compListPanel.Children.Add(new TextBlock
-                {
-                    Text = "Belum ada komponen. Cari barang di bawah untuk menambahkan ke paket.",
-                    FontSize = 12,
-                    Opacity = 0.7
-                });
-            }
+                var dialog = new BundleEditorDialog(
+                    parent,
+                    ViewModel.PreviewBundleComponents,
+                    q => ViewModel.SearchItemsForBundleAsync(q));
 
-            foreach (var row in draft.ToList())
+                if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                        .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                        .ShowDialogAsync(App.MainWindow, dialog, 660) == ContentDialogResult.Primary)
+                {
+                    await ViewModel.SaveBundleComponentsAsync(parent.KodeBarang, dialog.BuildComponentsRequest(), dialog.SyncHpp);
+                }
+            }
+            catch (Exception ex)
             {
-                decimal sub = Math.Round(row.Jml * row.HrgBeli, 2);
-                int maxPkg = row.Jml > 0 ? (int)Math.Floor(Math.Max(0m, row.Stok) / row.Jml) : 0;
-                totalHpp += sub;
-                if (minPkg is null || maxPkg < minPkg.Value) { minPkg = maxPkg; bottleneck = row.NamaBarang; }
-
-                var grid = new Grid { ColumnSpacing = 8 };
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-                var info = new StackPanel { Spacing = 1 };
-                info.Children.Add(new TextBlock { Text = row.NamaBarang, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.Medium, TextTrimming = TextTrimming.CharacterEllipsis });
-                info.Children.Add(new TextBlock { Text = $"{row.KodeBarang} · Stok {row.Stok:N0} {row.Satuan} · Est. HPP Rp {sub.ToString("N0", idCulture)}", FontSize = 11, Opacity = 0.75 });
-                grid.Children.Add(info);
-
-                var qtyBox = new NumberBox { Value = (double)row.Jml, Minimum = 0.01, Width = 104, SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Inline };
-                qtyBox.ValueChanged += (_, args) =>
-                {
-                    if (!double.IsNaN(args.NewValue) && args.NewValue > 0)
-                    {
-                        row.Jml = (decimal)args.NewValue;
-                        RebuildDraftUI();
-                    }
-                };
-                Grid.SetColumn(qtyBox, 1);
-                grid.Children.Add(qtyBox);
-
-                var delBtn = new Button { Content = "Hapus", Padding = new Thickness(8, 4, 8, 4) };
-                delBtn.Click += (_, _) => { draft.Remove(row); RebuildDraftUI(); };
-                Grid.SetColumn(delBtn, 2);
-                grid.Children.Add(delBtn);
-
-                compListPanel.Children.Add(new Border
-                {
-                    Padding = new Thickness(8, 6, 8, 6),
-                    CornerRadius = new CornerRadius(6),
-                    Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardSubtleBrush"],
-                    Child = grid
-                });
+                Serilog.Log.Error(ex, "MasterPage.ManageBundle_Click failed");
+                ViewModel.ErrorMessage = ex.Message;
             }
-
-            decimal estProfit = parent.HrgJual - totalHpp;
-            decimal estMargin = totalHpp > 0 ? Math.Round(estProfit / totalHpp * 100m, 1) : 0m;
-            int effPkg = draft.Count > 0 ? (minPkg ?? 0) : 0;
-            summaryText.Text = $"Total Est. HPP: Rp {totalHpp.ToString("N0", idCulture)}  |  Harga Jual: Rp {parent.HrgJual.ToString("N0", idCulture)}\n" +
-                               $"Est. Laba: Rp {estProfit.ToString("N0", idCulture)} ({estMargin:0.#}%)  |  Kapasitas Rakit Maks.: {effPkg:N0} paket" +
-                               (string.IsNullOrWhiteSpace(bottleneck) ? "" : $" (batas: {bottleneck})");
+    
         }
-
-        var searchBox = new TextBox { Header = "Tambah Komponen (Cari Nama / Kode / Barcode)", PlaceholderText = "Ketik minimal 2 huruf lalu tekan Enter..." };
-        var searchBtn = new Button { Content = "Cari", VerticalAlignment = VerticalAlignment.Bottom };
-        var searchRow = new Grid { ColumnSpacing = 8 };
-        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        searchRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        searchRow.Children.Add(searchBox);
-        Grid.SetColumn(searchBtn, 1);
-        searchRow.Children.Add(searchBtn);
-
-        async Task DoSearchAsync()
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
-            var q = searchBox.Text.Trim();
-            searchResultsPanel.Children.Clear();
-            warningBar.IsOpen = false;
-            if (q.Length < 2) return;
-
-            var hits = await ViewModel.SearchItemsForBundleAsync(q);
-            var existingCodes = draft.Select(d => d.KodeBarang).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            foreach (var it in hits)
-            {
-                if (string.Equals(it.KodeBarang, parent.KodeBarang, StringComparison.OrdinalIgnoreCase)) continue;
-                if (existingCodes.Contains(it.KodeBarang)) continue;
-
-                bool isNestedBundle = !string.IsNullOrWhiteSpace(it.Jenis) && it.Jenis.Contains("Gabungan", StringComparison.OrdinalIgnoreCase);
-                var addBtn = new Button
-                {
-                    HorizontalAlignment = HorizontalAlignment.Stretch,
-                    HorizontalContentAlignment = HorizontalAlignment.Left,
-                    Padding = new Thickness(8, 5, 8, 5),
-                    Content = $"{it.NamaBarang} ({it.KodeBarang}) — Stok {it.StokAkhir:N0} {it.Satuan} · HPP Rp {(it.Hpp > 0 ? it.Hpp : it.HrgBeli).ToString("N0", idCulture)}" + (isNestedBundle ? " [Barang Gabungan]" : "")
-                };
-                addBtn.Click += (_, _) =>
-                {
-                    if (isNestedBundle)
-                    {
-                        warningBar.Message = $"'{it.NamaBarang}' bertipe Barang Gabungan — tidak dapat dijadikan komponen paket lain (mencegah referensi melingkar).";
-                        warningBar.IsOpen = true;
-                        return;
-                    }
-                    draft.Add(new BundleDraftRow(it.KodeBarang, it.NamaBarang, string.IsNullOrWhiteSpace(it.Satuan) ? "PCS" : it.Satuan, 1m, it.Hpp > 0 ? it.Hpp : it.HrgBeli, it.StokAkhir));
-                    searchResultsPanel.Children.Clear();
-                    searchBox.Text = string.Empty;
-                    RebuildDraftUI();
-                };
-                searchResultsPanel.Children.Add(addBtn);
-            }
+            Serilog.Log.Error(ex, "MasterPage.ManageBundle_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
-
-        searchBtn.Click += async (_, _) => await DoSearchAsync();
-        searchBox.KeyDown += async (_, args) => { if (args.Key == global::Windows.System.VirtualKey.Enter) await DoSearchAsync(); };
-
-        RebuildDraftUI();
-
-        var rootPanel = new StackPanel
-        {
-            Spacing = 10,
-            MinWidth = 520,
-            Children =
-            {
-                new TextBlock { Text = $"Paket: {parent.NamaBarang} ({parent.KodeBarang}) · HPP Tersimpan: Rp {(parent.Hpp > 0 ? parent.Hpp : parent.HrgBeli).ToString("N0", idCulture)}", FontSize = 12, Opacity = 0.85 },
-                warningBar,
-                compListPanel,
-                searchRow,
-                new ScrollViewer { MaxHeight = 140, Content = searchResultsPanel },
-                summaryText,
-                syncHppChk
-            }
-        };
-
-        var dlg = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = "Editor Komponen Barang Gabungan",
-            Content = new ScrollViewer { MaxHeight = 560, Content = rootPanel },
-            PrimaryButtonText = "Simpan Komponen",
-            CloseButtonText = "Batal",
-            DefaultButton = ContentDialogButton.Primary
-        };
-
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
-        {
-            var req = draft.Select(d => new BundleComponentRequest { KodeBarang = d.KodeBarang, Jml = d.Jml }).ToList();
-            await ViewModel.SaveBundleComponentsAsync(parent.KodeBarang, req, syncHppChk.IsChecked == true);
-        }
-    }
-
-    private sealed class BundleDraftRow(string kodeBarang, string namaBarang, string satuan, decimal jml, decimal hrgBeli, decimal stok)
-    {
-        public string KodeBarang { get; } = kodeBarang;
-        public string NamaBarang { get; } = namaBarang;
-        public string Satuan { get; } = satuan;
-        public decimal Jml { get; set; } = jml;
-        public decimal HrgBeli { get; } = hrgBeli;
-        public decimal Stok { get; } = stok;
     }
 
     private async void PromoPreview_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedItem is not null)
-            await ShowPromoDialogAsync(ViewModel.SelectedItem.KodeBarang);
+        try
+        {
+            if (ViewModel.SelectedItem is not null)
+                await ShowPromoDialogAsync(ViewModel.SelectedItem.KodeBarang);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.PromoPreview_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void BarcodePreview_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedItem is not null)
-            await ShowBulkLabelDialogAsync([ViewModel.SelectedItem], "barcode_label");
+        try
+        {
+            if (ViewModel.SelectedItem is not null)
+                await ShowBulkLabelDialogAsync([ViewModel.SelectedItem], "barcode_label");
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.BarcodePreview_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private void RowSelectCheckBox_Loaded(object sender, RoutedEventArgs e)
@@ -393,10 +321,20 @@ public sealed partial class MasterPage : Page
 
     private async void SelectAllCheckBox_Click(object sender, RoutedEventArgs e)
     {
-        bool selectAll = SelectAllCheckBox.IsChecked == true;
-        await ViewModel.SetAllFilteredSelectedAsync(selectAll);
-        RefreshVisibleRowCheckboxes();
-        SyncSelectAllHeaderState();
+        try
+        {
+            bool selectAll = SelectAllCheckBox.IsChecked == true;
+            await ViewModel.SetAllFilteredSelectedAsync(selectAll);
+            RefreshVisibleRowCheckboxes();
+            SyncSelectAllHeaderState();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.SelectAllCheckBox_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private void ClearSelection_Click(object sender, RoutedEventArgs e)
@@ -468,76 +406,136 @@ public sealed partial class MasterPage : Page
 
     private async void BulkPriceTag_Click(object sender, RoutedEventArgs e)
     {
-        var items = ViewModel.GetSelectedItems();
-        if (items.Count > 0)
-            await ShowBulkLabelDialogAsync(items, "pricetag");
+        try
+        {
+            var items = ViewModel.GetSelectedItems();
+            if (items.Count > 0)
+                await ShowBulkLabelDialogAsync(items, "pricetag");
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.BulkPriceTag_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void BulkBarcode_Click(object sender, RoutedEventArgs e)
     {
-        var items = ViewModel.GetSelectedItems();
-        if (items.Count > 0)
-            await ShowBulkLabelDialogAsync(items, "barcode_label");
+        try
+        {
+            var items = ViewModel.GetSelectedItems();
+            if (items.Count > 0)
+                await ShowBulkLabelDialogAsync(items, "barcode_label");
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.BulkBarcode_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void BulkAttributes_Click(object sender, RoutedEventArgs e)
     {
-        var codes = ViewModel.GetSelectedCodes();
-        if (codes.Count == 0) return;
-        var dialog = new BulkAttributesDialog(
-            codes,
-            ViewModel.Divisions,
-            ViewModel.AllGroups.Count > 0 ? ViewModel.AllGroups : ViewModel.FilteredGroups,
-            ViewModel.Racks,
-            ViewModel.Suppliers,
-            ViewModel.Units)
-        { XamlRoot = XamlRoot };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && dialog.ResultRequest is not null)
+        try
         {
-            await ViewModel.BulkApplyAttributesAsync(dialog.ResultRequest);
-            SyncSelectAllHeaderState();
-            RefreshVisibleRowCheckboxes();
+            var codes = ViewModel.GetSelectedCodes();
+            if (codes.Count == 0) return;
+            var dialog = new BulkAttributesDialog(
+                codes,
+                ViewModel.Divisions,
+                ViewModel.AllGroups.Count > 0 ? ViewModel.AllGroups : ViewModel.FilteredGroups,
+                ViewModel.Racks,
+                ViewModel.Suppliers,
+                ViewModel.Units)
+            { XamlRoot = XamlRoot };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && dialog.ResultRequest is not null)
+            {
+                await ViewModel.BulkApplyAttributesAsync(dialog.ResultRequest);
+                SyncSelectAllHeaderState();
+                RefreshVisibleRowCheckboxes();
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.BulkAttributes_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void BulkPricing_Click(object sender, RoutedEventArgs e)
     {
-        var codes = ViewModel.GetSelectedCodes();
-        if (codes.Count == 0) return;
-        var dialog = new BulkPricingDialog(ViewModel.ApiClient, codes) { XamlRoot = XamlRoot };
-        await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog);
-        if (dialog.AppliedResult is not null)
+        try
         {
-            ViewModel.StatusMessage = $"{dialog.AppliedResult.Affected} barang berhasil diubah harganya (tercatat di USR_LOG).";
-            ViewModel.ClearSelection();
-            await ViewModel.RefreshAsync();
-            SyncSelectAllHeaderState();
+            var codes = ViewModel.GetSelectedCodes();
+            if (codes.Count == 0) return;
+            var dialog = new BulkPricingDialog(ViewModel.ApiClient, codes) { XamlRoot = XamlRoot };
+            await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog);
+            if (dialog.AppliedResult is not null)
+            {
+                ViewModel.StatusMessage = $"{dialog.AppliedResult.Affected} barang berhasil diubah harganya (tercatat di USR_LOG).";
+                ViewModel.ClearSelection();
+                await ViewModel.RefreshAsync();
+                SyncSelectAllHeaderState();
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.BulkPricing_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void BulkActivate_Click(object sender, RoutedEventArgs e)
     {
-        await ViewModel.BulkSetStatusAsync(true);
-        SyncSelectAllHeaderState();
-        RefreshVisibleRowCheckboxes();
+        try
+        {
+            await ViewModel.BulkSetStatusAsync(true);
+            SyncSelectAllHeaderState();
+            RefreshVisibleRowCheckboxes();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.BulkActivate_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void BulkDeactivate_Click(object sender, RoutedEventArgs e)
     {
-        var count = ViewModel.SelectedCount;
-        if (count == 0) return;
-        bool confirmed = await TypedConfirmDialog.ConfirmCountAsync(
-            XamlRoot,
-            "Konfirmasi Nonaktifkan Massal",
-            $"Apakah Anda yakin ingin menonaktifkan {count:N0} barang terpilih? Barang nonaktif tidak akan muncul di kasir sampai diaktifkan kembali.",
-            count,
-            "Nonaktifkan Sekarang",
-            "Perubahan akan langsung tercatat di USR_LOG.");
-        if (!confirmed) return;
+        try
+        {
+            var count = ViewModel.SelectedCount;
+            if (count == 0) return;
+            bool confirmed = await TypedConfirmDialog.ConfirmCountAsync(
+                XamlRoot,
+                "Konfirmasi Nonaktifkan Massal",
+                $"Apakah Anda yakin ingin menonaktifkan {count:N0} barang terpilih? Barang nonaktif tidak akan muncul di kasir sampai diaktifkan kembali.",
+                count,
+                "Nonaktifkan Sekarang",
+                "Perubahan akan langsung tercatat di USR_LOG.");
+            if (!confirmed) return;
 
-        await ViewModel.BulkSetStatusAsync(false);
-        SyncSelectAllHeaderState();
-        RefreshVisibleRowCheckboxes();
+            await ViewModel.BulkSetStatusAsync(false);
+            SyncSelectAllHeaderState();
+            RefreshVisibleRowCheckboxes();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.BulkDeactivate_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private void BulkExportMenu_Click(object sender, RoutedEventArgs e)
@@ -568,26 +566,46 @@ public sealed partial class MasterPage : Page
 
     private async void BulkDelete_Click(object sender, RoutedEventArgs e)
     {
-        var count = ViewModel.SelectedCount;
-        if (count == 0) return;
-        bool confirmed = await TypedConfirmDialog.ConfirmCountAsync(
-            XamlRoot,
-            "Konfirmasi Hapus / Nonaktifkan Massal",
-            $"Apakah Anda yakin ingin memproses hapus / nonaktifkan {count:N0} barang terpilih?\n\nBarang yang sudah memiliki riwayat transaksi akan dinonaktifkan (AKTIF = 0), yang belum pernah transaksi akan dihapus fisik.",
-            count,
-            "Proses Sekarang",
-            "Tindakan ini tidak dapat dibatalkan otomatis. Semua tercatat di USR_LOG.");
-        if (!confirmed) return;
+        try
+        {
+            var count = ViewModel.SelectedCount;
+            if (count == 0) return;
+            bool confirmed = await TypedConfirmDialog.ConfirmCountAsync(
+                XamlRoot,
+                "Konfirmasi Hapus / Nonaktifkan Massal",
+                $"Apakah Anda yakin ingin memproses hapus / nonaktifkan {count:N0} barang terpilih?\n\nBarang yang sudah memiliki riwayat transaksi akan dinonaktifkan (AKTIF = 0), yang belum pernah transaksi akan dihapus fisik.",
+                count,
+                "Proses Sekarang",
+                "Tindakan ini tidak dapat dibatalkan otomatis. Semua tercatat di USR_LOG.");
+            if (!confirmed) return;
 
-        await ViewModel.BulkDeleteSelectedAsync();
-        SyncSelectAllHeaderState();
-        RefreshVisibleRowCheckboxes();
+            await ViewModel.BulkDeleteSelectedAsync();
+            SyncSelectAllHeaderState();
+            RefreshVisibleRowCheckboxes();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.BulkDelete_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void DeletePreview_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedItem is not null)
-            await ConfirmDeleteItemAsync(ViewModel.SelectedItem);
+        try
+        {
+            if (ViewModel.SelectedItem is not null)
+                await ConfirmDeleteItemAsync(ViewModel.SelectedItem);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.DeletePreview_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async Task ConfirmDeleteItemAsync(ItemDto item)
@@ -607,7 +625,7 @@ public sealed partial class MasterPage : Page
     private async Task ShowPromoDialogAsync(string kode)
     {
         var detail = await ViewModel.GetItemDetailAsync(kode);
-        var listPanel = new StackPanel { Spacing = 6 };
+        var lines = new List<string>();
         if (detail.Success && detail.Data is not null && detail.Data.ActivePromos.Count > 0)
         {
             foreach (var p in detail.Data.ActivePromos)
@@ -617,62 +635,16 @@ public sealed partial class MasterPage : Page
                 var jns = p.TryGetValue("JENIS_DISKON", out var dv) ? dv?.ToString() : "";
                 var pct = p.TryGetValue("POTONGAN_PERSEN", out var pv) ? pv?.ToString() : "0";
                 var rp = p.TryGetValue("POTONGAN_RP", out var rv) ? rv?.ToString() : "0";
-                listPanel.Children.Add(new TextBlock
-                {
-                    FontSize = 12,
-                    Text = $"• Qty {op} {jml} → {jns} (Pct: {pct}%, Rp: {rp})"
-                });
+                lines.Add($"• Qty {op} {jml} → {jns} (Pct: {pct}%, Rp: {rp})");
             }
         }
-        else
+
+        var dialog = new ItemPromoEditorDialog(kode, lines);
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog, 480) == ContentDialogResult.Primary)
         {
-            listPanel.Children.Add(new TextBlock { FontSize = 12, Text = "Belum ada promo qty aktif untuk barang ini." });
-        }
-
-        var opCombo = new ComboBox { Header = "Operator", SelectedIndex = 0, ItemsSource = new[] { ">=", ">", "=" } };
-        var qtyBox = new NumberBox { Header = "Minimal Qty", Minimum = 1, Value = 12 };
-        var jnsCombo = new ComboBox { Header = "Jenis Diskon", SelectedIndex = 0, ItemsSource = new[] { "Persentase", "Rupiah", "Harga Satuan" } };
-        var valBox = new NumberBox { Header = "Nilai (% / Rp)", Minimum = 0, Value = 5 };
-        var startPicker = new DatePicker { Header = "Dari Tanggal", Date = DateTimeOffset.Now };
-        var endPicker = new DatePicker { Header = "Sampai Tanggal", Date = DateTimeOffset.Now.AddDays(30) };
-
-        var body = new StackPanel { Spacing = 8, MinWidth = 380 };
-        body.Children.Add(new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Promo Qty Terdaftar" });
-        body.Children.Add(listPanel);
-        body.Children.Add(new MenuFlyoutSeparator());
-        body.Children.Add(new TextBlock { FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Tambah Promo Qty Baru" });
-        body.Children.Add(opCombo);
-        body.Children.Add(qtyBox);
-        body.Children.Add(jnsCombo);
-        body.Children.Add(valBox);
-        body.Children.Add(startPicker);
-        body.Children.Add(endPicker);
-
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = $"Promo Barang — {kode}",
-            Content = new ScrollViewer { Content = body, MaxHeight = 460 },
-            PrimaryButtonText = "Simpan Promo",
-            CloseButtonText = "Tutup"
-        };
-
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
-        {
-            var jns = jnsCombo.SelectedItem?.ToString() ?? "Persentase";
-            var val = double.IsNaN(valBox.Value) ? 0m : (decimal)valBox.Value;
-            var res = await ViewModel.SavePromoQtyAsync(new PromoQtyRequest
-            {
-                KodeBarang = kode,
-                Operator = opCombo.SelectedItem?.ToString() ?? ">=",
-                Jumlah = double.IsNaN(qtyBox.Value) ? 1m : (decimal)qtyBox.Value,
-                JenisDiskon = jns,
-                PotonganPersen = jns == "Persentase" ? val.ToString("0.##") : "0",
-                PotonganRp = jns == "Rupiah" ? val : 0m,
-                HargaSatuan = jns == "Harga Satuan" ? val : 0m,
-                DariTgl = startPicker.Date.Date,
-                SampaiTgl = endPicker.Date.Date
-            });
+            var res = await ViewModel.SavePromoQtyAsync(dialog.BuildRequest());
             if (res.Success) ViewModel.StatusMessage = $"Promo qty untuk {kode} tersimpan.";
             else ViewModel.ErrorMessage = res.Error ?? "Gagal menyimpan promo.";
         }
@@ -700,23 +672,53 @@ public sealed partial class MasterPage : Page
     // Keyboard Accelerators
     private async void AddAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        args.Handled = true;
-        await TriggerAddAsync();
+        try
+        {
+            args.Handled = true;
+            await TriggerAddAsync();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.AddAccelerator_Invoked failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void EditAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (ViewModel.IsItemsTab && ViewModel.SelectedItem is not null)
+        try
         {
-            args.Handled = true;
-            await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
+            if (ViewModel.IsItemsTab && ViewModel.SelectedItem is not null)
+            {
+                args.Handled = true;
+                await OpenItemEditorAsync(ViewModel.SelectedItem.KodeBarang);
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.EditAccelerator_Invoked failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void RefreshAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        args.Handled = true;
-        await ViewModel.RefreshCommand.ExecuteAsync(null);
+        try
+        {
+            args.Handled = true;
+            await ViewModel.RefreshCommand.ExecuteAsync(null);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.RefreshAccelerator_Invoked failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private void SearchAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
@@ -727,99 +729,156 @@ public sealed partial class MasterPage : Page
 
     private async void DeleteAccelerator_Invoked(KeyboardAccelerator sender, KeyboardAcceleratorInvokedEventArgs args)
     {
-        if (ViewModel.IsItemsTab && ViewModel.SelectedItem is not null)
+        try
         {
-            args.Handled = true;
-            await ConfirmDeleteItemAsync(ViewModel.SelectedItem);
+            if (ViewModel.IsItemsTab && ViewModel.SelectedItem is not null)
+            {
+                args.Handled = true;
+                await ConfirmDeleteItemAsync(ViewModel.SelectedItem);
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.DeleteAccelerator_Invoked failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     // CRUD Entitas Lain
     private async void EditGeneric_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is not MasterRowModel row) return;
-        switch (ViewModel.SelectedTabIndex)
+        try
         {
-            case 1: await ShowSupplierDialogAsync(row); break;
-            case 2: await ShowCustomerDialogAsync(row); break;
-            case 3:
-                if (ViewModel.IsKaryawanMode) await ShowEmployeeDialogAsync(row);
-                else await ShowServiceDialogAsync(row);
-                break;
-            case 4: await ShowReferenceDialogAsync(row); break;
+            if ((sender as FrameworkElement)?.Tag is not MasterRowModel row) return;
+            switch (ViewModel.SelectedTabIndex)
+            {
+                case 1: await ShowSupplierDialogAsync(row); break;
+                case 2: await ShowCustomerDialogAsync(row); break;
+                case 3:
+                    if (ViewModel.IsKaryawanMode) await ShowEmployeeDialogAsync(row);
+                    else await ShowServiceDialogAsync(row);
+                    break;
+                case 4: await ShowReferenceDialogAsync(row); break;
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "MasterPage.EditGeneric_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void DeleteGeneric_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is not MasterRowModel row) return;
-        string? endpoint = ViewModel.SelectedTabIndex switch
+        try
         {
-            1 => $"/api/master/suppliers/{Uri.EscapeDataString(row.Kode)}",
-            2 => $"/api/master/customers/{Uri.EscapeDataString(row.Kode)}",
-            4 when ViewModel.SelectedRefEntity is "divisions" or "groups" or "units" or "racks" or "warehouses" or "banks" or "branches" or "services"
-                => $"/api/master/{ViewModel.SelectedRefEntity}/{Uri.EscapeDataString(row.Kode)}",
-            _ => null
-        };
-        if (endpoint is null) return;
+            if ((sender as FrameworkElement)?.Tag is not MasterRowModel row) return;
+            string? endpoint = ViewModel.SelectedTabIndex switch
+            {
+                1 => $"/api/master/suppliers/{Uri.EscapeDataString(row.Kode)}",
+                2 => $"/api/master/customers/{Uri.EscapeDataString(row.Kode)}",
+                4 when ViewModel.SelectedRefEntity is "divisions" or "groups" or "units" or "racks" or "warehouses" or "banks" or "branches" or "services"
+                    => $"/api/master/{ViewModel.SelectedRefEntity}/{Uri.EscapeDataString(row.Kode)}",
+                _ => null
+            };
+            if (endpoint is null) return;
 
-        var confirm = new ContentDialog
+            var confirm = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Konfirmasi Hapus",
+                Content = $"Hapus / nonaktifkan {row.Nama} ({row.Kode})?",
+                PrimaryButtonText = "Hapus",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
+                await ViewModel.DeleteGenericAsync(endpoint, row.Nama);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
-            XamlRoot = XamlRoot,
-            Title = "Konfirmasi Hapus",
-            Content = $"Hapus / nonaktifkan {row.Nama} ({row.Kode})?",
-            PrimaryButtonText = "Hapus",
-            CloseButtonText = "Batal"
-        };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
-            await ViewModel.DeleteGenericAsync(endpoint, row.Nama);
+            Serilog.Log.Error(ex, "MasterPage.DeleteGeneric_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async Task ShowSupplierDialogAsync(MasterRowModel? row)
     {
-        var kode = new TextBox { Header = "Kode Pemasok", Text = row?.Kode ?? string.Empty, IsReadOnly = row is not null };
-        var nama = new TextBox { Header = "Nama Pemasok", Text = row?.Nama ?? string.Empty };
-        var alamat = new TextBox { Header = "Alamat", Text = row?.Raw?.GetString("ALAMAT", "") ?? string.Empty };
-        var kota = new TextBox { Header = "Kota", Text = row?.Raw?.GetString("KOTA", "") ?? string.Empty };
-        var noHp = new TextBox { Header = "No. HP", Text = row?.Raw?.GetString("NO_HP", "") ?? string.Empty };
+        SupplierListItemDto? existing = row is null ? null : new SupplierListItemDto
+        {
+            KodePemasok = row.Kode,
+            NamaPemasok = row.Nama,
+            Alamat = row.Raw?.GetString("ALAMAT", "") ?? string.Empty,
+            Kota = row.Raw?.GetString("KOTA", "") ?? string.Empty,
+            NoHp = row.Raw?.GetString("NO_HP", "") ?? string.Empty,
+            NoTlp = row.Raw?.GetString("NO_TLP", "") ?? string.Empty,
+            Email = row.Raw?.GetString("EMAIL", "") ?? string.Empty,
+            Aktif = row.Raw?.GetInt("AKTIF") ?? 1
+        };
 
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(kode); panel.Children.Add(nama); panel.Children.Add(alamat); panel.Children.Add(kota); panel.Children.Add(noHp);
-
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = row is null ? "Tambah Pemasok" : "Ubah Pemasok", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
-            await ViewModel.SaveGenericAsync("/api/master/suppliers", new { kodePemasok = kode.Text.Trim(), namaPemasok = nama.Text.Trim(), alamat = alamat.Text.Trim(), kota = kota.Text.Trim(), noHp = noHp.Text.Trim() }, "Pemasok");
+        var dialog = new SupplierEditorDialog(ViewModel.ApiClient);
+        await dialog.InitializeAsync(existing);
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && dialog.ResultRequest is not null)
+        {
+            await ViewModel.SaveGenericAsync("/api/master/suppliers", dialog.ResultRequest, "Pemasok");
+        }
     }
 
     private async Task ShowCustomerDialogAsync(MasterRowModel? row)
     {
-        var kode = new TextBox { Header = "Kode Pelanggan", Text = row?.Kode ?? string.Empty, IsReadOnly = row is not null };
-        var nama = new TextBox { Header = "Nama Pelanggan", Text = row?.Nama ?? string.Empty };
-        var alamat = new TextBox { Header = "Alamat", Text = row?.Raw?.GetString("ALAMAT", "") ?? string.Empty };
-        var noHp = new TextBox { Header = "No. HP", Text = row?.Raw?.GetString("NO_HP", "") ?? string.Empty };
-        var plevel = new NumberBox { Header = "Level Harga (1-5)", Value = row?.Raw?.GetInt("PLEVEL") ?? 1, Minimum = 1, Maximum = 5 };
+        CustomerListItemDto? existing = row is null ? null : new CustomerListItemDto
+        {
+            KodePelanggan = row.Kode,
+            NamaPelanggan = row.Nama,
+            Alamat = row.Raw?.GetString("ALAMAT", "") ?? string.Empty,
+            Kota = row.Raw?.GetString("KOTA", "") ?? string.Empty,
+            NoHp = row.Raw?.GetString("NO_HP", "") ?? string.Empty,
+            NoTlp = row.Raw?.GetString("NO_TLP", "") ?? string.Empty,
+            Email = row.Raw?.GetString("EMAIL", "") ?? string.Empty,
+            Plevel = row.Raw?.GetString("PLEVEL", "Level 1") ?? "Level 1",
+            Aktif = row.Raw?.GetInt("AKTIF") ?? 1
+        };
 
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(kode); panel.Children.Add(nama); panel.Children.Add(alamat); panel.Children.Add(noHp); panel.Children.Add(plevel);
-
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = row is null ? "Tambah Pelanggan" : "Ubah Pelanggan", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
-            await ViewModel.SaveGenericAsync("/api/master/customers", new { kodePelanggan = kode.Text.Trim(), namaPelanggan = nama.Text.Trim(), alamat = alamat.Text.Trim(), noHp = noHp.Text.Trim(), plevel = (int)plevel.Value }, "Pelanggan");
+        var dialog = new CustomerEditorDialog(ViewModel.ApiClient);
+        await dialog.InitializeAsync(existing);
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && dialog.ResultRequest is not null)
+        {
+            await ViewModel.SaveGenericAsync("/api/master/customers", dialog.ResultRequest, "Pelanggan");
+        }
     }
 
     private async Task ShowEmployeeDialogAsync(MasterRowModel? row)
     {
-        var kode = new TextBox { Header = "Kode Karyawan", Text = row?.Kode ?? string.Empty, IsReadOnly = row is not null };
-        var nama = new TextBox { Header = "Nama Karyawan", Text = row?.Nama ?? string.Empty };
-        var jabatan = new TextBox { Header = "Jabatan", Text = row?.Raw?.GetString("JABATAN", "") ?? string.Empty };
-        var noHp = new TextBox { Header = "No. HP", Text = row?.Raw?.GetString("NO_HP", "") ?? string.Empty };
+        EmployeeListItemDto? existing = row is null ? null : new EmployeeListItemDto
+        {
+            KodeKaryawan = row.Kode,
+            NamaKaryawan = row.Nama,
+            Jabatan = row.Raw?.GetString("JABATAN", "") ?? string.Empty,
+            Alamat = row.Raw?.GetString("ALAMAT", "") ?? string.Empty,
+            Kota = row.Raw?.GetString("KOTA", "") ?? string.Empty,
+            NoHp = row.Raw?.GetString("NO_HP", "") ?? string.Empty,
+            NoTlp = row.Raw?.GetString("NO_TLP", "") ?? string.Empty,
+            Email = row.Raw?.GetString("EMAIL", "") ?? string.Empty,
+            Aktif = row.Raw?.GetInt("AKTIF") ?? 1
+        };
 
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(kode); panel.Children.Add(nama); panel.Children.Add(jabatan); panel.Children.Add(noHp);
-
-        var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = row is null ? "Tambah Karyawan" : "Ubah Karyawan", Content = panel, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
-            await ViewModel.SaveGenericAsync("/api/master/employees", new { kodeKaryawan = kode.Text.Trim(), namaKaryawan = nama.Text.Trim(), jabatan = jabatan.Text.Trim(), noHp = noHp.Text.Trim() }, "Karyawan");
+        var dialog = new EmployeeEditorDialog(ViewModel.ApiClient);
+        await dialog.InitializeAsync(existing);
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && dialog.ResultRequest is not null)
+        {
+            await ViewModel.SaveGenericAsync("/api/master/employees", dialog.ResultRequest, "Karyawan");
+        }
     }
 
     private async Task ShowServiceDialogAsync(MasterRowModel? row)

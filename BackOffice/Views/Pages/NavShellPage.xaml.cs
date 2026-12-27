@@ -52,10 +52,12 @@ public sealed partial class NavShellPage : Page
 
     private void OnPageUnloaded(object sender, RoutedEventArgs e)
     {
+        App.MainWindow.Activated -= MainWindow_Activated;
         _backdropSelectorService.BackdropTypeChanged -= OnBackdropTypeChanged;
         _themeSelectorService.ThemeChanged -= OnThemeChanged;
         ActualThemeChanged -= OnActualThemeChanged;
         Unloaded -= OnPageUnloaded;
+        ViewModel.Dispose();
     }
 
     private void Page_Loaded(object sender, RoutedEventArgs e)

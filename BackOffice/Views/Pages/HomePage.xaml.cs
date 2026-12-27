@@ -27,8 +27,16 @@ public sealed partial class HomePage : Page
         }
     }
 
-    private async void Header_RefreshClicked(object sender, RoutedEventArgs e) =>
-        await ViewModel.LoadCommand.ExecuteAsync(null);
+    private async void Header_RefreshClicked(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.LoadCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "HomePage.Header_RefreshClicked failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private void ActionTab_SelectionChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
     {

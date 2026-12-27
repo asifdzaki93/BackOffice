@@ -9,7 +9,7 @@ using BackOffice.Infrastructure.Models;
 
 namespace BackOffice.ViewModels.Pages;
 
-public partial class SettingsPageViewModel : ObservableRecipient, INavigationAware
+public partial class SettingsPageViewModel : ObservableRecipient, INavigationAware, IDisposable
 {
     #region View Properties
 
@@ -145,16 +145,24 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
 
         UpdateStatusText = _updateService.StatusText;
         IsUpdateReady = _updateService.IsUpdateReady;
-        _updateService.StatusChanged += (_, _) =>
-        {
-            _dispatcherQueue.TryEnqueue(() =>
-            {
-                UpdateStatusText = _updateService.StatusText;
-                IsUpdateReady = _updateService.IsUpdateReady;
-            });
-        };
+        _updateService.StatusChanged += OnUpdateServiceStatusChanged;
 
         InitializeSettings();
+    }
+
+    private void OnUpdateServiceStatusChanged(object? sender, EventArgs e)
+    {
+        _dispatcherQueue.TryEnqueue(() =>
+        {
+            UpdateStatusText = _updateService.StatusText;
+            IsUpdateReady = _updateService.IsUpdateReady;
+        });
+    }
+
+    public void Dispose()
+    {
+        _updateService.StatusChanged -= OnUpdateServiceStatusChanged;
+        GC.SuppressFinalize(this);
     }
 
     [RelayCommand]
@@ -391,7 +399,7 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
 
     public void OnNavigatedFrom()
     {
-
+        _updateService.StatusChanged -= OnUpdateServiceStatusChanged;
     }
 
     #endregion

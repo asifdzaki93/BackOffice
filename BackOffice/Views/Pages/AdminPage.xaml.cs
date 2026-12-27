@@ -36,14 +36,38 @@ public sealed partial class AdminPage : Page
             ViewModel.SelectedTabIndex = idx;
     }
 
-    private async void Retry_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.LoadCommand.ExecuteAsync(null);
+    private async void Retry_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.LoadCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.Retry_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
-    private async void ExportExcel_Click(object sender, RoutedEventArgs e) =>
-        await SaveExcelExportAsync(templateOnly: false);
+    private async void ExportExcel_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await SaveExcelExportAsync(templateOnly: false); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.ExportExcel_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
-    private async void DownloadExcelTemplate_Click(object sender, RoutedEventArgs e) =>
-        await SaveExcelExportAsync(templateOnly: true);
+    private async void DownloadExcelTemplate_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await SaveExcelExportAsync(templateOnly: true); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.DownloadExcelTemplate_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async Task SaveExcelExportAsync(bool templateOnly)
     {
@@ -78,94 +102,150 @@ public sealed partial class AdminPage : Page
         }
     }
 
-    private async void PreviewExcelImport_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.RunExcelImportAsync(dryRun: true);
+    private async void PreviewExcelImport_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.RunExcelImportAsync(dryRun: true); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.PreviewExcelImport_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void CommitExcelImport_Click(object sender, RoutedEventArgs e)
     {
-        var preview = ViewModel.LastImportResult;
-        if (preview is null) return;
-
-        var stockNote = ViewModel.ImportUpdateStock
-            ? "\n\nPERINGATAN: Opsi timpa stok berjalan AKTIF — stok barang lama akan diubah mengikuti kolom STOK OPNAME."
-            : "\n\nStok berjalan barang lama aman (tidak ditimpa).";
-
-        var confirm = new ContentDialog
+        try
         {
-            XamlRoot = XamlRoot,
-            Title = "Konfirmasi Impor Data Excel",
-            Content = $"Terapkan perubahan dari '{preview.FileName}' ke DATA.FDB?\n\n" +
-                      $"• Data baru ditambahkan: {preview.TotalInserted}\n" +
-                      $"• Data eksisting diperbarui: {preview.TotalUpdated}\n" +
-                      $"• Baris dilewati: {preview.TotalSkipped}\n" +
-                      $"• Error validasi: {preview.TotalErrors}" + stockNote,
-            PrimaryButtonText = "Ya, Terapkan Impor",
-            CloseButtonText = "Batal",
-            DefaultButton = ContentDialogButton.Close
-        };
+            var preview = ViewModel.LastImportResult;
+            if (preview is null) return;
 
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
-            await ViewModel.RunExcelImportAsync(dryRun: false);
+            var stockNote = ViewModel.ImportUpdateStock
+                ? "\n\nPERINGATAN: Opsi timpa stok berjalan AKTIF — stok barang lama akan diubah mengikuti kolom STOK OPNAME."
+                : "\n\nStok berjalan barang lama aman (tidak ditimpa).";
+
+            var confirm = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Konfirmasi Impor Data Excel",
+                Content = $"Terapkan perubahan dari '{preview.FileName}' ke DATA.FDB?\n\n" +
+                          $"• Data baru ditambahkan: {preview.TotalInserted}\n" +
+                          $"• Data eksisting diperbarui: {preview.TotalUpdated}\n" +
+                          $"• Baris dilewati: {preview.TotalSkipped}\n" +
+                          $"• Error validasi: {preview.TotalErrors}" + stockNote,
+                PrimaryButtonText = "Ya, Terapkan Impor",
+                CloseButtonText = "Batal",
+                DefaultButton = ContentDialogButton.Close
+            };
+
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
+                await ViewModel.RunExcelImportAsync(dryRun: false);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.CommitExcelImport_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
-    private async void AddUser_Click(object sender, RoutedEventArgs e) =>
-        await ShowUserDialogAsync(null);
+    private async void AddUser_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ShowUserDialogAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.AddUser_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void EditUser_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is AdminRowModel row && ViewModel.IsUsersTab)
-            await ShowUserDialogAsync(row);
+        try
+        {
+            if ((sender as FrameworkElement)?.Tag is AdminRowModel row && ViewModel.IsUsersTab)
+                await ShowUserDialogAsync(row);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.EditUser_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void DeleteUser_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is not AdminRowModel row || !ViewModel.IsUsersTab) return;
-        var confirm = new ContentDialog
+        try
         {
-            XamlRoot = XamlRoot,
-            Title = "Nonaktifkan User",
-            Content = $"Nonaktifkan akun {row.Col1}?",
-            PrimaryButtonText = "Nonaktifkan",
-            CloseButtonText = "Batal"
-        };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
-            await ViewModel.DeactivateUserAsync(row.Col1);
+            if ((sender as FrameworkElement)?.Tag is not AdminRowModel row || !ViewModel.IsUsersTab) return;
+            var confirm = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Nonaktifkan User",
+                Content = $"Nonaktifkan akun {row.Col1}?",
+                PrimaryButtonText = "Nonaktifkan",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
+                await ViewModel.DeactivateUserAsync(row.Col1);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.DeleteUser_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void UserMenus_Click(object sender, RoutedEventArgs e)
     {
-        if ((sender as FrameworkElement)?.Tag is not AdminRowModel row || !ViewModel.IsUsersTab) return;
-        var res = await ViewModel.GetUserMenusAsync(row.Col1);
-        if (!res.Success || res.Data is null) return;
-
-        var panel = new StackPanel { Spacing = 6 };
-        var checks = new List<(string IdMenu, CheckBox Box)>();
-        foreach (var m in res.Data)
+        try
         {
-            var id = m.GetString("IDMENU");
-            var label = $"{id} — {m.GetString("NAMA_MENU", m.GetString("KETERANGAN", id))}";
-            var cb = new CheckBox { Content = label, IsChecked = m.GetInt("TAMPIL") == 1 };
-            checks.Add((id, cb));
-            panel.Children.Add(cb);
-        }
+            if ((sender as FrameworkElement)?.Tag is not AdminRowModel row || !ViewModel.IsUsersTab) return;
+            var res = await ViewModel.GetUserMenusAsync(row.Col1);
+            if (!res.Success || res.Data is null) return;
 
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = $"Hak Akses: {row.Col1}",
-            Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
-            PrimaryButtonText = "Simpan",
-            CloseButtonText = "Batal"
-        };
-
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
-        {
-            var list = checks.Select(c => new UserMenuPermissionItem
+            var panel = new StackPanel { Spacing = 6 };
+            var checks = new List<(string IdMenu, CheckBox Box)>();
+            foreach (var m in res.Data)
             {
-                IdMenu = c.IdMenu,
-                Tampil = c.Box.IsChecked == true ? 1 : 0
-            }).ToList();
-            await ViewModel.SaveUserMenusAsync(row.Col1, list);
+                var id = m.GetString("IDMENU");
+                var label = $"{id} — {m.GetString("NAMA_MENU", m.GetString("KETERANGAN", id))}";
+                var cb = new CheckBox { Content = label, IsChecked = m.GetInt("TAMPIL") == 1 };
+                checks.Add((id, cb));
+                panel.Children.Add(cb);
+            }
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = $"Hak Akses: {row.Col1}",
+                Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
+                PrimaryButtonText = "Simpan",
+                CloseButtonText = "Batal"
+            };
+
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
+            {
+                var list = checks.Select(c => new UserMenuPermissionItem
+                {
+                    IdMenu = c.IdMenu,
+                    Tampil = c.Box.IsChecked == true ? 1 : 0
+                }).ToList();
+                await ViewModel.SaveUserMenusAsync(row.Col1, list);
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "AdminPage.UserMenus_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 

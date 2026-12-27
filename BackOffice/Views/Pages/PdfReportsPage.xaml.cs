@@ -56,6 +56,7 @@ public sealed partial class PdfReportsPage : Page
         ViewModel.PdfBytesChanged -= OnPdfBytesChanged;
         ViewModel.ViewerStateChanged -= OnViewerStateChanged;
         ViewModel.FitWidthRequested -= OnFitWidthRequested;
+        ViewModel.CancelPendingOperations();
         _renderCts?.Cancel();
         _renderCts?.Dispose();
         _renderCts = null;
@@ -72,56 +73,86 @@ public sealed partial class PdfReportsPage : Page
 
     private async void OnPdfBytesChanged(object? sender, byte[]? bytes)
     {
-        DisposePdfResources();
-        if (bytes is null || bytes.Length == 0)
-        {
-            ViewModel.SetPageCount(0);
-            return;
-        }
-
         try
         {
-            var stream = new InMemoryRandomAccessStream();
-            using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
+            DisposePdfResources();
+            if (bytes is null || bytes.Length == 0)
             {
-                writer.WriteBytes(bytes);
-                await writer.StoreAsync();
-                await writer.FlushAsync();
-                writer.DetachStream();
+                ViewModel.SetPageCount(0);
+                return;
             }
-            stream.Seek(0);
 
-            _pdfStream = stream;
-            _pdfDoc = await PdfDocument.LoadFromStreamAsync(stream);
-            ViewModel.SetPageCount((int)_pdfDoc.PageCount);
+            try
+            {
+                var stream = new InMemoryRandomAccessStream();
+                using (var writer = new DataWriter(stream.GetOutputStreamAt(0)))
+                {
+                    writer.WriteBytes(bytes);
+                    await writer.StoreAsync();
+                    await writer.FlushAsync();
+                    writer.DetachStream();
+                }
+                stream.Seek(0);
 
-            await RenderCurrentPageAsync();
-            PdfScrollViewer.ChangeView(0, 0, null, disableAnimation: true);
+                _pdfStream = stream;
+                _pdfDoc = await PdfDocument.LoadFromStreamAsync(stream);
+                ViewModel.SetPageCount((int)_pdfDoc.PageCount);
+
+                await RenderCurrentPageAsync();
+                PdfScrollViewer.ChangeView(0, 0, null, disableAnimation: true);
+            }
+            catch (Exception ex)
+            {
+                ViewModel.ErrorMessage = $"Gagal merender pratinjau PDF: {ex.Message}";
+                DisposePdfResources();
+                ViewModel.SetPageCount(0);
+            }
+    
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            ViewModel.ErrorMessage = $"Gagal merender pratinjau PDF: {ex.Message}";
-            DisposePdfResources();
-            ViewModel.SetPageCount(0);
+            Serilog.Log.Error(ex, "PdfReportsPage.OnPdfBytesChanged failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void OnViewerStateChanged(object? sender, EventArgs e)
     {
-        await RenderCurrentPageAsync();
-        PdfScrollViewer.ChangeView(null, 0, null, disableAnimation: true);
+        try
+        {
+            await RenderCurrentPageAsync();
+            PdfScrollViewer.ChangeView(null, 0, null, disableAnimation: true);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PdfReportsPage.OnViewerStateChanged failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void OnFitWidthRequested(object? sender, EventArgs e)
     {
-        if (_pdfDoc is null || _pdfDoc.PageCount == 0) return;
-        double available = Math.Max(320, PdfScrollViewer.ViewportWidth - 48);
-        using var page = _pdfDoc.GetPage((uint)Math.Clamp(ViewModel.CurrentPageNumber - 1, 0, (int)_pdfDoc.PageCount - 1));
-        if (page.Size.Width > 0)
+        try
         {
-            int pct = (int)Math.Clamp(Math.Round(available / (page.Size.Width * 1.3333) * 100.0), 50, 250);
-            ViewModel.ZoomPercent = pct;
-            await RenderCurrentPageAsync();
+            if (_pdfDoc is null || _pdfDoc.PageCount == 0) return;
+            double available = Math.Max(320, PdfScrollViewer.ViewportWidth - 48);
+            using var page = _pdfDoc.GetPage((uint)Math.Clamp(ViewModel.CurrentPageNumber - 1, 0, (int)_pdfDoc.PageCount - 1));
+            if (page.Size.Width > 0)
+            {
+                int pct = (int)Math.Clamp(Math.Round(available / (page.Size.Width * 1.3333) * 100.0), 50, 250);
+                ViewModel.ZoomPercent = pct;
+                await RenderCurrentPageAsync();
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PdfReportsPage.OnFitWidthRequested failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
@@ -173,15 +204,33 @@ public sealed partial class PdfReportsPage : Page
         }
     }
 
-    private async void Retry_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.GeneratePdfCommand.ExecuteAsync(null);
+    private async void Retry_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.GeneratePdfCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PdfReportsPage.Retry_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void Search_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key == VirtualKey.Enter)
+        try
         {
-            e.Handled = true;
-            await ViewModel.GeneratePdfCommand.ExecuteAsync(null);
+            if (e.Key == VirtualKey.Enter)
+            {
+                e.Handled = true;
+                await ViewModel.GeneratePdfCommand.ExecuteAsync(null);
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PdfReportsPage.Search_KeyDown failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
@@ -220,20 +269,30 @@ public sealed partial class PdfReportsPage : Page
 
     private async void PrintPdf_Click(object sender, RoutedEventArgs e)
     {
-        var bytes = ViewModel.CurrentPdfBytes;
-        if (bytes is null || bytes.Length == 0) return;
+        try
+        {
+            var bytes = ViewModel.CurrentPdfBytes;
+            if (bytes is null || bytes.Length == 0) return;
 
-        var selectedPrinter = TargetPrinterCombo.SelectedItem as string;
-        ViewModel.StatusMessage = "Mengirim dokumen ke printer...";
-        var (sent, err) = await PrinterPrintHelper.PrintPdfBytesSilentAsync(
-            bytes,
-            Path.GetFileNameWithoutExtension(ViewModel.CurrentFileName),
-            selectedPrinter);
+            var selectedPrinter = TargetPrinterCombo.SelectedItem as string;
+            ViewModel.StatusMessage = "Mengirim dokumen ke printer...";
+            var (sent, err) = await PrinterPrintHelper.PrintPdfBytesSilentAsync(
+                bytes,
+                Path.GetFileNameWithoutExtension(ViewModel.CurrentFileName),
+                selectedPrinter);
 
-        if (sent)
-            ViewModel.StatusMessage = $"Dokumen berhasil dikirim ke printer {(string.IsNullOrWhiteSpace(selectedPrinter) ? "default" : selectedPrinter)}.";
-        else
-            ViewModel.ErrorMessage = err ?? "Gagal mencetak dokumen PDF.";
+            if (sent)
+                ViewModel.StatusMessage = $"Dokumen berhasil dikirim ke printer {(string.IsNullOrWhiteSpace(selectedPrinter) ? "default" : selectedPrinter)}.";
+            else
+                ViewModel.ErrorMessage = err ?? "Gagal mencetak dokumen PDF.";
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PdfReportsPage.PrintPdf_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 }
 

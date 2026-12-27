@@ -41,47 +41,75 @@ public sealed partial class FinancePage : Page
             ViewModel.PettyGroup = g;
     }
 
-    private async void Retry_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.LoadCommand.ExecuteAsync(null);
+    private async void Retry_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.LoadCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "FinancePage.Retry_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedTabIndex == 0) await ShowPettyCashDialogAsync();
-        else if (ViewModel.SelectedTabIndex == 1) await ShowDepositDialogAsync();
+        try
+        {
+            if (ViewModel.SelectedTabIndex == 0) await ShowPettyCashDialogAsync();
+            else if (ViewModel.SelectedTabIndex == 1) await ShowDepositDialogAsync();
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "FinancePage.Add_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void Transfer_Click(object sender, RoutedEventArgs e)
     {
-        var dari = new ComboBox { Header = "Dari Kelompok", SelectedIndex = 0 };
-        dari.Items.Add("Kantor");
-        dari.Items.Add("Bank");
-        var ke = new ComboBox { Header = "Ke Kelompok", SelectedIndex = 1 };
-        ke.Items.Add("Kantor");
-        ke.Items.Add("Bank");
-        var nominal = new NumberBox { Header = "Nominal", Value = 0 };
-        var ket = new TextBox { Header = "Keterangan", Text = "Mutasi Kas" };
-
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(dari);
-        panel.Children.Add(ke);
-        panel.Children.Add(nominal);
-        panel.Children.Add(ket);
-
-        var dialog = new ContentDialog
+        try
         {
-            XamlRoot = XamlRoot,
-            Title = "Mutasi Kas",
-            Content = panel,
-            PrimaryButtonText = "Proses",
-            CloseButtonText = "Batal"
-        };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
+            var dari = new ComboBox { Header = "Dari Kelompok", SelectedIndex = 0 };
+            dari.Items.Add("Kantor");
+            dari.Items.Add("Bank");
+            var ke = new ComboBox { Header = "Ke Kelompok", SelectedIndex = 1 };
+            ke.Items.Add("Kantor");
+            ke.Items.Add("Bank");
+            var nominal = new NumberBox { Header = "Nominal", Value = 0 };
+            var ket = new TextBox { Header = "Keterangan", Text = "Mutasi Kas" };
+
+            var panel = new StackPanel { Spacing = 8 };
+            panel.Children.Add(dari);
+            panel.Children.Add(ke);
+            panel.Children.Add(nominal);
+            panel.Children.Add(ket);
+
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Mutasi Kas",
+                Content = panel,
+                PrimaryButtonText = "Proses",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
+            {
+                await ViewModel.TransferCashAsync(
+                    dari.SelectedItem?.ToString() ?? "Kantor",
+                    ke.SelectedItem?.ToString() ?? "Bank",
+                    (decimal)nominal.Value,
+                    ket.Text.Trim());
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
         {
-            await ViewModel.TransferCashAsync(
-                dari.SelectedItem?.ToString() ?? "Kantor",
-                ke.SelectedItem?.ToString() ?? "Bank",
-                (decimal)nominal.Value,
-                ket.Text.Trim());
+            Serilog.Log.Error(ex, "FinancePage.Transfer_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 

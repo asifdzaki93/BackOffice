@@ -23,13 +23,13 @@
     <StackPanel Spacing="12">
         <Grid ColumnSpacing="10">
             <StackPanel Spacing="1">
-                <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold" Text="Tambah Pelanggan" />
+                <TextBlock FontSize="17" FontWeight="SemiBold" Text="{x:Bind ViewModel.TitleText, Mode=OneWay}" />
                 <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Paritas penuh form Pelanggan KASIR.exe · tercatat di USR_LOG" />
             </StackPanel>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="14">
-                <ToggleSwitch x:Name="AktifSwitch" IsOn="True" OffContent="Nonaktif" OnContent="Aktif" />
-                <CheckBox x:Name="AktifDiskonChk" Content="Aktif Diskon" IsChecked="True" />
-                <CheckBox x:Name="AktifPoinChk" Content="Aktif Poin" />
+                <ToggleSwitch IsOn="{x:Bind ViewModel.Aktif, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
+                <CheckBox Content="Aktif Diskon" IsChecked="{x:Bind ViewModel.AktifDiskon, Mode=TwoWay}" />
+                <CheckBox Content="Aktif Poin" IsChecked="{x:Bind ViewModel.AktifPoin, Mode=TwoWay}" />
             </StackPanel>
         </Grid>
 
@@ -49,52 +49,70 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="KodeBox" Header="Kode [Auto] *" PlaceholderText="C0002" />
-                        <Button x:Name="AutoCodeBtn" Grid.Column="1" VerticalAlignment="Bottom" Click="AutoCode_Click" Padding="7,7" ToolTipService.ToolTip="Generate kode berikutnya">
+                        <TextBox
+                            Header="Kode [Auto] *"
+                            IsReadOnly="{x:Bind ViewModel.IsCodeReadOnly, Mode=OneWay}"
+                            PlaceholderText="C0002"
+                            Text="{x:Bind ViewModel.Kode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button
+                            Grid.Column="1"
+                            VerticalAlignment="Bottom"
+                            Command="{x:Bind ViewModel.GenerateNextCodeCommand}"
+                            Padding="7,7"
+                            ToolTipService.ToolTip="Generate kode berikutnya"
+                            Visibility="{x:Bind ViewModel.CanAutoGenerateCode, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                             <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE72C;" />
                         </Button>
-                        <TextBox x:Name="BarcodeBox" Grid.Column="2" Header="Barcode Kartu" PlaceholderText="Opsional scan..." />
+                        <TextBox
+                            Grid.Column="2"
+                            Header="Barcode Kartu"
+                            PlaceholderText="Opsional scan..."
+                            Text="{x:Bind ViewModel.Barcode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </Grid>
-                    <TextBox x:Name="NamaBox" Header="Nama Pelanggan *" PlaceholderText="Nama lengkap member..." />
-                    <TextBox x:Name="AlamatBox" Header="Alamat" PlaceholderText="Alamat domisili..." />
+                    <TextBox
+                        Header="Nama Pelanggan *"
+                        PlaceholderText="Nama lengkap member..."
+                        Text="{x:Bind ViewModel.Nama, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox
+                        Header="Alamat"
+                        PlaceholderText="Alamat domisili..."
+                        Text="{x:Bind ViewModel.Alamat, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="KotaBox" Header="Kota" />
-                        <TextBox x:Name="EmailBox" Grid.Column="1" Header="Email" />
+                        <TextBox Header="Kota" Text="{x:Bind ViewModel.Kota, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Header="Email" Text="{x:Bind ViewModel.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </Grid>
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TelpBox" Header="No. Telepon" />
-                        <TextBox x:Name="HpBox" Grid.Column="1" Header="No. HP / WA" />
+                        <TextBox Header="No. Telepon" Text="{x:Bind ViewModel.Telp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBox Grid.Column="1" Header="No. HP / WA" Text="{x:Bind ViewModel.Hp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </Grid>
                 </StackPanel>
 
                 <!-- Kolom 2: Membership & Kredit -->
                 <StackPanel Grid.Column="1" Spacing="8">
-                    <ComboBox x:Name="LevelCombo" HorizontalAlignment="Stretch" Header="Level Harga Member" SelectedIndex="0">
-                        <ComboBoxItem Content="Level 1" />
-                        <ComboBoxItem Content="Level 2" />
-                        <ComboBoxItem Content="Level 3" />
-                        <ComboBoxItem Content="Level 4" />
-                        <ComboBoxItem Content="Level 5" />
-                    </ComboBox>
+                    <ComboBox
+                        HorizontalAlignment="Stretch"
+                        Header="Level Harga Member"
+                        ItemsSource="{x:Bind ViewModel.LevelOptions}"
+                        SelectedItem="{x:Bind ViewModel.Plevel, Mode=TwoWay}" />
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <NumberBox x:Name="PoinBox" Header="Poin" Minimum="0" Value="0" />
-                        <NumberBox x:Name="BatasKreditBox" Grid.Column="1" Header="Batas Kredit (Rp)" Minimum="0" Value="0" />
+                        <NumberBox Header="Poin" Minimum="0" Value="{x:Bind ViewModel.Poin, Mode=TwoWay}" />
+                        <NumberBox Grid.Column="1" Header="Batas Kredit (Rp)" Minimum="0" Value="{x:Bind ViewModel.BatasKredit, Mode=TwoWay}" />
                     </Grid>
-                    <CalendarDatePicker x:Name="TglDaftarPicker" HorizontalAlignment="Stretch" Header="Tgl. Daftar" />
-                    <CalendarDatePicker x:Name="ExpiredPicker" HorizontalAlignment="Stretch" Header="Masa Berlaku (Expired)" />
-                    <CalendarDatePicker x:Name="TglLahirPicker" HorizontalAlignment="Stretch" Header="Tgl. Lahir" />
+                    <CalendarDatePicker HorizontalAlignment="Stretch" Date="{x:Bind ViewModel.TglDaftar, Mode=TwoWay}" Header="Tgl. Daftar" />
+                    <CalendarDatePicker HorizontalAlignment="Stretch" Date="{x:Bind ViewModel.Expired, Mode=TwoWay}" Header="Masa Berlaku (Expired)" />
+                    <CalendarDatePicker HorizontalAlignment="Stretch" Date="{x:Bind ViewModel.TglLahir, Mode=TwoWay}" Header="Tgl. Lahir" />
                 </StackPanel>
 
                 <!-- Kolom 3: Foto Member (BLOB) -->
@@ -124,7 +142,7 @@
                                 <TextBlock FontSize="11" Text="Pilih" />
                             </StackPanel>
                         </Button>
-                        <Button x:Name="ClearPhotoBtn" Grid.Column="1" Click="ClearPhoto_Click" Padding="8,5" ToolTipService.ToolTip="Hapus foto member">
+                        <Button Grid.Column="1" Command="{x:Bind ViewModel.ClearPhotoCommand}" Padding="8,5" ToolTipService.ToolTip="Hapus foto member">
                             <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE74D;" />
                         </Button>
                     </Grid>
@@ -132,7 +150,10 @@
             </Grid>
         </Border>
 
-        <TextBlock x:Name="ErrorText" FontSize="11" Foreground="{ThemeResource StatusDangerFgBrush}" Visibility="Collapsed" />
+        <TextBlock
+            FontSize="11"
+            Foreground="{ThemeResource StatusDangerFgBrush}"
+            Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
     </StackPanel>
 </ContentDialog>
-

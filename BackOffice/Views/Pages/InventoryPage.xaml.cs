@@ -45,105 +45,173 @@ public sealed partial class InventoryPage : Page
             _ = ViewModel.LoadCommand.ExecuteAsync(null);
     }
 
-    private async void Retry_Click(object sender, RoutedEventArgs e) =>
-        await ViewModel.LoadCommand.ExecuteAsync(null);
+    private async void Retry_Click(object sender, RoutedEventArgs e) 
+    {
+        try { await ViewModel.LoadCommand.ExecuteAsync(null); }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "InventoryPage.Retry_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
 
     private async void Opname_Click(object sender, RoutedEventArgs e)
     {
-        var gudang = new TextBox { Header = "Kode Gudang", Text = ViewModel.WarehouseCode };
-        var kode = new TextBox { Header = "Kode Barang", PlaceholderText = "BRG001" };
-        var fisik = new NumberBox { Header = "Stok Fisik", Value = 0 };
-        var ket = new TextBox { Header = "Keterangan", Text = "Stok Opname" };
-
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(gudang);
-        panel.Children.Add(kode);
-        panel.Children.Add(fisik);
-        panel.Children.Add(ket);
-
-        var dialog = new ContentDialog
+        try
         {
-            XamlRoot = XamlRoot,
-            Title = "Stok Opname",
-            Content = panel,
-            PrimaryButtonText = "Simpan",
-            CloseButtonText = "Batal"
-        };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
-        {
-            await ViewModel.SaveOpnameAsync(new StockAdjustmentRequest
+            var gudang = new TextBox { Header = "Kode Gudang", Text = ViewModel.WarehouseCode };
+            var kode = new TextBox { Header = "Kode Barang", PlaceholderText = "BRG001" };
+            var fisik = new NumberBox { Header = "Stok Fisik", Value = 0 };
+            var ket = new TextBox { Header = "Keterangan", Text = "Stok Opname" };
+
+            var panel = new StackPanel { Spacing = 8 };
+            panel.Children.Add(gudang);
+            panel.Children.Add(kode);
+            panel.Children.Add(fisik);
+            panel.Children.Add(ket);
+
+            var dialog = new ContentDialog
             {
-                KodeGudang = gudang.Text.Trim(),
-                Keterangan = ket.Text.Trim(),
-                Items = [new StockAdjustmentItem { KodeBarang = kode.Text.Trim(), StokFisik = (decimal)fisik.Value }]
-            });
+                XamlRoot = XamlRoot,
+                Title = "Stok Opname",
+                Content = panel,
+                PrimaryButtonText = "Simpan",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+            {
+                await ViewModel.SaveOpnameAsync(new StockAdjustmentRequest
+                {
+                    KodeGudang = gudang.Text.Trim(),
+                    Keterangan = ket.Text.Trim(),
+                    Items = [new StockAdjustmentItem { KodeBarang = kode.Text.Trim(), StokFisik = (decimal)fisik.Value }]
+                });
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "InventoryPage.Opname_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void WarehouseMut_Click(object sender, RoutedEventArgs e)
     {
-        var asal = new TextBox { Header = "Gudang Asal", Text = "GD01" };
-        var tujuan = new TextBox { Header = "Gudang Tujuan", Text = "GD02" };
-        var kode = new TextBox { Header = "Kode Barang", PlaceholderText = "BRG001" };
-        var qty = new NumberBox { Header = "Qty", Value = 1, Minimum = 1 };
-
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(asal);
-        panel.Children.Add(tujuan);
-        panel.Children.Add(kode);
-        panel.Children.Add(qty);
-
-        var dialog = new ContentDialog
+        try
         {
-            XamlRoot = XamlRoot,
-            Title = "Mutasi Antar Gudang",
-            Content = panel,
-            PrimaryButtonText = "Proses",
-            CloseButtonText = "Batal"
-        };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
-        {
-            await ViewModel.SaveWarehouseMutationAsync(new WarehouseMutationRequest
+            var asal = new TextBox { Header = "Gudang Asal", Text = "GD01" };
+            var tujuan = new TextBox { Header = "Gudang Tujuan", Text = "GD02" };
+            var kode = new TextBox { Header = "Kode Barang", PlaceholderText = "BRG001" };
+            var qty = new NumberBox { Header = "Qty", Value = 1, Minimum = 1 };
+
+            var panel = new StackPanel { Spacing = 8 };
+            panel.Children.Add(asal);
+            panel.Children.Add(tujuan);
+            panel.Children.Add(kode);
+            panel.Children.Add(qty);
+
+            var dialog = new ContentDialog
             {
-                GudangAsal = asal.Text.Trim(),
-                GudangTujuan = tujuan.Text.Trim(),
-                Items = [new QtyItemRequest { KodeBarang = kode.Text.Trim(), Qty = (decimal)qty.Value }]
-            });
+                XamlRoot = XamlRoot,
+                Title = "Mutasi Antar Gudang",
+                Content = panel,
+                PrimaryButtonText = "Proses",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
+            {
+                await ViewModel.SaveWarehouseMutationAsync(new WarehouseMutationRequest
+                {
+                    GudangAsal = asal.Text.Trim(),
+                    GudangTujuan = tujuan.Text.Trim(),
+                    Items = [new QtyItemRequest { KodeBarang = kode.Text.Trim(), Qty = (decimal)qty.Value }]
+                });
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "InventoryPage.WarehouseMut_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
-        switch (ViewModel.SelectedTabIndex)
+        try
         {
-            case 2: await ShowBranchMutationDialogAsync(); break;
-            case 3: await ShowPromoDialogAsync(); break;
-            case 4: await ShowVoucherDialogAsync(); break;
+            switch (ViewModel.SelectedTabIndex)
+            {
+                case 2: await ShowBranchMutationDialogAsync(); break;
+                case 3: await ShowPromoDialogAsync(); break;
+                case 4: await ShowVoucherDialogAsync(); break;
+            }
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "InventoryPage.Add_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
         }
     }
 
     private async void ReceiveBranch_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedRow is null) return;
-        await ViewModel.ReceiveBranchMutationAsync(ViewModel.SelectedRow.Key);
+        try
+        {
+            if (ViewModel.SelectedRow is null) return;
+            await ViewModel.ReceiveBranchMutationAsync(ViewModel.SelectedRow.Key);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "InventoryPage.ReceiveBranch_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void EditSelected_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedRow is null) return;
-        if (ViewModel.SelectedTabIndex == 3)
-            await ShowPromoDialogAsync(ViewModel.SelectedRow);
-        else if (ViewModel.SelectedTabIndex == 4)
-            await ShowVoucherDialogAsync(ViewModel.SelectedRow);
+        try
+        {
+            if (ViewModel.SelectedRow is null) return;
+            if (ViewModel.SelectedTabIndex == 3)
+                await ShowPromoDialogAsync(ViewModel.SelectedRow);
+            else if (ViewModel.SelectedTabIndex == 4)
+                await ShowVoucherDialogAsync(ViewModel.SelectedRow);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "InventoryPage.EditSelected_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async void DeleteSelected_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel.SelectedRow is null) return;
-        if (ViewModel.SelectedTabIndex == 3)
-            await ViewModel.DeletePromoAsync(ViewModel.SelectedRow.Kind, ViewModel.SelectedRow.Key);
-        else if (ViewModel.SelectedTabIndex == 4)
-            await ViewModel.DeleteVoucherAsync(ViewModel.SelectedRow.Col1);
+        try
+        {
+            if (ViewModel.SelectedRow is null) return;
+            if (ViewModel.SelectedTabIndex == 3)
+                await ViewModel.DeletePromoAsync(ViewModel.SelectedRow.Kind, ViewModel.SelectedRow.Key);
+            else if (ViewModel.SelectedTabIndex == 4)
+                await ViewModel.DeleteVoucherAsync(ViewModel.SelectedRow.Col1);
+    
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "InventoryPage.DeleteSelected_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
     }
 
     private async Task ShowBranchMutationDialogAsync()

@@ -23,10 +23,10 @@
     <StackPanel Spacing="12">
         <Grid>
             <StackPanel Spacing="1">
-                <TextBlock x:Name="TitleText" FontSize="17" FontWeight="SemiBold" Text="Tambah Pemasok" />
+                <TextBlock FontSize="17" FontWeight="SemiBold" Text="{x:Bind ViewModel.TitleText, Mode=OneWay}" />
                 <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Kolom bertanda * wajib diisi · otomatis tercatat di USR_LOG" />
             </StackPanel>
-            <ToggleSwitch x:Name="AktifSwitch" HorizontalAlignment="Right" VerticalAlignment="Center" IsOn="True" OffContent="Nonaktif" OnContent="Aktif" />
+            <ToggleSwitch HorizontalAlignment="Right" VerticalAlignment="Center" IsOn="{x:Bind ViewModel.Aktif, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
         </Grid>
 
         <Border Padding="14" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
@@ -43,40 +43,47 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBox x:Name="KodeBox" Header="Kode Pemasok *" PlaceholderText="Mis. S0017" />
+                        <TextBox
+                            Header="Kode Pemasok *"
+                            IsReadOnly="{x:Bind ViewModel.IsCodeReadOnly, Mode=OneWay}"
+                            PlaceholderText="Mis. S0017"
+                            Text="{x:Bind ViewModel.Kode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <Button
-                            x:Name="AutoCodeBtn"
                             Grid.Column="1"
                             VerticalAlignment="Bottom"
-                            Click="AutoCode_Click"
+                            Command="{x:Bind ViewModel.GenerateNextCodeCommand}"
                             Padding="8,7"
-                            ToolTipService.ToolTip="Generate kode berikutnya">
+                            ToolTipService.ToolTip="Generate kode berikutnya"
+                            Visibility="{x:Bind ViewModel.CanAutoGenerateCode, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                             <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE72C;" />
                         </Button>
                     </Grid>
-                    <TextBox x:Name="NamaBox" Header="Nama Pemasok *" PlaceholderText="Nama perusahaan / distributor..." />
-                    <TextBox x:Name="AlamatBox" Header="Alamat" PlaceholderText="Jalan, kelurahan, kecamatan..." />
-                    <TextBox x:Name="KotaBox" Header="Kota" PlaceholderText="Mis. Semarang" />
+                    <TextBox Header="Nama Pemasok *" PlaceholderText="Nama perusahaan / distributor..." Text="{x:Bind ViewModel.Nama, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Header="Alamat" PlaceholderText="Jalan, kelurahan, kecamatan..." Text="{x:Bind ViewModel.Alamat, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Header="Kota" PlaceholderText="Mis. Semarang" Text="{x:Bind ViewModel.Kota, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 </StackPanel>
 
                 <!-- Kanan: Kontak & Kredit -->
                 <StackPanel Grid.Column="1" Spacing="10">
-                    <TextBox x:Name="TelpBox" Header="No. Telepon" PlaceholderText="024-xxxxxxx" />
-                    <TextBox x:Name="HpBox" Header="No. HP / WhatsApp" PlaceholderText="08xxxxxxxxxx" />
-                    <TextBox x:Name="EmailBox" Header="Email" PlaceholderText="email@supplier.com" />
+                    <TextBox Header="No. Telepon" PlaceholderText="024-xxxxxxx" Text="{x:Bind ViewModel.Telp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Header="No. HP / WhatsApp" PlaceholderText="08xxxxxxxxxx" Text="{x:Bind ViewModel.Hp, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBox Header="Email" PlaceholderText="email@supplier.com" Text="{x:Bind ViewModel.Email, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     <Grid ColumnSpacing="8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <CalendarDatePicker x:Name="TglLahirPicker" HorizontalAlignment="Stretch" Header="Tgl. Lahir / Berdiri" />
-                        <NumberBox x:Name="BatasKreditBox" Grid.Column="1" Header="Batas Kredit (Rp)" Minimum="0" Value="0" />
+                        <CalendarDatePicker HorizontalAlignment="Stretch" Date="{x:Bind ViewModel.TglLahir, Mode=TwoWay}" Header="Tgl. Lahir / Berdiri" />
+                        <NumberBox Grid.Column="1" Header="Batas Kredit (Rp)" Minimum="0" Value="{x:Bind ViewModel.BatasKredit, Mode=TwoWay}" />
                     </Grid>
                 </StackPanel>
             </Grid>
         </Border>
 
-        <TextBlock x:Name="ErrorText" FontSize="11" Foreground="{ThemeResource StatusDangerFgBrush}" Visibility="Collapsed" />
+        <TextBlock
+            FontSize="11"
+            Foreground="{ThemeResource StatusDangerFgBrush}"
+            Text="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+            Visibility="{x:Bind ViewModel.HasError, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
     </StackPanel>
 </ContentDialog>
-

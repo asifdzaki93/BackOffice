@@ -7,7 +7,7 @@ using BackOffice.Infrastructure.Api.Models;
 
 namespace BackOffice.ViewModels.Pages;
 
-public partial class PdfReportsPageViewModel : ObservableRecipient
+public partial class PdfReportsPageViewModel : ObservableRecipient, IDisposable
 {
     private readonly IKasirApiClient _apiClient;
     private readonly ISessionService _sessionService;
@@ -16,6 +16,23 @@ public partial class PdfReportsPageViewModel : ObservableRecipient
     private bool _groupsLoaded;
     private readonly List<GroupFilterRecord> _allGroups = [];
     private bool _isInitializing;
+
+    public void CancelPendingOperations()
+    {
+        try
+        {
+            _loadCts?.Cancel();
+            _loadCts?.Dispose();
+            _loadCts = null;
+        }
+        catch (ObjectDisposedException) { }
+    }
+
+    public void Dispose()
+    {
+        CancelPendingOperations();
+        GC.SuppressFinalize(this);
+    }
 
     public IReadOnlyList<FilterOption> ReportOptions { get; } =
     [
