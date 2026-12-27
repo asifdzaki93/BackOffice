@@ -69,6 +69,12 @@
 
                 <!-- Tombol Aksi Utama -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
+                    <ComboBox
+                        x:Name="TargetPrinterCombo"
+                        MinWidth="150"
+                        MaxWidth="210"
+                        PlaceholderText="Printer Default"
+                        ToolTipService.ToolTip="Printer tujuan cetak langsung (A4/Dokumen)" />
                     <Button
                         Click="SavePdf_Click"
                         IsEnabled="{x:Bind ViewModel.CanExportOrPrint, Mode=OneWay}"
@@ -78,7 +84,7 @@
                     <Button
                         Click="PrintPdf_Click"
                         IsEnabled="{x:Bind ViewModel.CanExportOrPrint, Mode=OneWay}"
-                        ToolTipService.ToolTip="Buka di penampil PDF Windows untuk mencetak">
+                        ToolTipService.ToolTip="Cetak langsung ke printer target (tanpa membuka Edge/Chrome)">
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE749;" />
                     </Button>
                     <Button

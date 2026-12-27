@@ -346,7 +346,26 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
             }
         };
         s.Save();
-        PrinterStatusMessage = $"Pengaturan printer & label tersimpan ({DateTime.Now:HH:mm:ss}).";
+
+        // Sinkronkan profil Label ke konfigurasi terpadu %LocalAppData%\Simpos\printers.json (dipakai bersama FrontDesk)
+        try
+        {
+            var store = new Simpos.Printing.Config.PrinterConfigStore();
+            var shared = store.Load();
+            shared.Label.Name = s.PriceTagProfile.PrinterName;
+            shared.Label.LabelPreset = s.PriceTagProfile.Preset;
+            shared.Label.LabelPaperMode = s.PriceTagProfile.PaperMode;
+            shared.Label.LabelWidthMm = s.PriceTagProfile.LabelWidthMm;
+            shared.Label.LabelHeightMm = s.PriceTagProfile.LabelHeightMm;
+            shared.Label.LabelColumns = s.PriceTagProfile.Columns;
+            shared.Label.LabelGapHMm = s.PriceTagProfile.HorizontalGapMm;
+            shared.Label.LabelMarginLeftMm = s.PriceTagProfile.PageMarginLeftMm;
+            shared.Label.LabelMarginTopMm = s.PriceTagProfile.PageMarginTopMm;
+            store.Save(shared);
+        }
+        catch { /* jangan ganggu penyimpanan lokal BackOffice */ }
+
+        PrinterStatusMessage = $"Pengaturan printer & label tersimpan & tersinkronisasi ({DateTime.Now:HH:mm:ss}).";
     }
 
     #region INavigationAware

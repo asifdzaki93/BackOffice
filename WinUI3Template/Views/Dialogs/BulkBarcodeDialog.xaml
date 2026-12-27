@@ -48,8 +48,9 @@
             <StackPanel Spacing="10">
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="1.5*" />
-                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="1.2*" />
+                        <ColumnDefinition Width="1*" />
+                        <ColumnDefinition Width="0.9*" />
                     </Grid.ColumnDefinitions>
                     <ComboBox
                         x:Name="PresetCombo"
@@ -68,6 +69,16 @@
                         HorizontalAlignment="Stretch"
                         Header="Printer Tujuan"
                         PlaceholderText="Default Windows" />
+                    <ComboBox
+                        x:Name="ProtocolCombo"
+                        Grid.Column="2"
+                        HorizontalAlignment="Stretch"
+                        Header="Mode Bahasa Label"
+                        SelectedIndex="0">
+                        <ComboBoxItem Content="PDF (Driver Windows)" Tag="pdf" />
+                        <ComboBoxItem Content="RAW TSPL (Xprinter/TSC)" Tag="tspl" />
+                        <ComboBoxItem Content="RAW ZPL (Zebra)" Tag="zpl" />
+                    </ComboBox>
                 </Grid>
 
                 <Grid ColumnSpacing="8">

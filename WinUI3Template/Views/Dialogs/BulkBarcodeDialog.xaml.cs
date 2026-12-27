@@ -6,6 +6,8 @@ using WinUI3Template.Helpers;
 using WinUI3Template.Infrastructure.Api;
 using WinUI3Template.Infrastructure.Api.Models;
 using WinUI3Template.Infrastructure.Models;
+using Simpos.Printing;
+using Simpos.Printing.Models;
 
 namespace WinUI3Template.Views.Dialogs;
 
@@ -34,6 +36,7 @@ public sealed partial class BulkBarcodeDialog : ContentDialog
     private readonly IKasirApiClient _apiClient;
     private readonly BarcodePrinterSettings _settings;
     private readonly ObservableCollection<BarcodeCopyRow> _rows = [];
+    private readonly Dictionary<string, ItemDto> _itemLookup = new(StringComparer.OrdinalIgnoreCase);
     private string _activeTemplate = "pricetag_normal";
     private bool _loadingProfile;
 
@@ -55,6 +58,7 @@ public sealed partial class BulkBarcodeDialog : ContentDialog
 
         foreach (var item in items)
         {
+            _itemLookup[item.KodeBarang] = item;
             _rows.Add(new BarcodeCopyRow
             {
                 KodeBarang = item.KodeBarang,
@@ -69,6 +73,14 @@ public sealed partial class BulkBarcodeDialog : ContentDialog
         var printers = new List<string> { string.Empty };
         printers.AddRange(PrinterPrintHelper.GetInstalledPrinters());
         PrinterCombo.ItemsSource = printers;
+
+        var sharedCfg = new SimposPrintService().Config.Label;
+        ProtocolCombo.SelectedIndex = sharedCfg.LabelProtocol switch
+        {
+            LabelProtocol.Tspl => 1,
+            LabelProtocol.Zpl => 2,
+            _ => 0
+        };
 
         SubtitleText.Text = $"{_rows.Count} barang dipilih · nama toko otomatis dari SETING.NAMA_PERUSAHAAN bila dikosongkan";
         ModeBar.SelectedItem = _activeTemplate switch
@@ -249,9 +261,52 @@ public sealed partial class BulkBarcodeDialog : ContentDialog
 
     private async void PrintDirect_Click(object sender, RoutedEventArgs e)
     {
+        var printer = PrinterCombo.SelectedItem as string;
+        string protoTag = (ProtocolCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "pdf";
+
+        if (protoTag is "tspl" or "zpl")
+        {
+            PrintDirectBtn.IsEnabled = false;
+            try
+            {
+                bool uniform = UniformRadio.IsChecked == true;
+                int uniCopies = Math.Clamp((int)(double.IsNaN(UniformCopiesBox.Value) ? 1 : UniformCopiesBox.Value), 1, 500);
+                var labelItems = _rows.Select(r =>
+                {
+                    _itemLookup.TryGetValue(r.KodeBarang, out var dto);
+                    int copies = uniform ? uniCopies : Math.Clamp((int)(double.IsNaN(r.Copies) ? 1 : r.Copies), 1, 500);
+                    string code = string.IsNullOrWhiteSpace(dto?.Barcode) ? r.KodeBarang : dto.Barcode;
+                    return new PrintLabelItem(r.KodeBarang, code, r.NamaBarang, dto?.HrgJual ?? 0m, dto?.Satuan ?? "PCS", dto?.KodeRak ?? "", copies);
+                }).ToList();
+
+                var svc = new SimposPrintService();
+                var prof = svc.Config.Label.Clone();
+                prof.Name = printer ?? prof.Name;
+                prof.LabelProtocol = protoTag == "zpl" ? LabelProtocol.Zpl : LabelProtocol.Tspl;
+                prof.LabelWidthMm = (float)Math.Clamp(double.IsNaN(WidthBox.Value) ? 50 : WidthBox.Value, 15, 210);
+                prof.LabelHeightMm = (float)Math.Clamp(double.IsNaN(HeightBox.Value) ? 30 : HeightBox.Value, 10, 297);
+                prof.LabelColumns = Math.Clamp((int)(double.IsNaN(ColsBox.Value) ? 1 : ColsBox.Value), 1, 6);
+                prof.LabelGapHMm = (float)Math.Clamp(double.IsNaN(GapHBox.Value) ? 0 : GapHBox.Value, 0, 20);
+                prof.LabelGapVMm = (PresetCombo.SelectedItem as LabelPresetOption)?.GapVMm ?? 2f;
+
+                var builder = prof.LabelProtocol == LabelProtocol.Zpl
+                    ? (Simpos.Printing.Builders.ILabelCommandBuilder)new Simpos.Printing.Builders.ZplLabelBuilder()
+                    : new Simpos.Printing.Builders.TsplLabelBuilder();
+                var raw = builder.Build(labelItems, prof);
+                var (ok, rawErr) = await Simpos.Printing.Transports.RawTransports.SendAsync(prof, raw, "Label Barcode");
+                StatusText.Text = ok
+                    ? $"RAW {protoTag.ToUpperInvariant()} terkirim ke {prof.GetTargetDisplay()}."
+                    : (rawErr ?? "Gagal mengirim perintah RAW label.");
+            }
+            finally
+            {
+                PrintDirectBtn.IsEnabled = true;
+            }
+            return;
+        }
+
         var file = await GenerateTempPdfAsync();
         if (file is null) return;
-        var printer = PrinterCombo.SelectedItem as string;
         var (sent, err) = PrinterPrintHelper.PrintPdfToPrinter(file, printer);
         StatusText.Text = sent
             ? $"Terkirim ke printer {(string.IsNullOrWhiteSpace(printer) ? "default Windows" : printer)}."

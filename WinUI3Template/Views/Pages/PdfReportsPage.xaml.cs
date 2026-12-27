@@ -8,6 +8,7 @@ using Windows.Data.Pdf;
 using Windows.Storage.Pickers;
 using Windows.Storage.Streams;
 using Windows.System;
+using WinUI3Template.Helpers;
 using WinUI3Template.ViewModels.Pages;
 
 namespace WinUI3Template.Views.Pages;
@@ -34,6 +35,12 @@ public sealed partial class PdfReportsPage : Page
     {
         try
         {
+            var printers = PrinterPrintHelper.GetInstalledPrinters();
+            TargetPrinterCombo.ItemsSource = printers;
+            var cfg = new Simpos.Printing.SimposPrintService().Config;
+            if (!string.IsNullOrWhiteSpace(cfg.Document.Name))
+                TargetPrinterCombo.SelectedItem = printers.FirstOrDefault(p => p.Equals(cfg.Document.Name, StringComparison.OrdinalIgnoreCase));
+
             await ViewModel.EnsureFiltersLoadedAsync();
             if (!ViewModel.HasPdf)
                 await ViewModel.GeneratePdfCommand.ExecuteAsync(null);
@@ -205,25 +212,22 @@ public sealed partial class PdfReportsPage : Page
         }
     }
 
-    private void PrintPdf_Click(object sender, RoutedEventArgs e)
+    private async void PrintPdf_Click(object sender, RoutedEventArgs e)
     {
         var bytes = ViewModel.CurrentPdfBytes;
         if (bytes is null || bytes.Length == 0) return;
 
-        try
-        {
-            var tempDir = Path.Combine(Path.GetTempPath(), "SIMPOS_PDF");
-            Directory.CreateDirectory(tempDir);
-            var tempPath = Path.Combine(tempDir, ViewModel.CurrentFileName);
-            File.WriteAllBytes(tempPath, bytes);
+        var selectedPrinter = TargetPrinterCombo.SelectedItem as string;
+        ViewModel.StatusMessage = "Mengirim dokumen ke printer...";
+        var (sent, err) = await PrinterPrintHelper.PrintPdfBytesSilentAsync(
+            bytes,
+            Path.GetFileNameWithoutExtension(ViewModel.CurrentFileName),
+            selectedPrinter);
 
-            Process.Start(new ProcessStartInfo(tempPath) { UseShellExecute = true });
-            ViewModel.StatusMessage = "Dokumen dibuka di penampil PDF Windows — silakan tekan Ctrl+P untuk mencetak.";
-        }
-        catch (Exception ex)
-        {
-            ViewModel.ErrorMessage = $"Gagal membuka dokumen untuk cetak: {ex.Message}";
-        }
+        if (sent)
+            ViewModel.StatusMessage = $"Dokumen berhasil dikirim ke printer {(string.IsNullOrWhiteSpace(selectedPrinter) ? "default" : selectedPrinter)}.";
+        else
+            ViewModel.ErrorMessage = err ?? "Gagal mencetak dokumen PDF.";
     }
 }
 

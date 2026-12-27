@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   
   <PropertyGroup>
     <!-- General Properties -->
@@ -115,6 +115,7 @@
   <ItemGroup>
     <ProjectReference Include="..\WinUI3Template.Core\WinUI3Template.Core.csproj" />
     <ProjectReference Include="..\WinUI3Template.Infrastructure\WinUI3Template.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Shared\Simpos.Printing\Simpos.Printing.csproj" />
   </ItemGroup>
 
   <ItemGroup>
