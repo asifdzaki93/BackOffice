@@ -196,6 +196,8 @@ public partial class App : Application
                 services.AddTransient<ReportsPage>();
                 services.AddTransient<PdfReportsPageViewModel>();
                 services.AddTransient<PdfReportsPage>();
+                services.AddTransient<TanyaDataAiPageViewModel>();
+                services.AddTransient<TanyaDataAiPage>();
                 services.AddTransient<AdminPageViewModel>();
                 services.AddTransient<AdminPage>();
                 services.AddTransient<SettingsPageViewModel>();

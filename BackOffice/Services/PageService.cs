@@ -25,6 +25,7 @@ internal class PageService : IPageService
         Configure<FinancePageViewModel, FinancePage>();
         Configure<ReportsPageViewModel, ReportsPage>();
         Configure<PdfReportsPageViewModel, PdfReportsPage>();
+        Configure<TanyaDataAiPageViewModel, TanyaDataAiPage>();
         Configure<AdminPageViewModel, AdminPage>();
         Configure<SettingsPageViewModel, SettingsPage>();
 

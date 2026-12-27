@@ -105,7 +105,10 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
         new("salesman-commission", "Komisi Salesman"),
         new("loyalty-redemptions", "Penukaran Poin, Voucher & Hadiah"),
         new("item-history", "Histori Transaksi Barang"),
-        new("service-orders", "Laporan Jasa / Service")
+        new("service-orders", "Laporan Jasa / Service"),
+        new("expiring", "Barang Akan Expired"),
+        new("forecast", "Forecast & Reorder"),
+        new("sales-by-group", "Penjualan per Kelompok")
     ];
 
     public IReadOnlyList<FilterOption> PeriodOptions { get; } =
@@ -712,6 +715,9 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
                 ? $"/api/reports/item-history/ALL?limit={limit}"
                 : $"/api/reports/item-history/{Uri.EscapeDataString(ProductSearchQuery.Trim())}?limit={limit}",
             "service-orders" => $"/api/reports/service-orders?from={from}&to={to}",
+            "expiring" => $"/api/reports/expiring?days={days}",
+            "forecast" => $"/api/reports/forecast?lookbackDays={days}&leadTimeDays=7",
+            "sales-by-group" => $"/api/reports/sales-by-group?from={from}&to={to}&limit={limit}",
             _ => $"/api/reports/profit-loss?from={from}&to={to}&{tail}{scopeQs}"
         };
     }
@@ -998,6 +1004,15 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             case "service-orders":
                 SetHeaders("No. Order", "Pelanggan", "Tgl Terima", "Jml Bayar", "Status", "", "", true, false, false);
                 break;
+            case "expiring":
+                SetHeaders("Kode", "Nama Barang", "Tgl Exp", "Stok", "Sisa Hari", "", "", true, false, false);
+                break;
+            case "forecast":
+                SetHeaders("Kode", "Nama Barang", "Avg/Hari", "Stok", "Saran PO", "", "", true, false, false);
+                break;
+            case "sales-by-group":
+                SetHeaders("Kode", "Kelompok", "Qty", "Omzet", "", "", "", false, false, false);
+                break;
             default:
                 SetHeaders("Kolom 1", "Kolom 2", "Kolom 3", "Kolom 4", "", "", "", false, false, false);
                 break;
@@ -1133,6 +1148,32 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             r.GetString("STATUS"),
             "",
             ShowCol5: true),
+
+        "expiring" => new(
+            r.GetString("KODE_BARANG", r.GetString("kodeBarang")),
+            r.GetString("NAMA_BARANG", r.GetString("namaBarang")),
+            r.GetString("TGL_EXP", r.GetString("tglExpired")).Split('T')[0],
+            Num(r.GetDecimal("STOK_AKHIR")),
+            r.GetString("SISA_HARI", "-"),
+            "",
+            ShowCol5: true),
+
+        "forecast" => new(
+            r.GetString("KODE_BARANG", r.GetString("kodeBarang")),
+            r.GetString("NAMA_BARANG", r.GetString("namaBarang")),
+            Num(r.GetDecimal("AVG_DAILY_SALES")),
+            Num(r.GetDecimal("STOK_AKHIR")),
+            Num(r.GetDecimal("SUGGESTED_ORDER_QTY")),
+            "",
+            ShowCol5: true),
+
+        "sales-by-group" => new(
+            r.GetString("KODE_KELOMPOK", r.GetString("key")),
+            r.GetString("NAMA_KELOMPOK", r.GetString("label")),
+            Num(r.GetDecimal("QTY_TERJUAL")),
+            Rp(r.GetDecimal("TOTAL_OMZET")),
+            "",
+            ""),
 
         "top-items" => new(
             $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",

@@ -81,6 +81,11 @@
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE749;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
+                <NavigationViewItem Content="Asisten AI" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.TanyaDataAiPageViewModel" ToolTipService.ToolTip="Tanya Data AI &amp; OCR Nota Pembelian (Sumopod)">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE99A;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Admin" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.AdminPageViewModel" ToolTipService.ToolTip="User, hak akses, pengaturan &amp; backup" Visibility="{x:Bind ViewModel.CanViewAdmin, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <NavigationViewItem.Icon>
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE713;" />
