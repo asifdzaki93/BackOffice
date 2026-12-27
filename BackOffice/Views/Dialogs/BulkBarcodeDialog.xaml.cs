@@ -307,7 +307,8 @@ public sealed partial class BulkBarcodeDialog : ContentDialog
 
         var file = await GenerateTempPdfAsync();
         if (file is null) return;
-        var (sent, err) = PrinterPrintHelper.PrintPdfToPrinter(file, printer);
+        var bytes = await File.ReadAllBytesAsync(file);
+        var (sent, err) = await PrinterPrintHelper.PrintPdfBytesSilentAsync(bytes, Path.GetFileNameWithoutExtension(file), printer);
         StatusText.Text = sent
             ? $"Terkirim ke printer {(string.IsNullOrWhiteSpace(printer) ? "default Windows" : printer)}."
             : err;

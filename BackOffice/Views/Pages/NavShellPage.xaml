@@ -6,7 +6,6 @@
     xmlns:helpers="using:BackOffice.Helpers.Navigation"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewmodels="using:BackOffice.ViewModels.Pages"
-    d:DataContext="{d:DesignInstance Type=viewmodels:NavShellPageViewModel}"
     Loaded="Page_Loaded"
     NavigationCacheMode="Required"
     mc:Ignorable="d">
@@ -14,7 +13,7 @@
     <Grid x:Name="ContentArea">
         <Grid
             x:Name="AppTitleBar"
-            Height="{Binding ElementName=NavigationViewControl, Path=CompactPaneLength}"
+            Height="{x:Bind NavigationViewControl.CompactPaneLength, Mode=OneWay}"
             VerticalAlignment="Top"
             Canvas.ZIndex="1"
             IsHitTestVisible="True">

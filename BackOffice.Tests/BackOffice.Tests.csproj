@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\BackOffice.Core\BackOffice.Core.csproj" />
     <ProjectReference Include="..\BackOffice.Infrastructure\BackOffice.Infrastructure.csproj" />
   </ItemGroup>
 

@@ -257,15 +257,13 @@
                         <!-- Daftar Peringatan / Error Baris -->
                         <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasImportIssues, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                             <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="Catatan / Error Baris:" />
-                            <ScrollViewer MaxHeight="160">
-                                <ItemsRepeater ItemsSource="{x:Bind ViewModel.ImportIssueLines}">
-                                    <ItemsRepeater.ItemTemplate>
-                                        <DataTemplate x:DataType="x:String">
-                                            <TextBlock FontSize="11" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind}" TextWrapping="Wrap" />
-                                        </DataTemplate>
-                                    </ItemsRepeater.ItemTemplate>
-                                </ItemsRepeater>
-                            </ScrollViewer>
+                            <ItemsRepeater ItemsSource="{x:Bind ViewModel.ImportIssueLines}">
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="x:String">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
                         </StackPanel>
                     </StackPanel>
                 </Border>

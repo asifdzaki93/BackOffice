@@ -12,6 +12,8 @@
                 <ResourceDictionary Source="/Styles/ThemeTokens.xaml" />
                 <!--  Control Styles  -->
                 <ResourceDictionary Source="/Styles/Controls.xaml" />
+                <!--  Fluent UI Icon Tokens & Geometries  -->
+                <ResourceDictionary Source="/Styles/Icons.xaml" />
                 <!--  Values  -->
                 <ResourceDictionary Source="/Styles/Values.xaml" />
             </ResourceDictionary.MergedDictionaries>

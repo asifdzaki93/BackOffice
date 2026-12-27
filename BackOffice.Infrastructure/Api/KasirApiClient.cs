@@ -665,6 +665,15 @@ public sealed class KasirApiClient : IKasirApiClient
             using var resp = await _http.SendAsync(req, ct);
             return await ParseResponseAsync<T>(resp, ct);
         }
+        catch (TaskCanceledException) when (ct.IsCancellationRequested)
+        {
+            return new ApiResponse<T>
+            {
+                Success = false,
+                ErrorKind = ApiErrorKind.None,
+                Error = "Permintaan dibatalkan."
+            };
+        }
         catch (TaskCanceledException)
         {
             return new ApiResponse<T>

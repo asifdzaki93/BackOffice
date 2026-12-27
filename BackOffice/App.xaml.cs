@@ -116,6 +116,9 @@ public partial class App : Application
                 // Dialog Managment
                 services.AddSingleton<IDialogService, DialogService>();
 
+                // File Picker Service
+                services.AddSingleton<IFilePickerService, FilePickerService>();
+
                 // Main window: Allow access to the main window
                 // from anywhere in the application.
                 services.AddSingleton(_ => (Window)MainWindow);
@@ -332,14 +335,22 @@ public partial class App : Application
     public static async new void Exit()
     {
         _log.Information("Exiting current application");
+        try
+        {
+            // Unregister app notification service
+            Ioc.Default.GetRequiredService<IAppNotificationService>().Unregister();
 
-        // Unregister app notification service
-        Ioc.Default.GetRequiredService<IAppNotificationService>().Unregister();
-
-        // Close all windows
-        await WindowsExtensions.CloseAllWindowsAsync();
-
-        Current.Exit();
+            // Close all windows
+            await WindowsExtensions.CloseAllWindowsAsync();
+        }
+        catch (Exception ex)
+        {
+            _log.Error(ex, "Error during App.Exit cleanup");
+        }
+        finally
+        {
+            Current.Exit();
+        }
     }
 
     public static void RestartApplication(string? param = null, bool admin = false)

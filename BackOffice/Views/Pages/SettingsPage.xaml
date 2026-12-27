@@ -31,7 +31,7 @@
 
                 <controls:SettingsCard x:Uid="Settings_Language_Card">
                     <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xF2B7;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xF2B7;" />
                     </controls:SettingsCard.HeaderIcon>
                     <ComboBox
                         x:Name="AppLanguagesComboBox"
@@ -68,14 +68,14 @@
 
                 <controls:SettingsCard x:Uid="Settings_RunStartup_Expander" Visibility="{x:Bind ViewModel.NonlogonTaskCardVisibility, Mode=OneTime}">
                     <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE7B5;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE7E8;" />
                     </controls:SettingsCard.HeaderIcon>
                     <ToggleSwitch IsOn="{x:Bind ViewModel.RunStartup, Mode=TwoWay}" />
                 </controls:SettingsCard>
 
                 <controls:SettingsExpander x:Uid="Settings_RunStartup_Expander" Visibility="{x:Bind ViewModel.LogonTaskExpanderVisibility, Mode=OneTime}">
                     <controls:SettingsExpander.HeaderIcon>
-                        <FontIcon Glyph="&#xE7B5;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE7E8;" />
                     </controls:SettingsExpander.HeaderIcon>
                     <ToggleSwitch IsOn="{x:Bind ViewModel.RunStartup, Mode=TwoWay}" />
                     <controls:SettingsExpander.Items>
@@ -90,7 +90,7 @@
 
                 <controls:SettingsCard x:Uid="Settings_Theme_Card">
                     <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE790;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE790;" />
                     </controls:SettingsCard.HeaderIcon>
                     <ComboBox SelectedIndex="{x:Bind ViewModel.ThemeIndex, Mode=TwoWay}">
                         <ComboBoxItem x:Uid="Settings_Theme_Default" />
@@ -101,7 +101,7 @@
 
                 <controls:SettingsCard x:Uid="Settings_Backdrop_Card">
                     <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xEF1F;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xEF1F;" />
                     </controls:SettingsCard.HeaderIcon>
                     <ComboBox SelectedIndex="{x:Bind ViewModel.BackdropTypeIndex, Mode=TwoWay}">
                         <ComboBoxItem x:Uid="Settings_Backdrop_None" />
@@ -123,7 +123,7 @@
 
                 <controls:SettingsCard Description="Kosongkan untuk memakai otomatis SETING.NAMA_PERUSAHAAN dari database" Header="Nama Toko di Label">
                     <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE7BF;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE7BF;" />
                     </controls:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBox MinWidth="220" PlaceholderText="Otomatis dari database..." Text="{x:Bind ViewModel.PrinterStoreName, Mode=TwoWay}" />
@@ -141,7 +141,7 @@
 
                 <controls:SettingsExpander Description="Pengaturan cetak Price Tag Rak (kertas A4 atau printer thermal lebar)" Header="Profil Price Tag Rak">
                     <controls:SettingsExpander.HeaderIcon>
-                        <FontIcon Glyph="&#xE8EC;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE8EC;" />
                     </controls:SettingsExpander.HeaderIcon>
                     <ComboBox
                         MinWidth="240"
@@ -201,7 +201,7 @@
 
                 <controls:SettingsExpander Description="Pengaturan cetak stiker tempel barang (thermal 1/2/3 kolom &amp; A4 stiker)" Header="Profil Label Tempel Barcode">
                     <controls:SettingsExpander.HeaderIcon>
-                        <FontIcon Glyph="&#xE749;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE749;" />
                     </controls:SettingsExpander.HeaderIcon>
                     <ComboBox
                         MinWidth="240"
@@ -276,7 +276,7 @@
 
                 <controls:SettingsExpander Description="Tersinkron langsung dengan tabel SETING database kasir (sama dengan aplikasi KASIR.exe)" Header="Aturan Poin Belanja &amp; Nilai Tukar">
                     <controls:SettingsExpander.HeaderIcon>
-                        <FontIcon Glyph="&#xE8C7;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE8C7;" />
                     </controls:SettingsExpander.HeaderIcon>
                     <Button
                         Command="{x:Bind ViewModel.SaveLoyaltySettingsCommand}"
@@ -303,7 +303,7 @@
 
                 <controls:SettingsExpander Description="Pengaturan promo voucher otomatis, hadiah ulang tahun, level harga &amp; izin diskon kasir" Header="Voucher, Member &amp; Diskon Kasir">
                     <controls:SettingsExpander.HeaderIcon>
-                        <FontIcon Glyph="&#xE8EC;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE734;" />
                     </controls:SettingsExpander.HeaderIcon>
                     <controls:SettingsExpander.Items>
                         <controls:SettingsCard Description="Minimum transaksi untuk menggunakan voucher saat pembayaran di kasir" Header="Minimum Belanja Pakai Voucher (Rp)">
@@ -342,7 +342,7 @@
 
                 <controls:SettingsCard Description="{x:Bind ViewModel.UpdateStatusText, Mode=OneWay}" Header="Pembaruan Otomatis (Velopack)">
                     <controls:SettingsCard.HeaderIcon>
-                        <FontIcon Glyph="&#xE895;" />
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE895;" />
                     </controls:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button

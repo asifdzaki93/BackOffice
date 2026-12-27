@@ -1,0 +1,48 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  Token Ukuran Ikon Semantik Fluent UI  -->
+    <x:Double x:Key="IconSizeXs">12</x:Double>
+    <x:Double x:Key="IconSizeSm">14</x:Double>
+    <x:Double x:Key="IconSizeMd">16</x:Double>
+    <x:Double x:Key="IconSizeLg">20</x:Double>
+    <x:Double x:Key="IconSizeEmpty">28</x:Double>
+    <x:Double x:Key="IconSizeHero">36</x:Double>
+
+    <!--  Style FontIcon Standar (Segoe Fluent Icons)  -->
+    <Style x:Key="StandardFontIconStyle" TargetType="FontIcon">
+        <Setter Property="FontFamily" Value="{StaticResource SymbolThemeFontFamily}" />
+        <Setter Property="FontSize" Value="{StaticResource IconSizeSm}" />
+    </Style>
+
+    <Style x:Key="FontIconXsStyle" BasedOn="{StaticResource StandardFontIconStyle}" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="{StaticResource IconSizeXs}" />
+    </Style>
+
+    <Style x:Key="FontIconSmStyle" BasedOn="{StaticResource StandardFontIconStyle}" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="{StaticResource IconSizeSm}" />
+    </Style>
+
+    <Style x:Key="FontIconMdStyle" BasedOn="{StaticResource StandardFontIconStyle}" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="{StaticResource IconSizeMd}" />
+    </Style>
+
+    <Style x:Key="FontIconLgStyle" BasedOn="{StaticResource StandardFontIconStyle}" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="{StaticResource IconSizeLg}" />
+    </Style>
+
+    <Style x:Key="FontIconEmptyStyle" BasedOn="{StaticResource StandardFontIconStyle}" TargetType="FontIcon">
+        <Setter Property="FontSize" Value="{StaticResource IconSizeEmpty}" />
+        <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+    </Style>
+
+    <!--  SVG PathIcon Fluent UI System Icons — Domain Toko & POS  -->
+    <x:String x:Key="FluentBarcodeScannerPath">M3 6.5A2.5 2.5 0 0 1 5.5 4h2a.75.75 0 0 1 0 1.5h-2a1 1 0 0 0-1 1v2a.75.75 0 0 1-1.5 0v-2zm13-2.5a.75.75 0 0 0 0 1.5h2a1 1 0 0 1 1 1v2a.75.75 0 0 0 1.5 0v-2A2.5 2.5 0 0 0 18 4h-2zM4.5 15.5a.75.75 0 0 0-1.5 0v2A2.5 2.5 0 0 0 5.5 20h2a.75.75 0 0 0 0-1.5h-2a1 1 0 0 1-1-1v-2zm16.5 0a.75.75 0 0 0-1.5 0v2a1 1 0 0 1-1 1h-2a.75.75 0 0 0 0 1.5h2a2.5 2.5 0 0 0 2.5-2.5v-2zM6.75 8a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-1.5 0v-6.5A.75.75 0 0 1 6.75 8zm3 0a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-1.5 0v-6.5A.75.75 0 0 1 9.75 8zm4.5.75a.75.75 0 0 0-1.5 0v6.5a.75.75 0 0 0 1.5 0v-6.5zm3-.75a.75.75 0 0 1 .75.75v6.5a.75.75 0 0 1-1.5 0v-6.5A.75.75 0 0 1 17.25 8z</x:String>
+    <x:String x:Key="FluentPriceTagPath">M11.66 2.5H6a3.5 3.5 0 0 0-3.5 3.5v5.66c0 .93.37 1.82 1.03 2.47l7.84 7.84a2.75 2.75 0 0 0 3.89 0l6.71-6.71a2.75 2.75 0 0 0 0-3.89l-7.84-7.84A3.5 3.5 0 0 0 11.66 2.5zM8.5 7.25a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5z</x:String>
+    <x:String x:Key="FluentWarehousePath">M12 2.25 2.5 7.5v13.25c0 .69.56 1.25 1.25 1.25h16.5c.69 0 1.25-.56 1.25-1.25V7.5L12 2.25zM4 8.38l8-4.44 8 4.44V20.5h-2.5v-6.75A1.75 1.75 0 0 0 15.75 12h-7.5a1.75 1.75 0 0 0-1.75 1.75v6.75H4V8.38z</x:String>
+    <x:String x:Key="FluentPromoVoucherPath">M4 5.5A2.5 2.5 0 0 0 1.5 8v2.25c0 .41.34.75.75.75a1.5 1.5 0 0 1 0 3 .75.75 0 0 0-.75.75V17A2.5 2.5 0 0 0 4 19.5h16a2.5 2.5 0 0 0 2.5-2.5v-2.25a.75.75 0 0 0-.75-.75 1.5 1.5 0 0 1 0-3 .75.75 0 0 0 .75-.75V8A2.5 2.5 0 0 0 20 5.5H4zm4.75 3.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zm6.5 4.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zm.53-4.28a.75.75 0 0 1 0 1.06l-6.5 6.5a.75.75 0 1 1-1.06-1.06l6.5-6.5a.75.75 0 0 1 1.06 0z</x:String>
+    <x:String x:Key="FluentDeliveryNotePath">M6.25 3A2.25 2.25 0 0 0 4 5.25v13.5A2.25 2.25 0 0 0 6.25 21h11.5A2.25 2.25 0 0 0 20 18.75V5.25A2.25 2.25 0 0 0 17.75 3H6.25zm2 4.5h7.5a.75.75 0 0 1 0 1.5h-7.5a.75.75 0 0 1 0-1.5zm0 4h7.5a.75.75 0 0 1 0 1.5h-7.5a.75.75 0 0 1 0-1.5zm0 4h4.5a.75.75 0 0 1 0 1.5h-4.5a.75.75 0 0 1 0-1.5z</x:String>
+
+</ResourceDictionary>
+

@@ -137,7 +137,7 @@ public sealed class BarcodePrinterSettings
             var path = GetSettingsPath();
             if (!File.Exists(path)) return new BarcodePrinterSettings();
             var json = File.ReadAllText(path);
-            var loaded = JsonSerializer.Deserialize<BarcodePrinterSettings>(json);
+            var loaded = JsonSerializer.Deserialize(json, BackOfficeJsonContext.Default.BarcodePrinterSettings);
             if (loaded is null) return new BarcodePrinterSettings();
             loaded.PriceTagProfile ??= CreateDefaultPriceTagProfile();
             loaded.BarcodeLabelProfile ??= CreateDefaultBarcodeLabelProfile();
@@ -152,8 +152,10 @@ public sealed class BarcodePrinterSettings
     public void Save()
     {
         var path = GetSettingsPath();
-        var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(path, json);
+        var json = JsonSerializer.Serialize(this, BackOfficeJsonContext.Default.BarcodePrinterSettings);
+        var tmp = path + ".tmp";
+        File.WriteAllText(tmp, json);
+        File.Move(tmp, path, overwrite: true);
     }
 }
 

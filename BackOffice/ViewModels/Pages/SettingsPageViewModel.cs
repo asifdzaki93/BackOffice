@@ -372,14 +372,21 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
 
     public async void OnNavigatedTo(object parameter)
     {
-        LanguageIndex = AppLanguageHelper.SupportedLanguages.IndexOf(AppLanguageHelper.PreferredLanguage);
+        try
+        {
+            LanguageIndex = AppLanguageHelper.SupportedLanguages.IndexOf(AppLanguageHelper.PreferredLanguage);
 
-        var logonTask = await StartupHelper.GetStartupAsync(logon: true);
-        var startupEntry = await StartupHelper.GetStartupAsync();
-        RunStartup = logonTask || startupEntry;
-        LogonTask = logonTask;
+            var logonTask = await StartupHelper.GetStartupAsync(logon: true);
+            var startupEntry = await StartupHelper.GetStartupAsync();
+            RunStartup = logonTask || startupEntry;
+            LogonTask = logonTask;
 
-        ShowRestartTip = false;
+            ShowRestartTip = false;
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SettingsPageViewModel.OnNavigatedTo failed");
+        }
     }
 
     public void OnNavigatedFrom()

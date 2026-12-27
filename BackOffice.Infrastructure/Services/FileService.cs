@@ -9,11 +9,12 @@ using BackOffice.Infrastructure.Helpers;
 
 namespace BackOffice.Infrastructure.Services;
 
-public class FileService : IFileService
+public class FileService : IFileService, IDisposable
 {
     private static readonly ILogger _log = Log.ForContext("SourceContext", nameof(FileService));
 
     private readonly SemaphoreSlim semaphoreSlim = new(1, 1);
+    private bool _disposed;
     private readonly JsonSerializerOptions IndentedOption = new() { WriteIndented = true };
     private readonly JsonSerializerOptions UnindentedOption = new() { WriteIndented = false };
 
@@ -62,6 +63,14 @@ public class FileService : IFileService
         }
 
         return fileContent;
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        semaphoreSlim.Dispose();
+        GC.SuppressFinalize(this);
     }
 
     public bool Delete(string folderPath, string fileName)

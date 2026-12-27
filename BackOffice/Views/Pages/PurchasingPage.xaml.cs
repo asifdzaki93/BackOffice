@@ -276,7 +276,16 @@ public sealed partial class PurchasingPage : Page
             var hBox = new NumberBox { Width = 110, Minimum = 0, Value = (double)Math.Max(0, hrg) };
             qBox.ValueChanged += (_, _) => Recalc();
             hBox.ValueChanged += (_, _) => Recalc();
-            var del = new Button { Content = "✕", Padding = new Thickness(6, 2, 6, 2) };
+            var del = new Button
+            {
+                Content = new FontIcon
+                {
+                    Glyph = "\uE711",
+                    FontSize = 12,
+                    FontFamily = Application.Current.Resources["SymbolThemeFontFamily"] as Microsoft.UI.Xaml.Media.FontFamily
+                },
+                Padding = new Thickness(6, 4, 6, 4)
+            };
             var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             row.Children.Add(new TextBlock { Width = 160, VerticalAlignment = VerticalAlignment.Center, FontSize = 11, Text = $"{kode} · {nama}", TextTrimming = TextTrimming.CharacterEllipsis });
             row.Children.Add(qBox); row.Children.Add(hBox); row.Children.Add(del);

@@ -53,6 +53,9 @@ public sealed partial class PdfReportsPage : Page
 
     private void Page_Unloaded(object sender, RoutedEventArgs e)
     {
+        ViewModel.PdfBytesChanged -= OnPdfBytesChanged;
+        ViewModel.ViewerStateChanged -= OnViewerStateChanged;
+        ViewModel.FitWidthRequested -= OnFitWidthRequested;
         _renderCts?.Cancel();
         _renderCts?.Dispose();
         _renderCts = null;

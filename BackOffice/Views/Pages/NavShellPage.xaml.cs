@@ -44,7 +44,18 @@ public sealed partial class NavShellPage : Page
         App.MainWindow.Activated += MainWindow_Activated;
         _backdropSelectorService.BackdropTypeChanged += OnBackdropTypeChanged;
         _themeSelectorService.ThemeChanged += OnThemeChanged;
-        ActualThemeChanged += (_, _) => ApplyBackdropSurface();
+        ActualThemeChanged += OnActualThemeChanged;
+        Unloaded += OnPageUnloaded;
+    }
+
+    private void OnActualThemeChanged(FrameworkElement sender, object args) => ApplyBackdropSurface();
+
+    private void OnPageUnloaded(object sender, RoutedEventArgs e)
+    {
+        _backdropSelectorService.BackdropTypeChanged -= OnBackdropTypeChanged;
+        _themeSelectorService.ThemeChanged -= OnThemeChanged;
+        ActualThemeChanged -= OnActualThemeChanged;
+        Unloaded -= OnPageUnloaded;
     }
 
     private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -108,19 +119,32 @@ public sealed partial class NavShellPage : Page
 
     private async void ChangePassword_Tapped(object sender, Microsoft.UI.Xaml.Input.TappedRoutedEventArgs e)
     {
-        var newPass = new PasswordBox { Header = "Kata Sandi Baru", PlaceholderText = "Minimal 4 karakter" };
-        var dialog = new ContentDialog
+        try
         {
-            XamlRoot = XamlRoot,
-            Title = "Ganti Kata Sandi",
-            Content = newPass,
-            PrimaryButtonText = "Simpan",
-            CloseButtonText = "Batal"
-        };
-        if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(newPass.Password))
+            var newPass = new PasswordBox { Header = "Kata Sandi Baru", PlaceholderText = "Minimal 4 karakter" };
+            var dialog = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Ganti Kata Sandi",
+                Content = newPass,
+                PrimaryButtonText = "Simpan",
+                CloseButtonText = "Batal",
+                RequestedTheme = ThemeBrushHelper.GetEffectiveTheme(this)
+            };
+            if (await dialog.ShowAsync() == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(newPass.Password))
+            {
+                var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+                var res = await api.ChangePasswordAsync(newPass.Password);
+                if (!res.Success)
+                {
+                    await Ioc.Default.GetRequiredService<IDialogService>()
+                        .ShowOneButtonDialogAsync(App.MainWindow, "Gagal Mengganti Kata Sandi", res.Error ?? "Terjadi kesalahan.");
+                }
+            }
+        }
+        catch (Exception ex)
         {
-            var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
-            await api.ChangePasswordAsync(newPass.Password);
+            Serilog.Log.Error(ex, "ChangePassword_Tapped failed");
         }
     }
 }
