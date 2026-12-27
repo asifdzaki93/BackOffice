@@ -60,35 +60,13 @@ public sealed partial class InventoryPage : Page
     {
         try
         {
-            var gudang = new TextBox { Header = "Kode Gudang", Text = ViewModel.WarehouseCode };
-            var kode = new TextBox { Header = "Kode Barang", PlaceholderText = "BRG001" };
-            var fisik = new NumberBox { Header = "Stok Fisik", Value = 0 };
-            var ket = new TextBox { Header = "Keterangan", Text = "Stok Opname" };
-
-            var panel = new StackPanel { Spacing = 8 };
-            panel.Children.Add(gudang);
-            panel.Children.Add(kode);
-            panel.Children.Add(fisik);
-            panel.Children.Add(ket);
-
-            var dialog = new ContentDialog
+            var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+            var dialog = new BackOffice.Views.Dialogs.BatchOpnameDialog(api, ViewModel.WarehouseCode);
+            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                    .ShowDialogAsync(App.MainWindow, dialog, 720) == ContentDialogResult.Primary && dialog.ResultRequest is not null)
             {
-                XamlRoot = XamlRoot,
-                Title = "Stok Opname",
-                Content = panel,
-                PrimaryButtonText = "Simpan",
-                CloseButtonText = "Batal"
-            };
-            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
-            {
-                await ViewModel.SaveOpnameAsync(new StockAdjustmentRequest
-                {
-                    KodeGudang = gudang.Text.Trim(),
-                    Keterangan = ket.Text.Trim(),
-                    Items = [new StockAdjustmentItem { KodeBarang = kode.Text.Trim(), StokFisik = (decimal)fisik.Value }]
-                });
+                await ViewModel.SaveOpnameAsync(dialog.ResultRequest);
             }
-    
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -254,55 +232,23 @@ public sealed partial class InventoryPage : Page
 
     private async Task ShowPromoDialogAsync(InventoryRowModel? existing = null)
     {
-        bool isEdit = existing is not null;
-        var typeBox = new ComboBox { Header = "Jenis Promo", HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = !isEdit };
-        typeBox.Items.Add("Diskon Jumlah (qty)");
-        typeBox.Items.Add("Promo Periode (promo)");
-        typeBox.Items.Add("Promo Total Belanja (total)");
-        typeBox.Items.Add("Promo Bonus Barang (bonus)");
-        typeBox.SelectedIndex = existing?.Kind switch
+        var dialog = new BackOffice.Views.Dialogs.PromoTypeEditorDialog();
+        if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog, 540) == ContentDialogResult.Primary)
         {
-            "promo" => 1,
-            "total" => 2,
-            "bonus" => 3,
-            _ => 0
-        };
-
-        var kode = new TextBox { Header = "Kode Barang / Kode Promo", PlaceholderText = "BRG001 / PRM01", Text = existing?.Key ?? "" };
-        var param1 = new NumberBox { Header = "Syarat Qty / Minimal Total (Rp)", Value = 2, Minimum = 0 };
-        var param2 = new TextBox { Header = "Diskon (%) / Kode Barang Bonus", Text = "10" };
-        var statusSwitch = new ToggleSwitch { Header = "Status Aktif", IsOn = existing is null || existing.Col5 == "Aktif" };
-
-        var panel = new StackPanel { Spacing = 8, Children = { typeBox, kode, param1, param2, statusSwitch } };
-        var dialog = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = isEdit ? $"Edit Promo — {existing!.Key}" : "Tambah Promo",
-            Content = panel,
-            PrimaryButtonText = "Simpan",
-            CloseButtonText = "Batal"
-        };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(kode.Text))
-        {
-            int st = statusSwitch.IsOn ? 1 : 0;
-            string k = kode.Text.Trim();
-            decimal v1 = double.IsNaN(param1.Value) ? 1m : (decimal)param1.Value;
-            string v2 = param2.Text.Trim();
-
-            switch (typeBox.SelectedIndex)
+            switch (dialog.PromoKind)
             {
-                case 0:
-                    await ViewModel.SavePromoQtyAsync(new PromoQtyRequest { KodeBarang = k, Jumlah = v1, PotonganPersen = v2, Status = st }, isEdit);
+                case "qty" when dialog.QtyRequest is not null:
+                    await ViewModel.SavePromoQtyAsync(dialog.QtyRequest, existing is not null);
                     break;
-                case 1:
-                    decimal.TryParse(v2, out decimal pct);
-                    await ViewModel.SavePromoPeriodAsync(new { kodePromo = k, status = st, items = new[] { new { kodeBarang = k, jenisDiskon = "PERSENTASE", potonganPersen = pct } } });
+                case "promo" when dialog.PayloadObject is not null:
+                    await ViewModel.SavePromoPeriodAsync(dialog.PayloadObject);
                     break;
-                case 2:
-                    await ViewModel.SavePromoTotalAsync(new { kodePromo = k, nominal = v1, potonganPersen = v2, status = st });
+                case "total" when dialog.PayloadObject is not null:
+                    await ViewModel.SavePromoTotalAsync(dialog.PayloadObject);
                     break;
-                case 3:
-                    await ViewModel.SavePromoBonusAsync(new { kodeBarang = k, jumlah = v1, kodeBarangBonus = v2, status = st });
+                case "bonus" when dialog.PayloadObject is not null:
+                    await ViewModel.SavePromoBonusAsync(dialog.PayloadObject);
                     break;
             }
         }

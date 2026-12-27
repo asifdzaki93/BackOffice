@@ -148,34 +148,45 @@ public sealed partial class FinancePage : Page
 
     private async Task ShowDepositDialogAsync()
     {
-        var saldoAwal = new NumberBox { Header = "Saldo Awal", Value = 0 };
-        var jmlTrans = new NumberBox { Header = "Total Transaksi Tunai", Value = 0 };
-        var jmlSetor = new NumberBox { Header = "Jumlah Setor", Value = 0 };
-        var catatan = new TextBox { Header = "Catatan" };
+        var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+        string? activeNotrans = null;
+        decimal saldoAwal = 0m, transTunai = 0m, serverKeluar = 0m;
 
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(saldoAwal);
-        panel.Children.Add(jmlTrans);
-        panel.Children.Add(jmlSetor);
-        panel.Children.Add(catatan);
-
-        var dialog = new ContentDialog
+        var activeRes = await api.GetActiveDepositAsync();
+        if (activeRes.Success && activeRes.Data is not null)
         {
-            XamlRoot = XamlRoot,
-            Title = "Setoran Kasir",
-            Content = panel,
-            PrimaryButtonText = "Simpan",
-            CloseButtonText = "Batal"
-        };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
-        {
-            await ViewModel.SaveDepositAsync(new SetoranKasirRequest
+            activeNotrans = activeRes.Data.GetString("NOTRANS", activeRes.Data.GetString("notrans", ""));
+            if (!string.IsNullOrWhiteSpace(activeNotrans) && activeNotrans != "-")
             {
-                SaldoAwal = (decimal)saldoAwal.Value,
-                JmlTransTunai = (decimal)jmlTrans.Value,
-                JmlSetor = (decimal)jmlSetor.Value,
-                Catatan = catatan.Text.Trim()
-            });
+                var sumRes = await api.GetDepositSummaryAsync(activeNotrans);
+                if (sumRes.Success && sumRes.Data is { } sd)
+                {
+                    saldoAwal = sd.GetDecimal("saldoAwal");
+                    if (saldoAwal == 0m) saldoAwal = sd.GetDecimal("SALDO_AWAL");
+                    transTunai = sd.GetDecimal("totalTunai");
+                    if (transTunai == 0m) transTunai = sd.GetDecimal("TOTAL_TUNAI");
+                    serverKeluar = sd.GetDecimal("totalKeluar");
+                    if (serverKeluar == 0m) serverKeluar = sd.GetDecimal("TOTAL_KELUAR");
+                }
+            }
+            else activeNotrans = null;
+        }
+
+        var dialog = new BackOffice.Views.Dialogs.FinanceDepositDialog(activeNotrans, saldoAwal, transTunai, serverKeluar);
+        if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog, 760) == ContentDialogResult.Primary && dialog.ResultRequest is not null)
+        {
+            await ViewModel.SaveDepositAsync(dialog.ResultRequest);
+            if (!string.IsNullOrWhiteSpace(activeNotrans))
+            {
+                var pdf = await api.DownloadDepositPdfAsync(activeNotrans);
+                if (pdf.Success && pdf.Data is { Length: > 0 })
+                {
+                    var p = Path.Combine(Path.GetTempPath(), $"Setoran_{activeNotrans}.pdf");
+                    await File.WriteAllBytesAsync(p, pdf.Data);
+                    BackOffice.Helpers.PrinterPrintHelper.OpenPdf(p);
+                }
+            }
         }
     }
 }

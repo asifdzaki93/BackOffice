@@ -1,0 +1,103 @@
+<ContentDialog
+    x:Class="BackOffice.Views.Dialogs.FinanceDepositDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:BackOffice.Views.Dialogs"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    CloseButtonText="Batal"
+    DefaultButton="Primary"
+    PrimaryButtonClick="ContentDialog_PrimaryButtonClick"
+    PrimaryButtonText="Simpan Setoran"
+    Title="Setoran &amp; Tutup Shift Kasir"
+    mc:Ignorable="d">
+
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">820</x:Double>
+        <x:Double x:Key="ContentDialogMinWidth">680</x:Double>
+    </ContentDialog.Resources>
+
+    <Grid Height="470" MinWidth="660" ColumnSpacing="14">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.15*" />
+            <ColumnDefinition Width="1*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Kiri: Penghitung Pecahan IDR -->
+        <Grid RowSpacing="8">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock FontSize="13" FontWeight="SemiBold" Text="Penghitung Pecahan Uang (IDR)" />
+            <Border Grid.Row="1" Padding="6" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="6">
+                <ListView ItemsSource="{x:Bind DenomRows}" SelectionMode="None">
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="local:DepositDenomRow">
+                            <Grid Padding="4,3" ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="120" />
+                                    <ColumnDefinition Width="105" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind Label}" />
+                                <NumberBox
+                                    Grid.Column="1"
+                                    Minimum="0"
+                                    SpinButtonPlacementMode="Compact"
+                                    Tag="{x:Bind}"
+                                    Value="{x:Bind CountDouble, Mode=TwoWay}"
+                                    ValueChanged="Denom_ValueChanged" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    HorizontalAlignment="Right"
+                                    VerticalAlignment="Center"
+                                    FontSize="12"
+                                    Text="{x:Bind SubtotalText, Mode=OneWay}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Border>
+            <Grid Grid.Row="2">
+                <TextBlock FontSize="12" FontWeight="SemiBold" Text="Total Fisik Pecahan:" />
+                <TextBlock x:Name="DenomTotalText" HorizontalAlignment="Right" FontSize="14" FontWeight="Bold" Foreground="{ThemeResource BrandAccentBrush}" Text="Rp 0" />
+            </Grid>
+        </Grid>
+
+        <!-- Kanan: Ringkasan Shift & Selisih -->
+        <StackPanel Grid.Column="1" Spacing="10">
+            <Border Padding="12" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
+                <StackPanel Spacing="6">
+                    <TextBlock x:Name="ShiftMetaText" FontSize="12" FontWeight="SemiBold" Text="Shift Baru / Tutup Shift" TextWrapping="Wrap" />
+                    <NumberBox x:Name="SaldoAwalBox" Header="Saldo Awal / Modal Kasir (Rp)" Minimum="0" Value="0" ValueChanged="Summary_Changed" />
+                    <NumberBox x:Name="TransTunaiBox" Header="Total Transaksi Tunai Sistem (Rp)" Minimum="0" Value="0" ValueChanged="Summary_Changed" />
+                    <NumberBox x:Name="TotalKeluarBox" Header="Pengeluaran Kasir (Rp)" Minimum="0" Value="0" ValueChanged="Summary_Changed" />
+                    <NumberBox x:Name="ExtraTunaiBox" Header="Tambahan Tunai Lain (Rp)" Minimum="0" Value="0" ValueChanged="Summary_Changed" />
+                </StackPanel>
+            </Border>
+
+            <Border Padding="12" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
+                <StackPanel Spacing="5">
+                    <Grid>
+                        <TextBlock FontSize="12" Text="Target Kas Sistem" />
+                        <TextBlock x:Name="ExpectedText" HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="Rp 0" />
+                    </Grid>
+                    <Grid>
+                        <TextBlock FontSize="12" Text="Total Setor Bersih" />
+                        <TextBlock x:Name="NetSetorText" HorizontalAlignment="Right" FontSize="13" FontWeight="Bold" Text="Rp 0" />
+                    </Grid>
+                    <Grid>
+                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="Selisih" />
+                        <TextBlock x:Name="SelisihText" HorizontalAlignment="Right" FontSize="14" FontWeight="Bold" Text="Pas (Rp 0)" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <TextBox x:Name="CatatanBox" Header="Catatan / Keterangan Tambahan" PlaceholderText="Wajib diisi bila ada tambahan tunai/keluar..." TextWrapping="Wrap" />
+            <TextBlock x:Name="ErrorText" FontSize="11" Foreground="{ThemeResource StatusDangerFgBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
+</ContentDialog>
+

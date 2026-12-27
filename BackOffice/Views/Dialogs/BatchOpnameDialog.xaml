@@ -1,0 +1,92 @@
+<ContentDialog
+    x:Class="BackOffice.Views.Dialogs.BatchOpnameDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:BackOffice.Views.Dialogs"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    CloseButtonText="Batal"
+    DefaultButton="Primary"
+    PrimaryButtonClick="ContentDialog_PrimaryButtonClick"
+    PrimaryButtonText="Simpan Opname Batch"
+    Title="Stok Opname Batch &amp; Scan Barcode"
+    mc:Ignorable="d">
+
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">760</x:Double>
+        <x:Double x:Key="ContentDialogMinWidth">640</x:Double>
+    </ContentDialog.Resources>
+
+    <Grid Height="470" MinWidth="620" RowSpacing="10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="GudangBox" Header="Kode Gudang" Text="GD01" />
+            <TextBox x:Name="KeteranganBox" Grid.Column="1" Header="Keterangan" Text="Stok Opname Batch" />
+            <ComboBox x:Name="ScanModeCombo" Grid.Column="2" VerticalAlignment="Bottom" Header="Mode Scan" SelectedIndex="0">
+                <ComboBoxItem Content="+1 Cepat" />
+                <ComboBoxItem Content="Input Qty Manual" />
+            </ComboBox>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox
+                x:Name="BarcodeBox"
+                Header="Scan Barcode / Kode Barang (Tekan Enter)"
+                KeyDown="BarcodeBox_KeyDown"
+                PlaceholderText="Scan barcode USB atau ketik PLU..." />
+            <Button Grid.Column="1" VerticalAlignment="Bottom" Click="ScanAdd_Click" Content="Tambah" Style="{StaticResource SuccessButtonStyle}" />
+        </Grid>
+
+        <TextBlock x:Name="ErrorText" Grid.Row="2" FontSize="11" Foreground="{ThemeResource StatusDangerFgBrush}" Visibility="Collapsed" />
+
+        <Border Grid.Row="3" Padding="6" BorderBrush="{ThemeResource CardBorderBrush}" BorderThickness="1" CornerRadius="6">
+            <ListView ItemsSource="{x:Bind Rows}" SelectionMode="None">
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="local:OpnameDraftRow">
+                        <Grid Padding="4,4" ColumnSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="95" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="108" />
+                                <ColumnDefinition Width="72" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock VerticalAlignment="Center" FontSize="11" Opacity="0.75" Text="{x:Bind KodeBarang}" />
+                            <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Text="{x:Bind NamaBarang}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" Text="{x:Bind StokSistemText}" />
+                            <NumberBox
+                                Grid.Column="3"
+                                Minimum="0"
+                                SpinButtonPlacementMode="Compact"
+                                Tag="{x:Bind}"
+                                Value="{x:Bind StokFisikDouble, Mode=TwoWay}"
+                                ValueChanged="FisikBox_ValueChanged" />
+                            <TextBlock Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" Text="{x:Bind SelisihText, Mode=OneWay}" />
+                            <Button Grid.Column="5" Click="RemoveRow_Click" Content="Hapus" Padding="8,3" Style="{StaticResource DangerButtonStyle}" Tag="{x:Bind}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
+        </Border>
+
+        <TextBlock x:Name="SummaryText" Grid.Row="4" FontSize="12" FontWeight="SemiBold" Text="0 barang dalam daftar opname" />
+    </Grid>
+</ContentDialog>
+

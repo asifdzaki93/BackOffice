@@ -127,10 +127,37 @@ public sealed partial class PurchasingPage : Page
             var row = ViewModel.GetSelectedRow();
             if (row is null) return;
             var gudang = new ComboBox { Header = "Gudang Tujuan", ItemsSource = ViewModel.Warehouses, SelectedIndex = 0, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
-            var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Terima PO: {row.Nomor}", Content = gudang, PrimaryButtonText = "Terima", CloseButtonText = "Batal" };
-            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
-                await ViewModel.ReceiveOrderAsync(row.Nomor, (gudang.SelectedItem as FilterOption)?.Kode ?? "GD01");
-    
+            var noFaktur = new TextBox { Header = "No. Faktur Supplier (opsional)" };
+            var caraBayar = new ComboBox { Header = "Cara Bayar", SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+            caraBayar.Items.Add("Tunai");
+            caraBayar.Items.Add("Kredit");
+            caraBayar.Items.Add("Transfer");
+            var potongan = new NumberBox { Header = "Potongan (Rp)", Minimum = 0, Value = 0 };
+            var biayaLain = new NumberBox { Header = "Biaya Lain (Rp)", Minimum = 0, Value = 0 };
+            var jmlBayar = new NumberBox { Header = "Jumlah Dibayar (Rp, opsional)", Minimum = 0, Value = 0 };
+            var catatan = new TextBox { Header = "Catatan Penerimaan" };
+            var panel = new StackPanel { Spacing = 8, Children = { gudang, noFaktur, caraBayar, potongan, biayaLain, jmlBayar, catatan } };
+            var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Terima PO: {row.Nomor}", Content = panel, PrimaryButtonText = "Terima Barang", CloseButtonText = "Batal" };
+            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog, 460) == ContentDialogResult.Primary)
+            {
+                var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+                var res = await api.ReceiveOrderWithBodyAsync(row.Nomor, new ReceiveOrderRequest
+                {
+                    KodeGudang = (gudang.SelectedItem as FilterOption)?.Kode ?? "GD01",
+                    NoFaktur = string.IsNullOrWhiteSpace(noFaktur.Text) ? null : noFaktur.Text.Trim(),
+                    CaraBayar = caraBayar.SelectedItem?.ToString(),
+                    Potongan = double.IsNaN(potongan.Value) || potongan.Value <= 0 ? null : (decimal)potongan.Value,
+                    BiayaLain = double.IsNaN(biayaLain.Value) || biayaLain.Value <= 0 ? null : (decimal)biayaLain.Value,
+                    JmlBayar = double.IsNaN(jmlBayar.Value) || jmlBayar.Value <= 0 ? null : (decimal)jmlBayar.Value,
+                    Catatan = string.IsNullOrWhiteSpace(catatan.Text) ? null : catatan.Text.Trim()
+                });
+                if (!res.Success) ViewModel.ErrorMessage = res.Error ?? "Gagal menerima PO.";
+                else
+                {
+                    ViewModel.StatusMessage = $"PO {row.Nomor} berhasil diterima.";
+                    await ViewModel.LoadCommand.ExecuteAsync(null);
+                }
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

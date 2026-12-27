@@ -353,22 +353,30 @@
                         <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Dibayar" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailDibayar, Mode=OneWay}" /></Grid>
                         <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Kembalian" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailKembali, Mode=OneWay}" /></Grid>
 
-                        <Grid Margin="0,4,0,0" ColumnSpacing="6">
+                        <Grid Margin="0,4,0,0" ColumnSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button Click="PrintReceiptPdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Cetak ulang struk thermal 80mm PDF">
+                                <TextBlock FontSize="11" Text="Struk PDF" />
+                            </Button>
+                            <Button Grid.Column="1" Click="PrintInvoicePdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Cetak / buka Faktur Penjualan A4 PDF">
+                                <TextBlock FontSize="11" Text="Faktur A4" />
+                            </Button>
+                            <Button Grid.Column="2" Click="PrintDeliveryNotePdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Cetak / buka Surat Jalan PDF (tanpa harga)">
+                                <TextBlock FontSize="11" Text="Surat Jalan" />
+                            </Button>
+                        </Grid>
+                        <Grid ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Button Click="PrintReceiptPdf_Click" HorizontalAlignment="Stretch" ToolTipService.ToolTip="Cetak ulang struk / bukti retur ke PDF">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE749;" />
-                                    <TextBlock FontSize="12" Text="Cetak PDF" />
-                                </StackPanel>
-                            </Button>
-                            <Button Grid.Column="1" Click="ReturnSale_Click" ToolTipService.ToolTip="Buat retur penjualan dari nota ini" Visibility="{x:Bind ViewModel.DetailCanReturn, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <TextBlock FontSize="12" Text="Retur" />
-                            </Button>
+                            <Button HorizontalAlignment="Stretch" Click="PayDetail_Click" Content="Bayar Cicilan" Style="{StaticResource SuccessButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanPay, Mode=OneWay}" />
+                            <Button Grid.Column="1" Click="ReturnSale_Click" Content="Retur" Style="{StaticResource DangerButtonStyle}" ToolTipService.ToolTip="Buat retur penjualan dari nota ini" Visibility="{x:Bind ViewModel.DetailCanReturn, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </Grid>
-                        <Button HorizontalAlignment="Stretch" Click="PayDetail_Click" Content="Bayar Cicilan" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanPay, Mode=OneWay}" />
                     </StackPanel>
                 </Grid>
             </Border>

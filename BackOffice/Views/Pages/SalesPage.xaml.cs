@@ -87,12 +87,59 @@ public sealed partial class SalesPage : Page
             if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
             var path = await ViewModel.DownloadReceiptPdfAsync(ViewModel.DetailNotrans);
             if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
-    
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "SalesPage.PrintReceiptPdf_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private async void PrintInvoicePdf_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
+            var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+            var res = await api.DownloadSaleInvoicePdfAsync(ViewModel.DetailNotrans, "a4");
+            if (!res.Success || res.Data is not { Length: > 0 })
+            {
+                ViewModel.ErrorMessage = res.Error ?? "Gagal mengunduh Faktur A4 PDF.";
+                return;
+            }
+            var p = Path.Combine(Path.GetTempPath(), $"Faktur_{ViewModel.DetailNotrans}.pdf");
+            await File.WriteAllBytesAsync(p, res.Data);
+            PrinterPrintHelper.OpenPdf(p);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.PrintInvoicePdf_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private async void PrintDeliveryNotePdf_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
+            var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+            var res = await api.DownloadSaleDeliveryNotePdfAsync(ViewModel.DetailNotrans, "a4");
+            if (!res.Success || res.Data is not { Length: > 0 })
+            {
+                ViewModel.ErrorMessage = res.Error ?? "Gagal mengunduh Surat Jalan PDF.";
+                return;
+            }
+            var p = Path.Combine(Path.GetTempPath(), $"SuratJalan_{ViewModel.DetailNotrans}.pdf");
+            await File.WriteAllBytesAsync(p, res.Data);
+            PrinterPrintHelper.OpenPdf(p);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.PrintDeliveryNotePdf_Click failed");
             ViewModel.ErrorMessage = ex.Message;
         }
     }
@@ -120,21 +167,35 @@ public sealed partial class SalesPage : Page
                 controls.Add((it, chk, qty));
             }
 
+            var refundCombo = new ComboBox { Header = "Metode Refund", HorizontalAlignment = HorizontalAlignment.Stretch, SelectedIndex = 0 };
+            refundCombo.Items.Add("Tunai");
+            refundCombo.Items.Add("Potong Piutang");
+            refundCombo.Items.Add("Saldo Pelanggan");
+            refundCombo.Items.Add("Tukar Barang");
+            var tglPicker = new DatePicker { Header = "Tanggal Retur", Date = DateTimeOffset.Now };
+            var root = new StackPanel { Spacing = 8, Children = { refundCombo, tglPicker, list } };
+
             var dlg = new ContentDialog
             {
                 XamlRoot = XamlRoot,
                 Title = $"Buat Retur — {ViewModel.DetailNotrans}",
-                Content = new ScrollViewer { MaxHeight = 380, Content = list },
+                Content = new ScrollViewer { MaxHeight = 420, Content = root },
                 PrimaryButtonText = "Simpan Retur",
                 CloseButtonText = "Batal"
             };
-            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
             {
                 var reqItems = controls.Where(c => c.Chk.IsChecked == true)
                     .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
                     .ToList();
                 if (reqItems.Count == 0) return;
-                await ViewModel.CreateReturnFromSaleAsync(new SaleReturnRequest { NoRefPenjualan = ViewModel.DetailNotrans, Items = reqItems });
+                await ViewModel.CreateReturnFromSaleAsync(new SaleReturnRequest
+                {
+                    NoRefPenjualan = ViewModel.DetailNotrans,
+                    MetodeRefund = refundCombo.SelectedItem?.ToString() ?? "Tunai",
+                    TglRetur = tglPicker.Date.Date,
+                    Items = reqItems
+                });
             }
     
         }
