@@ -479,6 +479,22 @@ public sealed class ScannedItemDto
     public decimal StokAkhir { get; set; }
     public int Aktif { get; set; } = 1;
     public string? Gambar { get; set; }
+    public List<PriceLevelDto>? Levels { get; set; }
+    public List<PriceTierDto>? Tiers { get; set; }
+}
+
+public sealed class PriceLevelDto
+{
+    public int Level { get; set; }
+    public decimal Harga { get; set; }
+    public decimal MinQty { get; set; }
+}
+
+public sealed class PriceTierDto
+{
+    public decimal QtyDari { get; set; }
+    public decimal QtySampai { get; set; }
+    public decimal Harga { get; set; }
 }
 
 public sealed class UnitConversionRequest
@@ -576,6 +592,7 @@ public sealed class ReceiveOrderRequest
     public int? JmlCicilan { get; set; }
     public DateTime? TglJatuhTempo { get; set; }
     public string? Catatan { get; set; }
+    public List<PurchaseItemRequest>? Items { get; set; }
 }
 
 public sealed class BatchPayItemDto
@@ -753,6 +770,23 @@ public sealed class AiAnalystChatResponseDto
     public List<string> Sources { get; set; } = [];
 }
 
+public sealed class ReceiptItemCandidateDto
+{
+    public string KodeBarang { get; set; } = string.Empty;
+    public string NamaBarang { get; set; } = string.Empty;
+    public string Satuan { get; set; } = "PCS";
+    public decimal HrgBeli { get; set; }
+    public decimal HrgJual { get; set; }
+    public int Score { get; set; }
+}
+
+public sealed class ReceiptSupplierCandidateDto
+{
+    public string KodePemasok { get; set; } = string.Empty;
+    public string NamaPemasok { get; set; } = string.Empty;
+    public int Score { get; set; }
+}
+
 public sealed class ReceiptParsedItemDto
 {
     public string RawName { get; set; } = string.Empty;
@@ -760,6 +794,7 @@ public sealed class ReceiptParsedItemDto
     public decimal Qty { get; set; }
     public string Unit { get; set; } = "PCS";
     public decimal UnitPrice { get; set; }
+    public decimal DiscPercent { get; set; }
     public decimal DiscountRp { get; set; }
     public decimal Subtotal { get; set; }
     public string? MatchedKodeBarang { get; set; }
@@ -767,17 +802,69 @@ public sealed class ReceiptParsedItemDto
     public decimal? CurrentHrgBeli { get; set; }
     public decimal? CurrentHrgJual { get; set; }
     public bool IsNewItem { get; set; }
+    public string MatchStatus { get; set; } = "new";
+    public int MatchScore { get; set; }
+    public List<ReceiptItemCandidateDto>? Candidates { get; set; }
 }
 
 public sealed class ReceiptParseResponseDto
 {
     public string? SupplierName { get; set; }
+    public string? SupplierAddress { get; set; }
+    public string? SupplierPhone { get; set; }
+    public string? MatchedKodePemasok { get; set; }
+    public string? MatchedNamaPemasok { get; set; }
+    public bool IsNewSupplier { get; set; }
+    public int SupplierMatchScore { get; set; }
+    public List<ReceiptSupplierCandidateDto>? SupplierCandidates { get; set; }
     public string? InvoiceNumber { get; set; }
     public string? InvoiceDate { get; set; }
+    public string? CaraBayar { get; set; }
+    public decimal BiayaLain { get; set; }
+    public decimal Bayar { get; set; }
+    public string? JatuhTempo { get; set; }
     public decimal GrandTotal { get; set; }
     public decimal DiscountTotal { get; set; }
     public string RawJson { get; set; } = string.Empty;
     public List<ReceiptParsedItemDto> Items { get; set; } = [];
+}
+
+public sealed class EnsureReceiptNewItemRequestDto
+{
+    public string TempId { get; set; } = string.Empty;
+    public string NamaBarang { get; set; } = string.Empty;
+    public string? Barcode { get; set; }
+    public string? Satuan { get; set; }
+    public decimal HrgBeli { get; set; }
+    public decimal? HrgJual { get; set; }
+}
+
+public sealed class EnsureReceiptMastersRequestDto
+{
+    public bool CreateSupplier { get; set; }
+    public string? SupplierName { get; set; }
+    public string? SupplierAddress { get; set; }
+    public string? SupplierPhone { get; set; }
+    public string? ExistingKodePemasok { get; set; }
+    public List<EnsureReceiptNewItemRequestDto> NewItems { get; set; } = [];
+}
+
+public sealed class EnsureReceiptCreatedItemDto
+{
+    public string TempId { get; set; } = string.Empty;
+    public string KodeBarang { get; set; } = string.Empty;
+    public string NamaBarang { get; set; } = string.Empty;
+    public decimal HrgBeli { get; set; }
+    public decimal HrgJual { get; set; }
+    public string Satuan { get; set; } = "PCS";
+}
+
+public sealed class EnsureReceiptMastersResponseDto
+{
+    public string? KodePemasok { get; set; }
+    public string? NamaPemasok { get; set; }
+    public bool SupplierCreated { get; set; }
+    public List<EnsureReceiptCreatedItemDto> CreatedItems { get; set; } = [];
 }
 
 // ==================== ADMIN ====================

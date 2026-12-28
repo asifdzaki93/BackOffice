@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   
   <PropertyGroup>
     <!-- General Properties -->
@@ -18,14 +18,14 @@
     <Description>Aplikasi BackOffice SIMPOS berbasis WinUI 3</Description>
     <Company>SIMPOS</Company>
     <Authors>SIMPOS Team</Authors>
-    <Copyright>Copyright Â© 2026 SIMPOS</Copyright>
+    <Copyright>Copyright Ã‚Â© 2026 SIMPOS</Copyright>
     <!-- Package Properties -->
     <PackageIcon Condition="'$(Configuration)'=='Debug'">Assets\Debug\PackageIcon.png</PackageIcon>
     <PackageIcon Condition="'$(Configuration)'=='Release'">Assets\Release\PackageIcon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <NeutralLanguage>id-ID</NeutralLanguage>
     <!-- Versioning -->
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <!-- Target Settings -->
     <Platforms>x86;x64;arm64</Platforms>
     <TargetFramework>net8.0-windows10.0.22621.0</TargetFramework>
@@ -126,5 +126,6 @@
   </ItemGroup>
   
 </Project>
+
 
 

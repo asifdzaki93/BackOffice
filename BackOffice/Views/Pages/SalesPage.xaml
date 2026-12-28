@@ -41,6 +41,12 @@
             </SelectorBar>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Click="OpenNewReturn_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Buat retur penjualan baru" Visibility="{x:Bind ViewModel.IsSalesReturnsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE710;" />
+                        <TextBlock FontSize="12" Text="Buat Retur" />
+                    </StackPanel>
+                </Button>
                 <Button Command="{x:Bind ViewModel.LoadCommand}" Style="{StaticResource SubtleButtonStyle}" ToolTipService.ToolTip="Muat ulang data">
                     <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="15" Glyph="&#xE72C;" />
                 </Button>
@@ -377,6 +383,9 @@
                             <Button HorizontalAlignment="Stretch" Click="PayDetail_Click" Content="Bayar Cicilan" Style="{StaticResource SuccessButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanPay, Mode=OneWay}" />
                             <Button Grid.Column="1" Click="ReturnSale_Click" Content="Retur" Style="{StaticResource DangerButtonStyle}" ToolTipService.ToolTip="Buat retur penjualan dari nota ini" Visibility="{x:Bind ViewModel.DetailCanReturn, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </Grid>
+                        <Border Padding="10,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6" Visibility="{x:Bind ViewModel.DetailAlreadyFullyReturned, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <TextBlock HorizontalAlignment="Center" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Semua barang pada nota ini sudah diretur" />
+                        </Border>
                     </StackPanel>
                 </Grid>
             </Border>

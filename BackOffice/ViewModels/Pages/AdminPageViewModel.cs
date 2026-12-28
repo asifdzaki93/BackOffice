@@ -9,7 +9,7 @@ using BackOffice.Infrastructure.Helpers;
 
 namespace BackOffice.ViewModels.Pages;
 
-public sealed record AdminRowModel(string Col1, string Col2, string Col3, string Col4, bool ShowUserActions = false, DataRowItem? Raw = null);
+public sealed record AdminRowModel(string Col1, string Col2, string Col3, string Col4, bool ShowUserActions = false, DataRowItem? Raw = null, bool ShowRefActions = false);
 
 public partial class AdminPageViewModel : ObservableRecipient
 {
@@ -65,6 +65,38 @@ public partial class AdminPageViewModel : ObservableRecipient
     [ObservableProperty] private bool _tampilHrgGrosir;
     [ObservableProperty] private double _ppnPersen;
 
+    [ObservableProperty] private string _posisiCabang = "001-Pusat";
+    [ObservableProperty] private bool _proteksiDeleteKasir;
+    [ObservableProperty] private bool _simpanHrgJualBarang;
+    [ObservableProperty] private bool _updateJmlBarangSama = true;
+    [ObservableProperty] private bool _aktifPromo = true;
+    [ObservableProperty] private bool _tampilBhpTransaksi;
+    [ObservableProperty] private bool _aktifHargaBertingkat;
+    [ObservableProperty] private bool _aktifDualDisplay;
+    [ObservableProperty] private bool _hadiahMember;
+    [ObservableProperty] private bool _aktifLevel = true;
+    [ObservableProperty] private bool _hrgLevelDgnPersen;
+    [ObservableProperty] private bool _aktifAndroidOnline;
+    [ObservableProperty] private double _maxCari = 100;
+
+    [ObservableProperty] private string _prefikBeli = "PO";
+    [ObservableProperty] private string _prefikReturBeli = "PR";
+    [ObservableProperty] private string _prefikPetty = "PC";
+    [ObservableProperty] private string _prefikJual = "TS";
+    [ObservableProperty] private string _prefikReturJual = "TR";
+    [ObservableProperty] private string _prefikPenyesuaian = "PS";
+    [ObservableProperty] private string _prefikService = "SV";
+
+    // Utility Inventori checkboxes
+    [ObservableProperty] private bool _utilClearInitialStock;
+    [ObservableProperty] private bool _utilDeactivateZeroStock;
+    [ObservableProperty] private bool _utilActivateAllItems;
+    [ObservableProperty] private bool _utilRecalcMemberLevels;
+    [ObservableProperty] private bool _utilPurgeInactiveItems;
+    [ObservableProperty] private bool _utilSyncFinalStock;
+
+    [ObservableProperty] private byte[]? _companyLogoBytes;
+
     [ObservableProperty] private double _pembulatan;
     [ObservableProperty] private string _modePembulatan = "KEATAS";
     [ObservableProperty] private double _masaAktifMemberBulan = 12;
@@ -101,13 +133,17 @@ public partial class AdminPageViewModel : ObservableRecipient
     public bool CanSettings => _sessionService.HasMenuAccess("MN0147");
     public bool CanLogs => _sessionService.HasMenuAccess("MN0150");
     public bool CanMaintenance => _sessionService.HasAnyMenuAccess("MN0149", "MN0148", "MN0009");
+    public bool CanReferences => _sessionService.HasAnyMenuAccess("MN0071", "MN0072", "MN0073", "MN0074", "MN0075", "MN0076", "MN0077");
 
     public bool IsUsersTab => SelectedTabIndex == 0;
     public bool IsSettingsTab => SelectedTabIndex == 1;
     public bool IsLogsTab => SelectedTabIndex == 2;
     public bool IsMaintenanceTab => SelectedTabIndex == 3;
     public bool IsExcelTab => SelectedTabIndex == 4;
-    public bool IsListTab => SelectedTabIndex is 0 or 2 or 3;
+    public bool IsReferencesTab => SelectedTabIndex == 5;
+    public bool IsListTab => SelectedTabIndex is 0 or 2 or 3 or 5;
+
+    [ObservableProperty] private string _selectedRefEntity = "divisions";
 
     // ==================== EXCEL EXPORT / IMPORT STATE ====================
     [ObservableProperty] private int _excelFormatIndex; // 0 = xlsx, 1 = xls
@@ -148,6 +184,7 @@ public partial class AdminPageViewModel : ObservableRecipient
         OnPropertyChanged(nameof(IsLogsTab));
         OnPropertyChanged(nameof(IsMaintenanceTab));
         OnPropertyChanged(nameof(IsExcelTab));
+        OnPropertyChanged(nameof(IsReferencesTab));
         OnPropertyChanged(nameof(IsListTab));
         SortColumn = value == 3 ? "col3" : "col1";
         SortDescending = value is 2 or 3;
@@ -155,14 +192,20 @@ public partial class AdminPageViewModel : ObservableRecipient
         _ = LoadAsync();
     }
 
+    partial void OnSelectedRefEntityChanged(string value)
+    {
+        if (IsReferencesTab) _ = LoadAsync();
+    }
+
     private void ApplyTabHeaders(int tabIndex)
     {
-        ShowActionsHeader = tabIndex == 0;
+        ShowActionsHeader = tabIndex is 0 or 5;
         (Col1Header, Col2Header, Col3Header, Col4Header) = tabIndex switch
         {
             0 => ("ID User", "Nama Karyawan", "Level", "Status"),
             2 => ("Tanggal", "User", "No. Ref", "Aktivitas"),
             3 => ("Nama File", "Ukuran", "Waktu Dibuat", "Tipe"),
+            5 => ("Kode", "Nama Referensi", "Info / Biaya", "Status"),
             _ => ("Kolom 1", "Kolom 2", "Kolom 3", "Kolom 4")
         };
     }
@@ -197,6 +240,7 @@ public partial class AdminPageViewModel : ObservableRecipient
                 case 1: await LoadSettingsAsync(); break;
                 case 2: await LoadLogsAsync(); break;
                 case 3: await LoadBackupsAsync(); break;
+                case 5: await LoadReferencesAsync(); break;
             }
         }
         finally
@@ -291,9 +335,74 @@ public partial class AdminPageViewModel : ObservableRecipient
         TampilHrgGrosir = Flag(d, "tampilHrgGrosir");
         PpnPersen = Num(d, "ppnPersen", 0);
 
+        PosisiCabang = d.GetString("posisiCabang", "001-Pusat");
+        ProteksiDeleteKasir = Flag(d, "proteksiDeleteKasir");
+        SimpanHrgJualBarang = Flag(d, "simpanHrgJualBarang");
+        UpdateJmlBarangSama = Flag(d, "updateJmlBarangSama", true);
+        AktifPromo = Flag(d, "AKTIF_PROMO", true);
+        TampilBhpTransaksi = Flag(d, "tampilBhpTransaksi");
+        AktifHargaBertingkat = Flag(d, "aktifHargaBertingkat");
+        AktifDualDisplay = Flag(d, "aktifDualDisplay");
+        HadiahMember = Flag(d, "HADIAH_MEMBER");
+        AktifLevel = Flag(d, "AKTIF_LEVEL", true);
+        HrgLevelDgnPersen = Flag(d, "HRGLEVELDGNPERSEN");
+        AktifAndroidOnline = Flag(d, "aktifAndroidOnline");
+        MaxCari = Num(d, "maxCari", 100);
+
+        PrefikBeli = d.GetString("PREFIK_BELI", "PO");
+        PrefikReturBeli = d.GetString("PREFIK_RETUR_BELI", "PR");
+        PrefikPetty = d.GetString("PREFIK_PETTY", "PC");
+        PrefikJual = d.GetString("PREFIK_JUAL", "TS");
+        PrefikReturJual = d.GetString("PREFIK_RETUR_JUAL", "TR");
+        PrefikPenyesuaian = d.GetString("PREFIK_PENYESUAIAN", "PS");
+        PrefikService = d.GetString("PREFIK_SERVICE", "SV");
+
         Pembulatan = Num(d, "PEMBULATAN", 0);
         ModePembulatan = d.GetString("modePembulatan", "KEATAS");
         MasaAktifMemberBulan = Num(d, "masaAktifMemberBulan", 12);
+        _ = LoadCompanyLogoAsync();
+    }
+
+    public async Task LoadCompanyLogoAsync()
+    {
+        var res = await _apiClient.DownloadCompanyLogoAsync();
+        CompanyLogoBytes = res.Success && res.Data is { Length: > 0 } ? res.Data : null;
+    }
+
+    public async Task<bool> UploadCompanyLogoAsync(byte[] bytes, string fileName)
+    {
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            var res = await _apiClient.UploadCompanyLogoAsync(bytes, fileName);
+            if (!res.Success) { ErrorMessage = res.Error ?? "Gagal mengunggah logo."; return false; }
+            CompanyLogoBytes = bytes;
+            StatusMessage = "Logo perusahaan berhasil diperbarui.";
+            return true;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    public async Task<bool> DeleteCompanyLogoAsync()
+    {
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            var res = await _apiClient.DeleteCompanyLogoAsync();
+            if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menghapus logo."; return false; }
+            CompanyLogoBytes = null;
+            StatusMessage = "Logo perusahaan dihapus (PDF menggunakan monogram inisial).";
+            return true;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     private async Task LoadLogsAsync()
@@ -408,6 +517,26 @@ public partial class AdminPageViewModel : ObservableRecipient
             ["aktifMultiSatuan"] = AktifMultiSatuan ? "1" : "0",
             ["tampilHrgGrosir"] = TampilHrgGrosir ? "1" : "0",
             ["ppnPersen"] = (double.IsNaN(PpnPersen) ? 0 : PpnPersen).ToString(inv),
+            ["posisiCabang"] = PosisiCabang.Trim(),
+            ["proteksiDeleteKasir"] = ProteksiDeleteKasir ? "1" : "0",
+            ["simpanHrgJualBarang"] = SimpanHrgJualBarang ? "1" : "0",
+            ["updateJmlBarangSama"] = UpdateJmlBarangSama ? "1" : "0",
+            ["aktifPromo"] = AktifPromo ? "1" : "0",
+            ["tampilBhpTransaksi"] = TampilBhpTransaksi ? "1" : "0",
+            ["aktifHargaBertingkat"] = AktifHargaBertingkat ? "1" : "0",
+            ["aktifDualDisplay"] = AktifDualDisplay ? "1" : "0",
+            ["hadiahMember"] = HadiahMember ? "1" : "0",
+            ["aktifLevel"] = AktifLevel ? "1" : "0",
+            ["hrgLevelDgnPersen"] = HrgLevelDgnPersen ? "1" : "0",
+            ["aktifAndroidOnline"] = AktifAndroidOnline ? "1" : "0",
+            ["maxCari"] = ((int)(double.IsNaN(MaxCari) ? 100 : MaxCari)).ToString(inv),
+            ["prefikBeli"] = PrefikBeli.Trim(),
+            ["prefikReturBeli"] = PrefikReturBeli.Trim(),
+            ["prefikPetty"] = PrefikPetty.Trim(),
+            ["prefikJual"] = PrefikJual.Trim(),
+            ["prefikReturJual"] = PrefikReturJual.Trim(),
+            ["prefikPenyesuaian"] = PrefikPenyesuaian.Trim(),
+            ["prefikService"] = PrefikService.Trim(),
             ["pembulatan"] = (double.IsNaN(Pembulatan) ? 0 : Pembulatan).ToString(inv),
             ["modePembulatan"] = string.IsNullOrWhiteSpace(ModePembulatan) ? "KEATAS" : ModePembulatan.Trim(),
             ["masaAktifMemberBulan"] = ((int)(double.IsNaN(MasaAktifMemberBulan) ? 12 : MasaAktifMemberBulan)).ToString(inv)
@@ -432,6 +561,37 @@ public partial class AdminPageViewModel : ObservableRecipient
         var res = await _apiClient.PostAsync("/api/admin/recalc-kartu-stok");
         if (!res.Success) { ErrorMessage = res.Error ?? "Gagal rekalkulasi kartu stok."; return; }
         StatusMessage = "Rekalkulasi kartu stok selesai.";
+    }
+
+    public async Task<bool> RunInventoryUtilityAsync()
+    {
+        var actions = new List<string>();
+        if (UtilClearInitialStock) actions.Add("clear-initial-stock");
+        if (UtilDeactivateZeroStock) actions.Add("deactivate-zero-stock");
+        if (UtilActivateAllItems) actions.Add("activate-all-items");
+        if (UtilRecalcMemberLevels) actions.Add("recalc-member-levels");
+        if (UtilPurgeInactiveItems) actions.Add("purge-inactive-items");
+        if (UtilSyncFinalStock) actions.Add("sync-final-stock");
+
+        if (actions.Count == 0)
+        {
+            ErrorMessage = "Pilih minimal 1 aksi Utility Inventori.";
+            return false;
+        }
+
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            var res = await _apiClient.PostAsync("/api/admin/utility/inventory", new { actions });
+            if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menjalankan Utility Inventori."; return false; }
+            StatusMessage = $"Utility Inventori selesai ({actions.Count} aksi diproses & tercatat di USR_LOG).";
+            return true;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     [RelayCommand]
@@ -605,5 +765,73 @@ public partial class AdminPageViewModel : ObservableRecipient
         {
             IsBusy = false;
         }
+    }
+
+    private async Task LoadReferencesAsync()
+    {
+        var res = await _apiClient.GetRowsAsync($"/api/master/{SelectedRefEntity}");
+        if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat data referensi."; return; }
+
+        var idCulture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
+        var list = SortAdminRows(res.Data.Select(r =>
+        {
+            var kode = SelectedRefEntity switch
+            {
+                "divisions" => r.GetString("KODE_DIVISI"),
+                "groups" => r.GetString("KODE_KELOMPOK"),
+                "units" => r.GetString("KODE_SATUAN"),
+                "warehouses" => r.GetString("KODE_GUDANG"),
+                "racks" => r.GetString("KODE_RAK"),
+                "banks" => r.GetString("KODE_BANK"),
+                "branches" => r.GetString("KODE_CABANG"),
+                "services" => r.GetString("KODE_SERVICE"),
+                _ => "-"
+            };
+            var nama = SelectedRefEntity switch
+            {
+                "divisions" => r.GetString("NAMA_DIVISI"),
+                "groups" => r.GetString("NAMA_KELOMPOK"),
+                "units" => r.GetString("NAMA_SATUAN"),
+                "warehouses" => r.GetString("NAMA_GUDANG"),
+                "racks" => r.GetString("NAMA_RAK"),
+                "banks" => r.GetString("NAMA_BANK"),
+                "branches" => r.GetString("NAMA_CABANG"),
+                "services" => r.GetString("NAMA_SERVICE"),
+                _ => "-"
+            };
+            var extra = SelectedRefEntity switch
+            {
+                "groups" => r.GetString("KODE_DIVISI"),
+                "services" => $"Rp {r.GetDecimal("BIAYA").ToString("N0", idCulture)}",
+                _ => "-"
+            };
+            return new AdminRowModel(kode, nama, extra, "Aktif", ShowUserActions: false, Raw: r, ShowRefActions: true);
+        }).ToList());
+
+        var collection = new IncrementalLoadingCollection<AdminRowModel>((page, limit) =>
+        {
+            var slice = list.Skip((page - 1) * limit).Take(limit).ToList();
+            return Task.FromResult<(IReadOnlyList<AdminRowModel>, bool)>((slice, page * limit < list.Count));
+        }, pageSize: 50);
+        await collection.LoadMoreItemsAsync(50);
+        Rows = collection;
+    }
+
+    public async Task<bool> SaveReferenceAsync(string endpoint, object payload, string label)
+    {
+        var res = await _apiClient.PostAsync(endpoint, payload);
+        if (!res.Success) { ErrorMessage = res.Error ?? $"Gagal menyimpan {label}."; return false; }
+        StatusMessage = $"{label} berhasil disimpan.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> DeleteReferenceAsync(string kode)
+    {
+        var res = await _apiClient.DeleteAsync($"/api/master/{SelectedRefEntity}/{Uri.EscapeDataString(kode)}");
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menghapus referensi."; return false; }
+        StatusMessage = $"Referensi {kode} berhasil dihapus.";
+        await LoadAsync();
+        return true;
     }
 }

@@ -28,8 +28,6 @@
             </StackPanel>
             <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Orientation="Horizontal" Spacing="14">
                 <ToggleSwitch IsOn="{x:Bind ViewModel.Aktif, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
-                <CheckBox Content="Aktif Diskon" IsChecked="{x:Bind ViewModel.AktifDiskon, Mode=TwoWay}" />
-                <CheckBox Content="Aktif Poin" IsChecked="{x:Bind ViewModel.AktifPoin, Mode=TwoWay}" />
             </StackPanel>
         </Grid>
 
@@ -146,6 +144,10 @@
                             <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE74D;" />
                         </Button>
                     </Grid>
+                    <StackPanel Margin="0,6,0,0" Spacing="4">
+                        <CheckBox Content="Aktif Diskon" IsChecked="{x:Bind ViewModel.AktifDiskon, Mode=TwoWay}" />
+                        <CheckBox Content="Aktif Poin" IsChecked="{x:Bind ViewModel.AktifPoin, Mode=TwoWay}" />
+                    </StackPanel>
                 </StackPanel>
             </Grid>
         </Border>

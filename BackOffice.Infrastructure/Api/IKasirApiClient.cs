@@ -188,5 +188,11 @@ public interface IKasirApiClient
     Task<ApiResponse<AiStatusDto>> GetAiStatusAsync(CancellationToken ct = default);
     Task<ApiResponse<AiAnalystChatResponseDto>> AnalystChatAsync(AiAnalystChatRequestDto req, CancellationToken ct = default);
     Task<ApiResponse<ReceiptParseResponseDto>> ParseReceiptImagesAsync(IReadOnlyList<string> filePaths, CancellationToken ct = default);
+    Task<ApiResponse<EnsureReceiptMastersResponseDto>> EnsureReceiptMastersAsync(EnsureReceiptMastersRequestDto req, CancellationToken ct = default);
+
+    // Company Logo CRUD
+    Task<ApiResponse<byte[]>> DownloadCompanyLogoAsync(CancellationToken ct = default);
+    Task<ApiResponse<object>> UploadCompanyLogoAsync(byte[] bytes, string fileName, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteCompanyLogoAsync(CancellationToken ct = default);
 }
 

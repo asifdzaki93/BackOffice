@@ -29,9 +29,13 @@
     <Thickness x:Key="XXSmallTopMargin">0,4,0,0</Thickness>
     <Thickness x:Key="XXSmallLeftTopRightBottomMargin">4,4,4,4</Thickness>
 
+    <!--  Rounded Corner Overrides  -->
+    <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">6</CornerRadius>
+
     <!--  Navigation View  -->
     <Thickness x:Key="NavigationViewContentGridBorderThickness">1,1,0,0</Thickness>
-    <CornerRadius x:Key="NavigationViewContentGridCornerRadius">8,0,0,0</CornerRadius>
+    <CornerRadius x:Key="NavigationViewContentGridCornerRadius">12,0,0,0</CornerRadius>
     <Thickness x:Key="NavigationViewContentMargin">0,36,0,0</Thickness>
     <Thickness x:Key="NavigationViewHeaderMargin">24,16,0,0</Thickness>
     <Thickness x:Key="NavigationViewPageContentMargin">24,12,24,16</Thickness>

@@ -144,62 +144,29 @@ public sealed partial class SalesPage : Page
         }
     }
 
-    private async void ReturnSale_Click(object sender, RoutedEventArgs e)
+    private void OpenNewReturn_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var items = ViewModel.CurrentReturnableItems;
-            if (items.Count == 0) { ViewModel.ErrorMessage = "Semua barang pada nota ini sudah diretur."; return; }
-
-            var list = new StackPanel { Spacing = 8 };
-            var controls = new List<(SaleReturnableItem Item, CheckBox Chk, NumberBox Qty)>();
-            foreach (var it in items)
-            {
-                var chk = new CheckBox { Content = $"{it.NamaBarang} (maks {it.MaxQty:N0} {it.Satuan})", VerticalAlignment = VerticalAlignment.Center };
-                var qty = new NumberBox { Width = 96, Minimum = 1, Maximum = (double)it.MaxQty, Value = 1 };
-                var row = new Grid { ColumnSpacing = 8 };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.Children.Add(chk);
-                Grid.SetColumn(qty, 1);
-                row.Children.Add(qty);
-                list.Children.Add(row);
-                controls.Add((it, chk, qty));
-            }
-
-            var refundCombo = new ComboBox { Header = "Metode Refund", HorizontalAlignment = HorizontalAlignment.Stretch, SelectedIndex = 0 };
-            refundCombo.Items.Add("Tunai");
-            refundCombo.Items.Add("Potong Piutang");
-            refundCombo.Items.Add("Saldo Pelanggan");
-            refundCombo.Items.Add("Tukar Barang");
-            var tglPicker = new DatePicker { Header = "Tanggal Retur", Date = DateTimeOffset.Now };
-            var root = new StackPanel { Spacing = 8, Children = { refundCombo, tglPicker, list } };
-
-            var dlg = new ContentDialog
-            {
-                XamlRoot = XamlRoot,
-                Title = $"Buat Retur — {ViewModel.DetailNotrans}",
-                Content = new ScrollViewer { MaxHeight = 420, Content = root },
-                PrimaryButtonText = "Simpan Retur",
-                CloseButtonText = "Batal"
-            };
-            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
-            {
-                var reqItems = controls.Where(c => c.Chk.IsChecked == true)
-                    .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
-                    .ToList();
-                if (reqItems.Count == 0) return;
-                await ViewModel.CreateReturnFromSaleAsync(new SaleReturnRequest
-                {
-                    NoRefPenjualan = ViewModel.DetailNotrans,
-                    MetodeRefund = refundCombo.SelectedItem?.ToString() ?? "Tunai",
-                    TglRetur = tglPicker.Date.Date,
-                    Items = reqItems
-                });
-            }
-    
+            if (!ViewModel.CanReturnMenu) return;
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+                .NavigateTo(typeof(SalesReturnEntryPageViewModel).FullName!);
         }
-        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.OpenNewReturn_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private void ReturnSale_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans) || ViewModel.CurrentReturnableItems.Count == 0) return;
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+                .NavigateTo(typeof(SalesReturnEntryPageViewModel).FullName!, new SalesReturnEntryNavArgs(ViewModel.DetailNotrans));
+        }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "SalesPage.ReturnSale_Click failed");

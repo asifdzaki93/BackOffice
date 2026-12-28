@@ -46,12 +46,6 @@
                     PlaceholderText="Gudang"
                     Text="{x:Bind ViewModel.WarehouseCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     ToolTipService.ToolTip="Kode Gudang" />
-                <Button Click="Opname_Click" ToolTipService.ToolTip="Stok Opname / Penyesuaian" Visibility="{x:Bind ViewModel.CanOpname, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE9D5;" />
-                        <TextBlock FontSize="12" Text="Opname" />
-                    </StackPanel>
-                </Button>
                 <Button Click="WarehouseMut_Click" ToolTipService.ToolTip="Mutasi Antar Gudang" Visibility="{x:Bind ViewModel.CanWarehouseMut, Converter={StaticResource BoolToVisibilityConverter}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8AB;" />
@@ -66,6 +60,12 @@
                 </Button>
                 <Button Click="DeleteSelected_Click" ToolTipService.ToolTip="Hapus baris terpilih" Visibility="{x:Bind ViewModel.CanEditSelectedPromoOrVoucher, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <TextBlock FontSize="12" Text="Hapus" />
+                </Button>
+                <Button Click="OpenStockAdjustment_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Buka halaman Penyesuaian Stok &amp; Stock Opname" Visibility="{x:Bind ViewModel.CanOpname, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8FD;" />
+                        <TextBlock FontSize="12" Text="Stock Opname" />
+                    </StackPanel>
                 </Button>
                 <Button Click="Add_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Tambah data baru" Visibility="{x:Bind ViewModel.CanAddInTab, Mode=OneWay}">
                     <StackPanel Orientation="Horizontal" Spacing="6">

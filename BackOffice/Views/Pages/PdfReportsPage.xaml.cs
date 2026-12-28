@@ -42,7 +42,8 @@ public sealed partial class PdfReportsPage : Page
                 TargetPrinterCombo.SelectedItem = printers.FirstOrDefault(p => p.Equals(cfg.Document.Name, StringComparison.OrdinalIgnoreCase));
 
             await ViewModel.EnsureFiltersLoadedAsync();
-            if (!ViewModel.HasPdf)
+            var hasIncomingRequest = ViewModel.ConsumeAndApplyPendingNavigationRequest();
+            if (hasIncomingRequest || !ViewModel.HasPdf)
                 await ViewModel.GeneratePdfCommand.ExecuteAsync(null);
         }
         catch (Exception ex)

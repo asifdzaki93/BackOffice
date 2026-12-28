@@ -19,7 +19,7 @@ internal class DefaultActivationHandler(
     {
         _sessionService.Initialize();
         var targetPage = _sessionService.IsAuthenticated
-            ? typeof(HomePageViewModel).FullName!
+            ? BackOffice.ViewModels.Pages.NavShellPageViewModel.ResolveLandingPageViewModelName(_sessionService)
             : typeof(LoginPageViewModel).FullName!;
 
         _navigationService.NavigateTo(targetPage, args.Arguments, clearNavigation: true);

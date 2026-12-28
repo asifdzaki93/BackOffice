@@ -94,7 +94,32 @@ public partial class NavShellPageViewModel : ObservableRecipient, IDisposable
         CanViewReports = _sessionService.HasAnyMenuAccess(
             "MN0126", "MN0139", "MN0086", "MN0085", "MN0090", "MN0091", "MN0089", "MN0123", "MN0124", "MN0121", "MN0120", "MN0122", "MN0125", "MN0129");
         CanViewPdfReports = CanViewReports || CanViewSales;
-        CanViewAdmin = _sessionService.HasAnyMenuAccess("MN0146", "MN0147", "MN0150", "MN0149", "MN0148", "MN0009");
+        CanViewAdmin = _sessionService.HasAnyMenuAccess("MN0146", "MN0147", "MN0150", "MN0149", "MN0148", "MN0009", "MN0071", "MN0072", "MN0073", "MN0074", "MN0075", "MN0076", "MN0077");
+    }
+
+    /// <summary>
+    /// Menentukan halaman awal setelah autentikasi: Beranda Analitik jika punya hak laporan,
+    /// atau fallback ke modul pertama yang diizinkan untuk user non-admin.
+    /// </summary>
+    public static string ResolveLandingPageViewModelName(ISessionService sessionService)
+    {
+        if (sessionService.HasAnyMenuAccess(
+            "MN0126", "MN0139", "MN0086", "MN0085", "MN0090", "MN0091", "MN0089", "MN0123", "MN0124", "MN0121", "MN0120", "MN0122", "MN0125", "MN0129"))
+            return typeof(ReportsPageViewModel).FullName!;
+        if (sessionService.HasAnyMenuAccess(
+            "MN0066", "MN0067", "MN0068", "MN0069", "MN0070", "MN0071", "MN0072", "MN0073", "MN0074", "MN0075", "MN0076", "MN0077"))
+            return typeof(MasterPageViewModel).FullName!;
+        if (sessionService.HasAnyMenuAccess("MN0052", "MN0095", "MN0054", "MN0013"))
+            return typeof(SalesPageViewModel).FullName!;
+        if (sessionService.HasAnyMenuAccess("MN0026", "MN0027", "MN0057", "MN0059", "MN0028", "MN0031", "MN0113"))
+            return typeof(PurchasingPageViewModel).FullName!;
+        if (sessionService.HasAnyMenuAccess("MN0128", "MN0047", "MN0042", "MN0043", "MN0048", "MN0049"))
+            return typeof(InventoryPageViewModel).FullName!;
+        if (sessionService.HasAnyMenuAccess("MN0021", "MN0024", "MN0101"))
+            return typeof(FinancePageViewModel).FullName!;
+        if (sessionService.HasAnyMenuAccess("MN0146", "MN0147", "MN0150", "MN0149", "MN0148", "MN0009"))
+            return typeof(AdminPageViewModel).FullName!;
+        return typeof(TanyaDataAiPageViewModel).FullName!;
     }
 
     [RelayCommand]

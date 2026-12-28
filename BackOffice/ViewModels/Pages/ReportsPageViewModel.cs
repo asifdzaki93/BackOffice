@@ -53,8 +53,19 @@ public sealed record GroupFilterRecord(string Kode, string Nama, string KodeDivi
 public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
 {
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
+    private static readonly HashSet<string> PdfReportKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "profit-loss", "posisi-stok", "sales-by-hour", "sales-by-division",
+        "sales-by-payment", "sales-by-card", "sales-by-product",
+        "top-items", "top-revenue", "low-stock", "over-stock",
+        "zero-stock", "dead-stock", "stock-valuation",
+        "sales-by-group", "salesman-commission", "loyalty-redemptions",
+        "item-history", "service-orders", "expiring", "forecast", "consignment-sales"
+    };
+
     private readonly IKasirApiClient _apiClient;
     private readonly ISessionService _sessionService;
+    private readonly INavigationService _navigationService;
     private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _detailCts;
     private bool _divisionsLoaded;
@@ -108,7 +119,8 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
         new("service-orders", "Laporan Jasa / Service"),
         new("expiring", "Barang Akan Expired"),
         new("forecast", "Forecast & Reorder"),
-        new("sales-by-group", "Penjualan per Kelompok")
+        new("sales-by-group", "Penjualan per Kelompok"),
+        new("consignment-sales", "Penjualan & Settlement Konsinyasi")
     ];
 
     public IReadOnlyList<FilterOption> PeriodOptions { get; } =
@@ -145,6 +157,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
     [NotifyPropertyChangedFor(nameof(IsDeadStockDaysVisible))]
     [NotifyPropertyChangedFor(nameof(IsProductSalesReport))]
     [NotifyPropertyChangedFor(nameof(ShowLeftPanel))]
+    [NotifyPropertyChangedFor(nameof(HasPdfReport))]
     private FilterOption? _selectedReportOption;
 
     [ObservableProperty] private FilterOption? _selectedPeriodOption;
@@ -153,8 +166,8 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
     [NotifyPropertyChangedFor(nameof(SelectedCategoryKey))]
     private FilterOption? _selectedGroupOption;
     [ObservableProperty] private FilterOption? _selectedDeadStockDaysOption;
-    [ObservableProperty] private DateTimeOffset _fromDate = DateTimeOffset.Now.AddDays(-29);
-    [ObservableProperty] private DateTimeOffset _toDate = DateTimeOffset.Now;
+    [ObservableProperty] private DateTimeOffset _fromDate = DateTimeOffset.Now.Date;
+    [ObservableProperty] private DateTimeOffset _toDate = DateTimeOffset.Now.Date;
 
     // Filter khusus Penjualan per Produk
     [ObservableProperty]
@@ -263,35 +276,55 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
     public bool IsDateFilterVisible => SelectedReportKey is
         "profit-loss" or "sales-by-hour" or "sales-by-division" or
         "sales-by-payment" or "sales-by-card" or "sales-by-product" or
-        "top-items" or "top-revenue";
+        "top-items" or "top-revenue" or "sales-by-group" or
+        "salesman-commission" or "loyalty-redemptions" or "service-orders";
 
     public bool IsDivisionFilterVisible => SelectedReportKey is
         "profit-loss" or "posisi-stok" or "sales-by-product" or
         "top-items" or "top-revenue" or
         "low-stock" or "over-stock" or "zero-stock" or
-        "dead-stock" or "stock-valuation";
+        "dead-stock" or "stock-valuation" or "expiring" or "forecast";
 
     public bool IsGroupFilterVisible => IsDivisionFilterVisible;
     public bool ShowSecondaryFilterRow => IsDivisionFilterVisible || IsProductSalesReport || IsDeadStockDaysVisible;
-    public bool IsDeadStockDaysVisible => SelectedReportKey == "dead-stock";
+    public bool IsDeadStockDaysVisible => SelectedReportKey is "dead-stock" or "expiring";
     public bool ShowLeftPanel => (HasBreakdowns || HasCategoryPie) && !(IsProductSalesReport && IsProductDetailOpen);
 
     public bool CanExportCsv => true;
+    public bool HasPdfReport => PdfReportKeys.Contains(SelectedReportKey);
 
-    public ReportsPageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
+    public ReportsPageViewModel(IKasirApiClient apiClient, ISessionService sessionService, INavigationService navigationService)
     {
         _apiClient = apiClient;
         _sessionService = sessionService;
+        _navigationService = navigationService;
         UserLabel = _sessionService.CurrentUser?.NamaKaryawan ?? "Admin";
 
         _isInitializing = true;
-        SelectedReportOption = ReportOptions[0];
-        SelectedPeriodOption = PeriodOptions[2]; // 30 Hari
+        SelectedReportOption = ReportOptions.FirstOrDefault(r => r.Kode == "sales-by-product") ?? ReportOptions[0];
+        SelectedPeriodOption = PeriodOptions[0]; // Hari Ini
         SelectedDivisionOption = Divisions[0];
         SelectedGroupOption = Groups[0];
         SelectedDeadStockDaysOption = DeadStockDayOptions[0]; // 30 Hari
         ApplyColumnHeaders(SelectedReportKey);
         _isInitializing = false;
+    }
+
+    [RelayCommand]
+    private void OpenPdfReport()
+    {
+        if (!HasPdfReport) return;
+        var request = new PdfReportNavigationRequest(
+            ReportKey: SelectedReportKey,
+            PeriodKey: SelectedPeriodOption?.Kode ?? "today",
+            FromDate: FromDate,
+            ToDate: ToDate,
+            DivisionKey: SelectedDivisionOption?.Kode ?? string.Empty,
+            GroupKey: SelectedGroupOption?.Kode ?? string.Empty,
+            DeadStockDaysKey: SelectedDeadStockDaysOption?.Kode ?? "30",
+            SearchQuery: ProductSearchQuery?.Trim() ?? string.Empty,
+            IncludeZeroSales: IncludeZeroSales);
+        _navigationService.NavigateTo(typeof(PdfReportsPageViewModel).FullName!, request);
     }
 
     partial void OnSelectedReportOptionChanged(FilterOption? value)
@@ -718,6 +751,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             "expiring" => $"/api/reports/expiring?days={days}",
             "forecast" => $"/api/reports/forecast?lookbackDays={days}&leadTimeDays=7",
             "sales-by-group" => $"/api/reports/sales-by-group?from={from}&to={to}&limit={limit}",
+            "consignment-sales" => $"/api/purchasing/consignments?from={from}&to={to}",
             _ => $"/api/reports/profit-loss?from={from}&to={to}&{tail}{scopeQs}"
         };
     }
@@ -1013,6 +1047,9 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             case "sales-by-group":
                 SetHeaders("Kode", "Kelompok", "Qty", "Omzet", "", "", "", false, false, false);
                 break;
+            case "consignment-sales":
+                SetHeaders("SKU", "Barang", "Pemasok", "Terjual", "Hak Pemasok", "", "", true, false, false);
+                break;
             default:
                 SetHeaders("Kolom 1", "Kolom 2", "Kolom 3", "Kolom 4", "", "", "", false, false, false);
                 break;
@@ -1174,6 +1211,15 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             Rp(r.GetDecimal("TOTAL_OMZET")),
             "",
             ""),
+
+        "consignment-sales" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            r.GetString("NAMA_PEMASOK", r.GetString("KODE_PEMASOK")),
+            Num(r.GetDecimal("QTY_TERJUAL")),
+            Rp(r.GetDecimal("HAK_PEMASOK")),
+            "",
+            ShowCol5: true),
 
         "top-items" => new(
             $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",

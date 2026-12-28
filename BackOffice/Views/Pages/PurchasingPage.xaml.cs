@@ -87,6 +87,12 @@ public sealed partial class PurchasingPage : Page
     {
         try
         {
+            if (ViewModel.SelectedTabIndex == 4)
+            {
+                var cPath = await ViewModel.DownloadConsignmentPdfAsync();
+                if (!string.IsNullOrWhiteSpace(cPath)) PrinterPrintHelper.OpenPdf(cPath);
+                return;
+            }
             if (string.IsNullOrWhiteSpace(ViewModel.DetailNomor)) return;
             var path = await ViewModel.DownloadPurchasePdfAsync(ViewModel.DetailNomor);
             if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
@@ -100,14 +106,90 @@ public sealed partial class PurchasingPage : Page
         }
     }
 
+    private async void PrintConsignmentPdf_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = await ViewModel.DownloadConsignmentPdfAsync();
+            if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.PrintConsignmentPdf_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private async void ReceiveConsignment_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await ViewModel.EnsureSuppliersLoadedAsync();
+            var dlg = new ConsignmentEntryDialog(ViewModel.ApiClient, ViewModel.Suppliers, ViewModel.Warehouses, startInReturnMode: false) { XamlRoot = XamlRoot };
+            await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 900);
+            if (dlg.SavedSuccessfully)
+            {
+                ViewModel.StatusMessage = dlg.ResultMessage;
+                await ViewModel.LoadAsync();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.ReceiveConsignment_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private async void ReturnConsignment_Click(object sender, RoutedEventArgs e)
+    {
+        await ShowReturnConsignmentDialogAsync(ViewModel.GetSelectedRow());
+    }
+
+    private async void ReturnConsignmentDetail_Click(object sender, RoutedEventArgs e)
+    {
+        await ShowReturnConsignmentDialogAsync(ViewModel.GetSelectedRow());
+    }
+
+    private async Task ShowReturnConsignmentDialogAsync(PurchasingRowModel? row)
+    {
+        try
+        {
+            await ViewModel.EnsureSuppliersLoadedAsync();
+            var presetSup = row?.Raw.GetString("KODE_PEMASOK", "");
+            var presetItem = row?.Nomor;
+            var dlg = new ConsignmentEntryDialog(ViewModel.ApiClient, ViewModel.Suppliers, ViewModel.Warehouses, startInReturnMode: true, presetSupplierCode: presetSup, presetItemCode: presetItem) { XamlRoot = XamlRoot };
+            await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 900);
+            if (dlg.SavedSuccessfully)
+            {
+                ViewModel.StatusMessage = dlg.ResultMessage;
+                ViewModel.IsDetailOpen = false;
+                await ViewModel.LoadAsync();
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.ShowReturnConsignmentDialogAsync failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             switch (ViewModel.SelectedTabIndex)
             {
-                case 0: await ShowPurchaseDialogAsync(); break;
-                case 2: await ShowReturnDialogAsync(); break;
+                case 0:
+                    Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+                        .NavigateTo(typeof(PurchaseEntryPageViewModel).FullName!);
+                    break;
+                case 2:
+                    Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+                        .NavigateTo(typeof(PurchaseReturnEntryPageViewModel).FullName!);
+                    break;
                 case 3: await ShowGiroDialogAsync(); break;
             }
     
@@ -120,46 +202,15 @@ public sealed partial class PurchasingPage : Page
         }
     }
 
-    private async void ReceivePoDetail_Click(object sender, RoutedEventArgs e)
+    private void ReceivePoDetail_Click(object sender, RoutedEventArgs e)
     {
         try
         {
             var row = ViewModel.GetSelectedRow();
             if (row is null) return;
-            var gudang = new ComboBox { Header = "Gudang Tujuan", ItemsSource = ViewModel.Warehouses, SelectedIndex = 0, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
-            var noFaktur = new TextBox { Header = "No. Faktur Supplier (opsional)" };
-            var caraBayar = new ComboBox { Header = "Cara Bayar", SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
-            caraBayar.Items.Add("Tunai");
-            caraBayar.Items.Add("Kredit");
-            caraBayar.Items.Add("Transfer");
-            var potongan = new NumberBox { Header = "Potongan (Rp)", Minimum = 0, Value = 0 };
-            var biayaLain = new NumberBox { Header = "Biaya Lain (Rp)", Minimum = 0, Value = 0 };
-            var jmlBayar = new NumberBox { Header = "Jumlah Dibayar (Rp, opsional)", Minimum = 0, Value = 0 };
-            var catatan = new TextBox { Header = "Catatan Penerimaan" };
-            var panel = new StackPanel { Spacing = 8, Children = { gudang, noFaktur, caraBayar, potongan, biayaLain, jmlBayar, catatan } };
-            var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Terima PO: {row.Nomor}", Content = panel, PrimaryButtonText = "Terima Barang", CloseButtonText = "Batal" };
-            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog, 460) == ContentDialogResult.Primary)
-            {
-                var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
-                var res = await api.ReceiveOrderWithBodyAsync(row.Nomor, new ReceiveOrderRequest
-                {
-                    KodeGudang = (gudang.SelectedItem as FilterOption)?.Kode ?? "GD01",
-                    NoFaktur = string.IsNullOrWhiteSpace(noFaktur.Text) ? null : noFaktur.Text.Trim(),
-                    CaraBayar = caraBayar.SelectedItem?.ToString(),
-                    Potongan = double.IsNaN(potongan.Value) || potongan.Value <= 0 ? null : (decimal)potongan.Value,
-                    BiayaLain = double.IsNaN(biayaLain.Value) || biayaLain.Value <= 0 ? null : (decimal)biayaLain.Value,
-                    JmlBayar = double.IsNaN(jmlBayar.Value) || jmlBayar.Value <= 0 ? null : (decimal)jmlBayar.Value,
-                    Catatan = string.IsNullOrWhiteSpace(catatan.Text) ? null : catatan.Text.Trim()
-                });
-                if (!res.Success) ViewModel.ErrorMessage = res.Error ?? "Gagal menerima PO.";
-                else
-                {
-                    ViewModel.StatusMessage = $"PO {row.Nomor} berhasil diterima.";
-                    await ViewModel.LoadCommand.ExecuteAsync(null);
-                }
-            }
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+                .NavigateTo(typeof(PurchaseEntryPageViewModel).FullName!, new PurchaseEntryNavArgs(row.Nomor));
         }
-        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "PurchasingPage.ReceivePoDetail_Click failed");
@@ -245,11 +296,23 @@ public sealed partial class PurchasingPage : Page
             string kdPemasok = row.Raw.GetString("KODE_PEMASOK");
             if (string.IsNullOrWhiteSpace(kdPemasok)) kdPemasok = row.Pihak;
 
-            var nomBox = new NumberBox { Header = "Nominal Settlement (Rp)", Minimum = 1, Value = (double)(row.Raw.GetDecimal("STOK_KELUAR") * row.Raw.GetDecimal("HRG_BELI")) };
+            decimal hakPemasok = row.Raw.GetDecimal("HAK_PEMASOK");
+            decimal sudahDibayar = row.Raw.GetDecimal("SUDAH_DIBAYAR");
+            decimal defaultNom = hakPemasok > 0m
+                ? Math.Max(0m, hakPemasok - sudahDibayar)
+                : Math.Max(0m, row.Raw.GetDecimal("QTY_TERJUAL") * row.Raw.GetDecimal("HRG_BELI"));
+            var infoTxt = new TextBlock
+            {
+                Text = $"Hak Item: Rp {hakPemasok:N0} · Sudah Dibayar (Pemasok): Rp {sudahDibayar:N0}",
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = 0.8,
+                FontSize = 12
+            };
+            var nomBox = new NumberBox { Header = "Nominal Settlement (Rp)", Minimum = 1, Value = (double)(defaultNom > 0m ? defaultNom : 0m) };
             var kasBox = new ComboBox { Header = "Kelompok Kas", HorizontalAlignment = HorizontalAlignment.Stretch };
             kasBox.Items.Add("Kantor"); kasBox.Items.Add("Bank"); kasBox.SelectedIndex = 0;
             var ketBox = new TextBox { Header = "Keterangan", PlaceholderText = $"Settlement konsinyasi {row.Nomor}" };
-            var panel = new StackPanel { Spacing = 8, Children = { nomBox, kasBox, ketBox } };
+            var panel = new StackPanel { Spacing = 8, Children = { infoTxt, nomBox, kasBox, ketBox } };
 
             var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Settlement Konsinyasi — {kdPemasok}", Content = panel, PrimaryButtonText = "Catat Settlement", CloseButtonText = "Batal" };
             if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
@@ -267,40 +330,14 @@ public sealed partial class PurchasingPage : Page
         }
     }
 
-    private async void ReturnPurchase_Click(object sender, RoutedEventArgs e)
+    private void ReturnPurchase_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var items = ViewModel.CurrentReturnableItems;
-            if (items.Count == 0) { ViewModel.ErrorMessage = "Tidak ada barang yang dapat diretur pada transaksi ini."; return; }
-            var list = new StackPanel { Spacing = 8 };
-            var controls = new List<(PurchaseReturnableItem Item, CheckBox Chk, NumberBox Qty)>();
-            foreach (var it in items)
-            {
-                var chk = new CheckBox { Content = $"{it.NamaBarang} (maks {it.MaxQty:N0} {it.Satuan})", VerticalAlignment = VerticalAlignment.Center };
-                var qty = new NumberBox { Width = 96, Minimum = 1, Maximum = (double)it.MaxQty, Value = 1 };
-                var row = new Grid { ColumnSpacing = 8 };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.Children.Add(chk);
-                Grid.SetColumn(qty, 1);
-                row.Children.Add(qty);
-                list.Children.Add(row);
-                controls.Add((it, chk, qty));
-            }
-            var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = $"Retur Pembelian — {ViewModel.DetailNomor}", Content = new ScrollViewer { MaxHeight = 380, Content = list }, PrimaryButtonText = "Simpan Retur", CloseButtonText = "Batal" };
-            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
-            {
-                var reqItems = controls.Where(c => c.Chk.IsChecked == true)
-                    .Select(c => new QtyItemRequest { KodeBarang = c.Item.KodeBarang, Qty = Math.Clamp((decimal)(double.IsNaN(c.Qty.Value) ? 1 : c.Qty.Value), 1, c.Item.MaxQty) })
-                    .ToList();
-                if (reqItems.Count == 0) return;
-                var wh = ViewModel.Warehouses.FirstOrDefault()?.Kode ?? "GD01";
-                await ViewModel.CreateReturnAsync(new PurchaseReturnRequest { NoRefPembelian = ViewModel.DetailNomor, KodeGudang = wh, Items = reqItems });
-            }
-    
+            if (string.IsNullOrWhiteSpace(ViewModel.DetailNomor)) return;
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+                .NavigateTo(typeof(PurchaseReturnEntryPageViewModel).FullName!, new PurchaseReturnEntryNavArgs(ViewModel.DetailNomor));
         }
-        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "PurchasingPage.ReturnPurchase_Click failed");
@@ -314,17 +351,21 @@ public sealed partial class PurchasingPage : Page
         {
             var row = ViewModel.GetSelectedRow();
             if (row is null) return;
-            var ke = new NumberBox { Header = "Cicilan Ke", Value = 1, Minimum = 1 };
-            var bayar = new NumberBox { Header = "Jumlah Bayar", Value = (double)row.Raw.GetDecimal("JML_SALDO") };
-            var ket = new TextBox { Header = "Keterangan", PlaceholderText = "Opsional" };
-            var panel = new StackPanel { Spacing = 8, Children = { ke, bayar, ket } };
-
-            var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = $"Bayar Hutang: {row.Nomor}", Content = panel, PrimaryButtonText = "Bayar", CloseButtonText = "Batal" };
-            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
+            await ViewModel.EnsureSuppliersLoadedAsync();
+            var presetSup = row.Raw.GetString("KODE_PEMASOK", "");
+            if (string.IsNullOrWhiteSpace(presetSup))
             {
-                await ViewModel.PayPayableAsync(row.Nomor, new InstallmentPayRequest { SetoranKe = (int)ke.Value, JmlBayar = (decimal)bayar.Value, Keterangan = ket.Text.Trim() });
+                var match = ViewModel.Suppliers.FirstOrDefault(s => !string.IsNullOrWhiteSpace(s.Kode) && string.Equals(s.Nama, row.Pihak, StringComparison.OrdinalIgnoreCase));
+                presetSup = match?.Kode;
             }
-    
+            var dlg = new DebtPaymentDialog(ViewModel.ApiClient, ViewModel.Suppliers, ViewModel.UserLabel, presetSup, row.Nomor) { XamlRoot = XamlRoot };
+            await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 960);
+            if (dlg.SavedSuccessfully)
+            {
+                ViewModel.StatusMessage = dlg.ResultMessage;
+                ViewModel.IsDetailOpen = false;
+                await ViewModel.LoadAsync();
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -339,60 +380,14 @@ public sealed partial class PurchasingPage : Page
         try
         {
             await ViewModel.EnsureSuppliersLoadedAsync();
-            var supList = ViewModel.Suppliers.Where(s => !string.IsNullOrEmpty(s.Kode)).ToList();
-            if (supList.Count == 0) return;
-
-            var supCombo = new ComboBox { Header = "Pilih Pemasok", ItemsSource = supList, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
-            var rowsPanel = new StackPanel { Spacing = 6 };
-            var totalText = new TextBlock { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Pilih pemasok untuk memuat hutang belum lunas." };
-            var selectedItems = new List<(string Notrans, int Ke, CheckBox Chk, NumberBox Amt)>();
-
-            supCombo.SelectionChanged += async (_, _) =>
+            var presetSup = ViewModel.SelectedSupplierOption?.Kode;
+            var dlg = new DebtPaymentDialog(ViewModel.ApiClient, ViewModel.Suppliers, ViewModel.UserLabel, presetSup) { XamlRoot = XamlRoot };
+            await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 960);
+            if (dlg.SavedSuccessfully)
             {
-                rowsPanel.Children.Clear();
-                selectedItems.Clear();
-                if (supCombo.SelectedItem is not FilterOption sup) return;
-                var res = await ViewModel.ApiClient.GetRowsAsync($"/api/purchasing/payables/by-supplier/{Uri.EscapeDataString(sup.Kode)}");
-                if (!res.Success || res.Data is null || res.Data.Count == 0)
-                {
-                    totalText.Text = "Tidak ada cicilan hutang belum lunas untuk pemasok ini.";
-                    return;
-                }
-                decimal sum = 0;
-                foreach (var r in res.Data)
-                {
-                    var no = r.GetString("NOTRANS");
-                    int ke = r.GetInt("SETORANKE");
-                    var kurang = r.GetDecimal("KEKURANGAN");
-                    var jth = r.GetString("TGLSETOR").Split('T')[0];
-                    sum += kurang;
-                    var chk = new CheckBox { Content = $"{no} · Ke-{ke} (Jth {jth})", IsChecked = true, VerticalAlignment = VerticalAlignment.Center };
-                    var amt = new NumberBox { Width = 125, Minimum = 0, Value = (double)kurang };
-                    var g = new Grid { ColumnSpacing = 8 };
-                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                    g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                    g.Children.Add(chk);
-                    Grid.SetColumn(amt, 1);
-                    g.Children.Add(amt);
-                    rowsPanel.Children.Add(g);
-                    selectedItems.Add((no, ke, chk, amt));
-                }
-                totalText.Text = $"Total Kekurangan: Rp {sum.ToString("N0", IdCulture)} ({res.Data.Count} cicilan)";
-            };
-
-            var body = new StackPanel { Spacing = 10, MinWidth = 460, Children = { supCombo, totalText, new ScrollViewer { MaxHeight = 320, Content = rowsPanel } } };
-            var dlg = new ContentDialog { XamlRoot = XamlRoot, Title = "Pelunasan Hutang Multi-Faktur", Content = body, PrimaryButtonText = "Bayar Terpilih", CloseButtonText = "Tutup" };
-            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
-            {
-                var payload = selectedItems.Where(x => x.Chk.IsChecked == true && !double.IsNaN(x.Amt.Value) && x.Amt.Value > 0)
-                    .Select(x => new { notrans = x.Notrans, setoranKe = x.Ke, jmlBayar = (decimal)x.Amt.Value, potongan = 0m, keterangan = "Pelunasan multi-faktur" })
-                    .ToList();
-                if (payload.Count == 0) return;
-                var res = await ViewModel.ApiClient.PostAsync("/api/purchasing/payables/batch-pay", new { items = payload });
-                if (res.Success) { ViewModel.StatusMessage = $"{payload.Count} cicilan hutang berhasil dibayar (USR_LOG)."; await ViewModel.LoadAsync(); }
-                else ViewModel.ErrorMessage = res.Error ?? "Gagal memproses pelunasan.";
+                ViewModel.StatusMessage = dlg.ResultMessage;
+                await ViewModel.LoadAsync();
             }
-    
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -406,24 +401,43 @@ public sealed partial class PurchasingPage : Page
     {
         await ViewModel.EnsureSuppliersLoadedAsync();
         var supList = ViewModel.Suppliers.Where(s => !string.IsNullOrEmpty(s.Kode)).ToList();
-        var isPo = new CheckBox { Content = "Simpan sebagai Purchase Order (PO Menunggu)", IsChecked = true };
+
+        var modeCombo = new ComboBox { Header = "Jenis Transaksi", SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+        modeCombo.Items.Add("Order Pembelian (PO — Belum Tambah Stok)");
+        modeCombo.Items.Add("Penerimaan Barang / Pembelian (Tambah Stok)");
+
         var pemasok = new ComboBox { Header = "Pemasok", ItemsSource = supList, DisplayMemberPath = "Nama", HorizontalAlignment = HorizontalAlignment.Stretch };
         if (supList.Count > 0) pemasok.SelectedIndex = 0;
         var gudang = new ComboBox { Header = "Gudang", ItemsSource = ViewModel.Warehouses, DisplayMemberPath = "Nama", SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
-        var caraBayar = new ComboBox { Header = "Cara Bayar", SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
+
+        var noFakturBox = new TextBox { Header = "No. Faktur Supplier", PlaceholderText = "Opsional", Visibility = Visibility.Collapsed };
+        var caraBayar = new ComboBox { Header = "Cara Bayar", SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch, Visibility = Visibility.Collapsed };
         caraBayar.Items.Add("Tunai"); caraBayar.Items.Add("Kredit"); caraBayar.Items.Add("Transfer");
+
+        var potonganBox = new NumberBox { Header = "Potongan (Rp)", Minimum = 0, Value = 0 };
+        var biayaLainBox = new NumberBox { Header = "Biaya Lain (Rp)", Minimum = 0, Value = 0 };
+        var ketBox = new TextBox { Header = "Keterangan / Catatan", PlaceholderText = "Opsional..." };
+
+        var pullPoCombo = new ComboBox { Header = "Tarik Order (PO) Menunggu (Opsional)", PlaceholderText = "Pilih PO untuk diterima...", HorizontalAlignment = HorizontalAlignment.Stretch, Visibility = Visibility.Collapsed };
+        string? linkedPoNotrans = null;
 
         var itemsPanel = new StackPanel { Spacing = 6 };
         var itemLines = new List<(string Kode, string Nama, NumberBox Qty, NumberBox Hrg, StackPanel Row)>();
-        var totalLbl = new TextBlock { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Total: Rp 0" };
+        var totalLbl = new TextBlock { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Text = "Grand Total: Rp 0" };
 
         void Recalc()
         {
-            decimal t = 0;
+            decimal sub = 0;
             foreach (var l in itemLines)
-                t += (decimal)(double.IsNaN(l.Qty.Value) ? 0 : l.Qty.Value) * (decimal)(double.IsNaN(l.Hrg.Value) ? 0 : l.Hrg.Value);
-            totalLbl.Text = $"Total ({itemLines.Count} item): Rp {t.ToString("N0", IdCulture)}";
+                sub += (decimal)(double.IsNaN(l.Qty.Value) ? 0 : l.Qty.Value) * (decimal)(double.IsNaN(l.Hrg.Value) ? 0 : l.Hrg.Value);
+            var pot = (decimal)(double.IsNaN(potonganBox.Value) ? 0 : potonganBox.Value);
+            var biaya = (decimal)(double.IsNaN(biayaLainBox.Value) ? 0 : biayaLainBox.Value);
+            var grand = Math.Max(0, sub - pot + biaya);
+            totalLbl.Text = $"Subtotal ({itemLines.Count} item): Rp {sub.ToString("N0", IdCulture)}  ·  Grand Total: Rp {grand.ToString("N0", IdCulture)}";
         }
+
+        potonganBox.ValueChanged += (_, _) => Recalc();
+        biayaLainBox.ValueChanged += (_, _) => Recalc();
 
         void AddItemRow(string kode, string nama, decimal qty, decimal hrg)
         {
@@ -450,6 +464,73 @@ public sealed partial class PurchasingPage : Page
             itemsPanel.Children.Add(row);
             Recalc();
         }
+
+        var poLoaded = false;
+        modeCombo.SelectionChanged += async (_, _) =>
+        {
+            bool isReceipt = modeCombo.SelectedIndex == 1;
+            noFakturBox.Visibility = isReceipt ? Visibility.Visible : Visibility.Collapsed;
+            caraBayar.Visibility = isReceipt ? Visibility.Visible : Visibility.Collapsed;
+            pullPoCombo.Visibility = isReceipt ? Visibility.Visible : Visibility.Collapsed;
+            if (!isReceipt)
+            {
+                linkedPoNotrans = null;
+                return;
+            }
+            if (!poLoaded)
+            {
+                poLoaded = true;
+                var poRes = await ViewModel.ApiClient.GetRowsAsync("/api/purchasing/orders?status=0&limit=50");
+                if (poRes.Success && poRes.Data is not null)
+                {
+                    var opts = new List<FilterOption> { new("", "— Buat Penerimaan Baru Tanpa PO —") };
+                    foreach (var r in poRes.Data)
+                    {
+                        var no = r.GetString("NOTRANS");
+                        var supNm = r.GetString("NAMA_PEMASOK", r.GetString("KODE_PEMASOK"));
+                        if (!string.IsNullOrEmpty(no)) opts.Add(new(no, $"{no} · {supNm}"));
+                    }
+                    pullPoCombo.ItemsSource = opts;
+                    pullPoCombo.DisplayMemberPath = "Nama";
+                    pullPoCombo.SelectedIndex = 0;
+                }
+            }
+        };
+
+        pullPoCombo.SelectionChanged += async (_, _) =>
+        {
+            if (pullPoCombo.SelectedItem is not FilterOption opt || string.IsNullOrEmpty(opt.Kode))
+            {
+                linkedPoNotrans = null;
+                return;
+            }
+            var detRes = await ViewModel.ApiClient.GetRowAsync($"/api/purchasing/receipts/{Uri.EscapeDataString(opt.Kode)}");
+            if (!detRes.Success || detRes.Data is null) return;
+            linkedPoNotrans = opt.Kode;
+            if (detRes.Data.Fields.TryGetValue("header", out var hdr) && hdr.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                var kdSup = hdr.TryGetProperty("KODE_PEMASOK", out var kp) ? kp.GetString() ?? "" : "";
+                var matchSup = supList.FirstOrDefault(s => string.Equals(s.Kode, kdSup, StringComparison.OrdinalIgnoreCase));
+                if (matchSup is not null) pemasok.SelectedItem = matchSup;
+                potonganBox.Value = hdr.TryGetProperty("POTONGAN", out var pv) && pv.TryGetDecimal(out var pd) ? (double)pd : 0;
+                biayaLainBox.Value = hdr.TryGetProperty("BIAYA_LAIN", out var bv) && bv.TryGetDecimal(out var bd) ? (double)bd : 0;
+                ketBox.Text = hdr.TryGetProperty("KETERANGAN", out var kv) ? kv.GetString() ?? "" : "";
+            }
+            itemLines.Clear();
+            itemsPanel.Children.Clear();
+            if (detRes.Data.Fields.TryGetValue("items", out var arr) && arr.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var it in arr.EnumerateArray())
+                {
+                    var kd = it.TryGetProperty("KODE_BARANG", out var kEl) ? kEl.GetString() ?? "" : "";
+                    var nm = it.TryGetProperty("NAMA_BARANG", out var nEl) ? nEl.GetString() ?? kd : kd;
+                    var q = it.TryGetProperty("QTY", out var qEl) && qEl.TryGetDecimal(out var qd) ? qd : 1m;
+                    var h = it.TryGetProperty("HRG_BELI", out var hEl) && hEl.TryGetDecimal(out var hd) ? hd : 0m;
+                    AddItemRow(kd, nm, q, h);
+                }
+            }
+            Recalc();
+        };
 
         var addKode = new TextBox { PlaceholderText = "Kode / PLU barang...", Width = 160 };
         var addBtn = new Button { Content = "+ Item" };
@@ -488,10 +569,30 @@ public sealed partial class PurchasingPage : Page
         Grid.SetColumn(gudang, 1);
         topGrid.Children.Add(gudang);
 
-        var body = new StackPanel { Spacing = 8, MinWidth = 490, Children = { isPo, topGrid, caraBayar, addBar, new ScrollViewer { MaxHeight = 260, Content = itemsPanel }, totalLbl } };
+        var receiptGrid = new Grid { ColumnSpacing = 8 };
+        receiptGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        receiptGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        receiptGrid.Children.Add(noFakturBox);
+        Grid.SetColumn(caraBayar, 1);
+        receiptGrid.Children.Add(caraBayar);
+
+        var feeGrid = new Grid { ColumnSpacing = 8 };
+        feeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        feeGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        feeGrid.Children.Add(potonganBox);
+        Grid.SetColumn(biayaLainBox, 1);
+        feeGrid.Children.Add(biayaLainBox);
+
+        var body = new StackPanel
+        {
+            Spacing = 8,
+            MinWidth = 520,
+            Children = { modeCombo, pullPoCombo, topGrid, receiptGrid, feeGrid, ketBox, addBar, new ScrollViewer { MaxHeight = 220, Content = itemsPanel }, totalLbl }
+        };
         var dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "Buat PO / Penerimaan Barang Baru", Content = body, PrimaryButtonText = "Simpan", CloseButtonText = "Batal" };
         if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && itemLines.Count > 0 && pemasok.SelectedItem is FilterOption sp)
         {
+            bool isOrderOnly = modeCombo.SelectedIndex == 0;
             var bayar = caraBayar.SelectedItem?.ToString() ?? "Tunai";
             var reqItems = itemLines.Select(l => new PurchaseItemRequest
             {
@@ -499,23 +600,49 @@ public sealed partial class PurchasingPage : Page
                 Qty = (decimal)(double.IsNaN(l.Qty.Value) ? 1 : l.Qty.Value),
                 HargaBeli = (decimal)(double.IsNaN(l.Hrg.Value) ? 0 : l.Hrg.Value)
             }).ToList();
-            var total = reqItems.Sum(x => x.Qty * x.HargaBeli);
-            await ViewModel.CreatePurchaseAsync(new CreatePurchaseRequest
+            var pot = (decimal)(double.IsNaN(potonganBox.Value) ? 0 : potonganBox.Value);
+            var biaya = (decimal)(double.IsNaN(biayaLainBox.Value) ? 0 : biayaLainBox.Value);
+            var total = Math.Max(0, reqItems.Sum(x => x.Qty * x.HargaBeli) - pot + biaya);
+            var kdGudang = (gudang.SelectedItem as FilterOption)?.Kode ?? "GD01";
+
+            if (!isOrderOnly && !string.IsNullOrWhiteSpace(linkedPoNotrans))
             {
-                IsOrderOnly = isPo.IsChecked == true,
-                KodePemasok = sp.Kode,
-                KodeGudang = (gudang.SelectedItem as FilterOption)?.Kode ?? "GD01",
-                CaraBayar = bayar,
-                JmlBayar = bayar == "Tunai" ? total : 0,
-                JmlCicilan = bayar == "Kredit" ? 1 : 0,
-                Items = reqItems
-            });
+                await ViewModel.ReceiveOrderWithBodyAsync(linkedPoNotrans, new ReceiveOrderRequest
+                {
+                    KodeGudang = kdGudang,
+                    NoFaktur = string.IsNullOrWhiteSpace(noFakturBox.Text) ? null : noFakturBox.Text.Trim(),
+                    CaraBayar = bayar,
+                    Potongan = pot,
+                    BiayaLain = biaya,
+                    JmlBayar = bayar == "Tunai" ? total : 0,
+                    JmlCicilan = bayar == "Kredit" ? 1 : 0,
+                    Catatan = string.IsNullOrWhiteSpace(ketBox.Text) ? null : ketBox.Text.Trim(),
+                    Items = reqItems
+                });
+            }
+            else
+            {
+                await ViewModel.CreatePurchaseAsync(new CreatePurchaseRequest
+                {
+                    IsOrderOnly = isOrderOnly,
+                    KodePemasok = sp.Kode,
+                    NoFaktur = isOrderOnly || string.IsNullOrWhiteSpace(noFakturBox.Text) ? null : noFakturBox.Text.Trim(),
+                    KodeGudang = kdGudang,
+                    CaraBayar = isOrderOnly ? "Tunai" : bayar,
+                    Potongan = pot,
+                    BiayaLain = biaya,
+                    Keterangan = string.IsNullOrWhiteSpace(ketBox.Text) ? null : ketBox.Text.Trim(),
+                    JmlBayar = !isOrderOnly && bayar == "Tunai" ? total : 0,
+                    JmlCicilan = !isOrderOnly && bayar == "Kredit" ? 1 : 0,
+                    Items = reqItems
+                });
+            }
         }
     }
 
     private async Task ShowReturnDialogAsync()
     {
-        var refNo = new TextBox { Header = "No. Pembelian Asal", PlaceholderText = "TB..." };
+        var refNo = new TextBox { Header = "No. Pembelian Asal", PlaceholderText = "PO..." };
         var gudang = new ComboBox { Header = "Gudang", ItemsSource = ViewModel.Warehouses, DisplayMemberPath = "Nama", SelectedIndex = 0, HorizontalAlignment = HorizontalAlignment.Stretch };
         var kodeBrg = new TextBox { Header = "Kode Barang", PlaceholderText = "BRG001" };
         var qty = new NumberBox { Header = "Qty Retur", Value = 1, Minimum = 1 };

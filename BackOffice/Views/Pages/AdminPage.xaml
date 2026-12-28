@@ -34,9 +34,28 @@
                 <SelectorBarItem Tag="2" Text="Audit Log" Visibility="{x:Bind ViewModel.CanLogs, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem Tag="3" Text="Periode &amp; Backup" Visibility="{x:Bind ViewModel.CanMaintenance, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem Tag="4" Text="Ekspor &amp; Impor Excel" Visibility="{x:Bind ViewModel.CanMaintenance, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem Tag="5" Text="Referensi" Visibility="{x:Bind ViewModel.CanReferences, Converter={StaticResource BoolToVisibilityConverter}}" />
             </SelectorBar>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind ViewModel.IsReferencesTab, Mode=OneWay}">
+                    <ComboBox SelectedIndex="0" SelectionChanged="RefEntityCombo_SelectionChanged">
+                        <ComboBoxItem Content="Divisi" Tag="divisions" />
+                        <ComboBoxItem Content="Kelompok" Tag="groups" />
+                        <ComboBoxItem Content="Satuan" Tag="units" />
+                        <ComboBoxItem Content="Gudang" Tag="warehouses" />
+                        <ComboBoxItem Content="Rak" Tag="racks" />
+                        <ComboBoxItem Content="Bank" Tag="banks" />
+                        <ComboBoxItem Content="Cabang" Tag="branches" />
+                        <ComboBoxItem Content="Jasa / Service" Tag="services" />
+                    </ComboBox>
+                    <Button Click="AddRef_Click" Style="{StaticResource AccentButtonStyle}" ToolTipService.ToolTip="Tambah data referensi baru">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE710;" />
+                            <TextBlock FontSize="12" Text="Tambah Referensi" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="6" Visibility="{x:Bind ViewModel.IsMaintenanceTab, Mode=OneWay}">
                     <TextBox Width="120" PlaceholderText="YYYYMM" Text="{x:Bind ViewModel.KodePeriode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" ToolTipService.ToolTip="Kode Periode Tutup Bulan" />
                     <Button Command="{x:Bind ViewModel.ClosePeriodCommand}" Content="Tutup Periode" ToolTipService.ToolTip="Jalankan Tutup Periode Bulanan" />
@@ -77,33 +96,70 @@
             Grid.Row="3"
             VerticalScrollBarVisibility="Auto"
             Visibility="{x:Bind ViewModel.IsSettingsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-            <StackPanel MaxWidth="980" Spacing="12" Padding="0,0,8,16">
+            <StackPanel HorizontalAlignment="Stretch" Spacing="12" Padding="0,0,8,16">
                 <Border Padding="16" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="10">
                         <TextBlock FontSize="14" FontWeight="SemiBold" Text="1. Identitas &amp; Profil Toko" />
-                        <Grid ColumnSpacing="10" RowSpacing="8">
+                        <Grid ColumnSpacing="14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="150" />
                             </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBox Header="Nama Perusahaan / Toko" Text="{x:Bind ViewModel.NamaPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Column="1" Header="Bidang Usaha" Text="{x:Bind ViewModel.BidangUsaha, Mode=TwoWay}" />
-                            <TextBox Grid.Column="2" Header="Pemilik" Text="{x:Bind ViewModel.PemilikPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Row="1" Grid.ColumnSpan="2" Header="Alamat" Text="{x:Bind ViewModel.AlamatPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Row="1" Grid.Column="2" Header="NPWP" Text="{x:Bind ViewModel.NpwpPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Row="2" Header="Kota" Text="{x:Bind ViewModel.KotaPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Row="2" Grid.Column="1" Header="Provinsi" Text="{x:Bind ViewModel.ProvinsiPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Row="2" Grid.Column="2" Header="Kode Pos" Text="{x:Bind ViewModel.KodePosPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Row="3" Header="Telepon" Text="{x:Bind ViewModel.TelpPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Row="3" Grid.Column="1" Header="Email / Fax" Text="{x:Bind ViewModel.EmailPerusahaan, Mode=TwoWay}" />
-                            <TextBox Grid.Row="3" Grid.Column="2" Header="Website" Text="{x:Bind ViewModel.WebsitePerusahaan, Mode=TwoWay}" />
+                            <StackPanel Spacing="8">
+                                <Grid ColumnSpacing="10" RowSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <TextBox Header="Nama Perusahaan / Toko" Text="{x:Bind ViewModel.NamaPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="1" Header="Bidang Usaha" Text="{x:Bind ViewModel.BidangUsaha, Mode=TwoWay}" />
+                                    <TextBox Grid.Column="2" Header="Pemilik" Text="{x:Bind ViewModel.PemilikPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="1" Grid.ColumnSpan="2" Header="Alamat" Text="{x:Bind ViewModel.AlamatPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="1" Grid.Column="2" Header="NPWP" Text="{x:Bind ViewModel.NpwpPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="2" Header="Kota" Text="{x:Bind ViewModel.KotaPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="2" Grid.Column="1" Header="Provinsi" Text="{x:Bind ViewModel.ProvinsiPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="2" Grid.Column="2" Header="Kode Pos" Text="{x:Bind ViewModel.KodePosPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="3" Header="Telepon" Text="{x:Bind ViewModel.TelpPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="3" Grid.Column="1" Header="Email / Fax" Text="{x:Bind ViewModel.EmailPerusahaan, Mode=TwoWay}" />
+                                    <TextBox Grid.Row="3" Grid.Column="2" Header="Website" Text="{x:Bind ViewModel.WebsitePerusahaan, Mode=TwoWay}" />
+                                </Grid>
+                                <TextBox MaxWidth="320" HorizontalAlignment="Left" Header="Posisi Cabang" Text="{x:Bind ViewModel.PosisiCabang, Mode=TwoWay}" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Spacing="8">
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Logo Perusahaan" />
+                                <Border Height="132" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
+                                    <Grid>
+                                        <StackPanel x:Name="NoLogoHint" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="4" Opacity="0.55">
+                                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="24" Glyph="&#xEB9F;" />
+                                            <TextBlock FontSize="11" Text="Belum ada logo" />
+                                        </StackPanel>
+                                        <Image x:Name="CompanyLogoImage" Stretch="Uniform" Margin="6" />
+                                    </Grid>
+                                </Border>
+                                <Grid ColumnSpacing="6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Click="UploadLogo_Click" HorizontalAlignment="Stretch" Padding="8,5" ToolTipService.ToolTip="Upload logo perusahaan (PNG/JPG, maks 2 MB)">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE898;" />
+                                            <TextBlock FontSize="11" Text="Upload" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="1" Click="DeleteLogo_Click" Padding="8,5" ToolTipService.ToolTip="Hapus logo perusahaan">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE74D;" />
+                                    </Button>
+                                </Grid>
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -161,7 +217,7 @@
 
                 <Border Padding="16" Style="{StaticResource CardContainerStyle}">
                     <StackPanel Spacing="10">
-                        <TextBlock FontSize="14" FontWeight="SemiBold" Text="4. Kebijakan Operasional, Harga &amp; Pembulatan" />
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Text="4. Kebijakan Operasional, Peraturan &amp; Pembulatan" />
                         <Grid ColumnSpacing="12" RowSpacing="6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -169,6 +225,10 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="Auto" />
@@ -187,9 +247,46 @@
                             <CheckBox Grid.Row="3" Content="Barcode = Kode Barang" IsChecked="{x:Bind ViewModel.BarcodeSmKode, Mode=TwoWay}" />
                             <CheckBox Grid.Row="3" Grid.Column="1" Content="Aktif Multi Satuan" IsChecked="{x:Bind ViewModel.AktifMultiSatuan, Mode=TwoWay}" />
                             <CheckBox Grid.Row="3" Grid.Column="2" Content="Tampilkan Harga Grosir" IsChecked="{x:Bind ViewModel.TampilHrgGrosir, Mode=TwoWay}" />
-                            <NumberBox Grid.Row="4" Header="PPN (%)" Minimum="0" Maximum="100" Value="{x:Bind ViewModel.PpnPersen, Mode=TwoWay}" />
-                            <NumberBox Grid.Row="4" Grid.Column="1" Header="Kelipatan Pembulatan (Rp)" Minimum="0" Value="{x:Bind ViewModel.Pembulatan, Mode=TwoWay}" />
-                            <NumberBox Grid.Row="4" Grid.Column="2" Header="Masa Aktif Member (Bulan)" Minimum="1" Value="{x:Bind ViewModel.MasaAktifMemberBulan, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="4" Content="Proteksi Delete di Kasir" IsChecked="{x:Bind ViewModel.ProteksiDeleteKasir, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="4" Grid.Column="1" Content="Simpan Harga Jual di Data Barang" IsChecked="{x:Bind ViewModel.SimpanHrgJualBarang, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="4" Grid.Column="2" Content="Update Jumlah Barang yang Sama" IsChecked="{x:Bind ViewModel.UpdateJmlBarangSama, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="5" Content="Aktifkan Program Promo / Diskon" IsChecked="{x:Bind ViewModel.AktifPromo, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="5" Grid.Column="1" Content="Tampilkan BHP saat Transaksi" IsChecked="{x:Bind ViewModel.TampilBhpTransaksi, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="5" Grid.Column="2" Content="Aktifkan Harga Bertingkat" IsChecked="{x:Bind ViewModel.AktifHargaBertingkat, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="6" Content="Aktifkan Dual Display" IsChecked="{x:Bind ViewModel.AktifDualDisplay, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="6" Grid.Column="1" Content="Hadiah Member Ulang Tahun" IsChecked="{x:Bind ViewModel.HadiahMember, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="6" Grid.Column="2" Content="Aktifkan Level Member" IsChecked="{x:Bind ViewModel.AktifLevel, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="7" Content="Diskon Level dengan Persentase" IsChecked="{x:Bind ViewModel.HrgLevelDgnPersen, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="7" Grid.Column="1" Content="Aktifkan Aplikasi Android Online" IsChecked="{x:Bind ViewModel.AktifAndroidOnline, Mode=TwoWay}" />
+                            <NumberBox Grid.Row="7" Grid.Column="2" Header="Max Cari" Minimum="10" Maximum="1000" Value="{x:Bind ViewModel.MaxCari, Mode=TwoWay}" />
+                            <NumberBox Grid.Row="8" Header="PPN (%)" Minimum="0" Maximum="100" Value="{x:Bind ViewModel.PpnPersen, Mode=TwoWay}" />
+                            <NumberBox Grid.Row="8" Grid.Column="1" Header="Kelipatan Pembulatan (Rp)" Minimum="0" Value="{x:Bind ViewModel.Pembulatan, Mode=TwoWay}" />
+                            <NumberBox Grid.Row="8" Grid.Column="2" Header="Masa Aktif Member (Bulan)" Minimum="1" Value="{x:Bind ViewModel.MasaAktifMemberBulan, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="16" Style="{StaticResource CardContainerStyle}">
+                    <StackPanel Spacing="10">
+                        <TextBlock FontSize="14" FontWeight="SemiBold" Text="5. Penomoran Otomatis (Prefik / Kode Awal Transaksi)" />
+                        <Grid ColumnSpacing="10" RowSpacing="8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <TextBox Header="Pembelian" Text="{x:Bind ViewModel.PrefikBeli, Mode=TwoWay}" />
+                            <TextBox Grid.Column="1" Header="Retur Pembelian" Text="{x:Bind ViewModel.PrefikReturBeli, Mode=TwoWay}" />
+                            <TextBox Grid.Column="2" Header="Petty Cash" Text="{x:Bind ViewModel.PrefikPetty, Mode=TwoWay}" />
+                            <TextBox Grid.Column="3" Header="Penjualan" Text="{x:Bind ViewModel.PrefikJual, Mode=TwoWay}" />
+                            <TextBox Grid.Row="1" Header="Retur Penjualan" Text="{x:Bind ViewModel.PrefikReturJual, Mode=TwoWay}" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Header="Penyesuaian Stok" Text="{x:Bind ViewModel.PrefikPenyesuaian, Mode=TwoWay}" />
+                            <TextBox Grid.Row="1" Grid.Column="2" Header="Jasa / Service" Text="{x:Bind ViewModel.PrefikService, Mode=TwoWay}" />
                         </Grid>
                         <Button HorizontalAlignment="Right" Command="{x:Bind ViewModel.SaveSettingsCommand}" Content="Simpan Seluruh Pengaturan Toko" Style="{StaticResource SuccessButtonStyle}" />
                     </StackPanel>
@@ -377,7 +474,7 @@
             </Grid>
         </ScrollViewer>
 
-        <!-- List User / Log / Backup -->
+        <!-- List User / Log / Backup / Referensi + Utility Inventori -->
         <Border
             Grid.Row="3"
             Padding="12"
@@ -386,11 +483,44 @@
             <Grid RowSpacing="8">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
+                <!-- Panel Utility Administrator: Inventori -->
                 <Border
                     Grid.Row="0"
+                    Padding="12"
+                    Background="{ThemeResource CardSubtleBrush}"
+                    CornerRadius="6"
+                    Visibility="{x:Bind ViewModel.IsMaintenanceTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Spacing="8">
+                        <Grid>
+                            <TextBlock VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold" Text="Utility Administrator — Pemeliharaan Inventori" />
+                            <Button HorizontalAlignment="Right" Click="RunInventoryUtility_Click" Style="{StaticResource AccentButtonStyle}" Content="Proses Utility Inventori" />
+                        </Grid>
+                        <Grid ColumnSpacing="12" RowSpacing="4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <CheckBox Content="Hapus Alur Stok Awal" IsChecked="{x:Bind ViewModel.UtilClearInitialStock, Mode=TwoWay}" />
+                            <CheckBox Grid.Column="1" Content="Non-aktifkan Barang Stok 0" IsChecked="{x:Bind ViewModel.UtilDeactivateZeroStock, Mode=TwoWay}" />
+                            <CheckBox Grid.Column="2" Content="Aktifkan Semua Barang" IsChecked="{x:Bind ViewModel.UtilActivateAllItems, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="1" Content="Update Level Harga Member" IsChecked="{x:Bind ViewModel.UtilRecalcMemberLevels, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="1" Grid.Column="1" Content="Hapus Data Barang Non-aktif" IsChecked="{x:Bind ViewModel.UtilPurgeInactiveItems, Mode=TwoWay}" />
+                            <CheckBox Grid.Row="1" Grid.Column="2" Content="Sesuaikan Stok Akhir" IsChecked="{x:Bind ViewModel.UtilSyncFinalStock, Mode=TwoWay}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border
+                    Grid.Row="1"
                     Padding="10,6"
                     Background="{ThemeResource CardSubtleBrush}"
                     CornerRadius="6">
@@ -411,7 +541,7 @@
                 </Border>
 
                 <ListView
-                    Grid.Row="1"
+                    Grid.Row="2"
                     IncrementalLoadingThreshold="2"
                     IncrementalLoadingTrigger="Edge"
                     ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
@@ -438,6 +568,14 @@
                                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE8D7;" />
                                     </Button>
                                     <Button Click="DeleteUser_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Nonaktifkan user">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE74D;" />
+                                    </Button>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4" HorizontalAlignment="Right" Orientation="Horizontal" Spacing="2" Visibility="{x:Bind ShowRefActions, Converter={StaticResource BoolToVisibilityConverter}}">
+                                    <Button Click="EditRef_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Ubah referensi">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE70F;" />
+                                    </Button>
+                                    <Button Click="DeleteRef_Click" Padding="6" Style="{StaticResource SubtleButtonStyle}" Tag="{x:Bind}" ToolTipService.ToolTip="Hapus referensi">
                                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE74D;" />
                                     </Button>
                                 </StackPanel>

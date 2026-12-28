@@ -151,6 +151,7 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
     [ObservableProperty] private string _detailStatus = "Selesai";
     [ObservableProperty] private bool _detailCanPay;
     [ObservableProperty] private bool _detailCanReturn;
+    [ObservableProperty] private bool _detailAlreadyFullyReturned;
     [ObservableProperty] private bool _hasDetailInstallments;
 
     // Rincian Kredit & Biaya Admin
@@ -198,6 +199,7 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
     public bool CanSalesReturns => _sessionService.HasMenuAccess("MN0095");
     public bool CanReceivables => _sessionService.HasAnyMenuAccess("MN0054", "MN0013");
     public bool IsSalesHistoryTab => SelectedTabIndex is 0 or 1;
+    public bool IsSalesReturnsTab => SelectedTabIndex == 1;
     public bool IsHistoryFilterTab => SelectedTabIndex == 0;
     public bool IsReceivablesTab => SelectedTabIndex == 2;
     public bool CanReturnMenu => _sessionService.HasMenuAccess("MN0014");
@@ -368,6 +370,7 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
         SortColumn = "col2";
         SortDescending = true;
         OnPropertyChanged(nameof(IsSalesHistoryTab));
+        OnPropertyChanged(nameof(IsSalesReturnsTab));
         OnPropertyChanged(nameof(IsHistoryFilterTab));
         OnPropertyChanged(nameof(IsReceivablesTab));
         _ = LoadAsync();
@@ -583,6 +586,7 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
 
     public async Task OpenDetailAsync(SalesRowModel row)
     {
+        if (ErrorKind == ApiErrorKind.None) ErrorMessage = null;
         int loadVer = ++_detailLoadVersion;
         SelectedRow = row;
         DetailNotrans = row.Notrans;
@@ -602,7 +606,8 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
         DetailKembali = "Rp 0";
         DetailStatus = row.CanPay ? "Piutang" : row.CaraBayar == "Retur" ? "Retur" : "Selesai";
         DetailCanPay = row.CanPay;
-        DetailCanReturn = SelectedTabIndex == 0 && !HasDetailRefNo && CanReturnMenu;
+        DetailCanReturn = false;
+        DetailAlreadyFullyReturned = false;
         HasCreditBreakdown = false;
         HasPiutangLalu = false;
         HasJenisJatuhTempo = false;
@@ -726,6 +731,8 @@ public partial class SalesPageViewModel : ObservableRecipient, INavigationAware
                     CurrentReturnableItems.Add(new SaleReturnableItem(kd, nm, sat, qty - ret, hrg));
             }
         }
+        DetailCanReturn = SelectedTabIndex == 0 && !HasDetailRefNo && CanReturnMenu && CurrentReturnableItems.Count > 0;
+        DetailAlreadyFullyReturned = SelectedTabIndex == 0 && !HasDetailRefNo && DetailItems.Count > 0 && CurrentReturnableItems.Count == 0;
 
         if (res.Data.Fields.TryGetValue("installments", out var instEl) && instEl.ValueKind == JsonValueKind.Array)
         {

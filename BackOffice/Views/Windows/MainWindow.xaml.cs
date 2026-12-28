@@ -58,6 +58,7 @@ public sealed partial class MainWindow : WindowEx
 
         _manager = WindowManager.Get(this);
         _handle = this.GetWindowHandle();
+        ApplyRoundedCorners();
 
         AppWindow.SetIcon(Constants.AppIconPath);
         Title = ConstantHelper.AppDisplayName;
@@ -95,6 +96,7 @@ public sealed partial class MainWindow : WindowEx
         }
 
         // This handles updating the caption button colors correctly when windows system theme is changed while the app is shown
+        ApplyRoundedCorners();
         TitleBarHelper.ApplySystemThemeToCaptionButtons(this, TitleBarText);
     }
 
@@ -229,6 +231,20 @@ public sealed partial class MainWindow : WindowEx
             return null;
         }
     }
+
+    private void ApplyRoundedCorners()
+    {
+        try
+        {
+            const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;
+            int preference = 2; // DWMWCP_ROUND
+            _ = DwmSetWindowAttribute(_handle, DWMWA_WINDOW_CORNER_PREFERENCE, ref preference, sizeof(int));
+        }
+        catch { }
+    }
+
+    [DllImport("dwmapi.dll", PreserveSig = true)]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int attrValue, int attrSize);
 
     #endregion
 }

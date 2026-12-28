@@ -161,7 +161,12 @@ public sealed class KasirApiClient : IKasirApiClient
                 var bytes = await File.ReadAllBytesAsync(p, ct);
                 var part = new ByteArrayContent(bytes);
                 var ext = Path.GetExtension(p).ToLowerInvariant();
-                part.Headers.ContentType = new MediaTypeHeaderValue(ext == ".png" ? "image/png" : "image/jpeg");
+                part.Headers.ContentType = new MediaTypeHeaderValue(ext switch
+                {
+                    ".png" => "image/png",
+                    ".webp" => "image/webp",
+                    _ => "image/jpeg"
+                });
                 form.Add(part, "files", Path.GetFileName(p));
             }
 
@@ -181,6 +186,9 @@ public sealed class KasirApiClient : IKasirApiClient
             return new ApiResponse<ReceiptParseResponseDto> { Success = false, ErrorKind = ApiErrorKind.ServerError, Error = ex.Message };
         }
     }
+
+    public Task<ApiResponse<EnsureReceiptMastersResponseDto>> EnsureReceiptMastersAsync(EnsureReceiptMastersRequestDto req, CancellationToken ct = default) =>
+        SendAsync<EnsureReceiptMastersResponseDto>(HttpMethod.Post, "/api/ai/receipt/ensure-masters", req, ct);
 
     public Task<ApiResponse<DashboardSummaryDto>> GetDashboardAsync(DateTime? from = null, DateTime? to = null, CancellationToken ct = default)
     {
@@ -877,5 +885,14 @@ public sealed class KasirApiClient : IKasirApiClient
             return ApiErrorKind.ServerError;
         return ApiErrorKind.None;
     }
+
+    public Task<ApiResponse<byte[]>> DownloadCompanyLogoAsync(CancellationToken ct = default) =>
+        DownloadBytesAsync("/api/admin/logo", ct);
+
+    public Task<ApiResponse<object>> UploadCompanyLogoAsync(byte[] bytes, string fileName, CancellationToken ct = default) =>
+        PostAsync("/api/admin/logo", new { base64 = Convert.ToBase64String(bytes), fileName }, ct);
+
+    public Task<ApiResponse<object>> DeleteCompanyLogoAsync(CancellationToken ct = default) =>
+        DeleteAsync("/api/admin/logo", ct);
 }
 

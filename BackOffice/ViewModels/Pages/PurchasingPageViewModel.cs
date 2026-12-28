@@ -161,9 +161,10 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
     public bool CanGiro => _sessionService.HasMenuAccess("MN0113");
     public bool CanConsignment => _sessionService.HasAnyMenuAccess("MN0036", "MN0038");
     public bool CanAddInCurrentTab => SelectedTabIndex is 0 or 2 or 3;
-    public bool IsDateFilterVisible => SelectedTabIndex is 0 or 2;
+    public bool IsDateFilterVisible => SelectedTabIndex is 0 or 2 or 4;
     public bool IsReceiptsTab => SelectedTabIndex == 0;
     public bool IsPayablesTab => SelectedTabIndex == 1;
+    public bool IsConsignmentTab => SelectedTabIndex == 4;
     public IKasirApiClient ApiClient => _apiClient;
 
     public PurchasingPageViewModel(IKasirApiClient apiClient, ISessionService sessionService)
@@ -331,6 +332,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         OnPropertyChanged(nameof(IsDateFilterVisible));
         OnPropertyChanged(nameof(IsReceiptsTab));
         OnPropertyChanged(nameof(IsPayablesTab));
+        OnPropertyChanged(nameof(IsConsignmentTab));
         _ = LoadAsync();
     }
 
@@ -557,22 +559,35 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
 
     private async Task LoadConsignmentsAsync()
     {
+        var qs = new List<string>
+        {
+            $"from={FromDate:yyyy-MM-dd}",
+            $"to={ToDate:yyyy-MM-dd}"
+        };
         var supKode = SelectedSupplierOption?.Kode;
-        var supParam = string.IsNullOrWhiteSpace(supKode) ? "" : $"?supplier={Uri.EscapeDataString(supKode.Trim())}";
-        var res = await _apiClient.GetRowsAsync($"/api/purchasing/consignments{supParam}");
+        if (!string.IsNullOrWhiteSpace(supKode))
+            qs.Add($"supplier={Uri.EscapeDataString(supKode.Trim())}");
+
+        var res = await _apiClient.GetRowsAsync($"/api/purchasing/consignments?{string.Join("&", qs)}");
         if (!res.Success || res.Data is null) { ErrorKind = res.ErrorKind; ErrorMessage = res.Error ?? "Gagal memuat data konsinyasi."; return; }
 
         var list = new List<PurchasingRowModel>();
+        decimal totalHak = 0m;
+        decimal totalTerjual = 0m;
         foreach (var r in res.Data)
         {
             var kd = r.GetString("KODE_BARANG");
             var nm = r.GetString("NAMA_BARANG");
             var sup = r.GetString("NAMA_PEMASOK", r.GetString("KODE_PEMASOK"));
-            decimal keluar = r.GetDecimal("STOK_KELUAR");
+            decimal terjual = r.GetDecimal("QTY_TERJUAL");
             decimal stok = r.GetDecimal("STOK_AKHIR");
             decimal hrgBeli = r.GetDecimal("HRG_BELI");
+            decimal hak = r.GetDecimal("HAK_PEMASOK");
+            if (hak == 0m && terjual > 0m) hak = terjual * hrgBeli;
             if (!Matches(kd, $"{nm} {sup}")) continue;
-            list.Add(new PurchasingRowModel(kd, $"Terjual: {keluar:0.##}", sup, nm, $"Rp {(keluar * hrgBeli).ToString("N0", IdCulture)}", $"Stok: {stok:0.##}", false, false, r));
+            totalTerjual += terjual;
+            totalHak += hak;
+            list.Add(new PurchasingRowModel(kd, $"Terjual: {terjual:0.##}", sup, nm, $"Rp {hak.ToString("N0", IdCulture)}", $"Stok: {stok:0.##}", false, false, r));
         }
         list = SortPurchasingRows(list);
         var collection = new IncrementalLoadingCollection<PurchasingRowModel>((page, limit) =>
@@ -582,7 +597,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         }, pageSize: 50);
         await collection.LoadMoreItemsAsync(50);
         Rows = collection;
-        SubtitleText = $"Menampilkan bertahap ({list.Count:N0} item konsinyasi)";
+        SubtitleText = $"Konsinyasi {FromDate:dd/MM}–{ToDate:dd/MM} · {list.Count:N0} SKU · Terjual {totalTerjual:0.##} · Hak Rp {totalHak:N0}";
     }
 
     private List<PurchasingRowModel> SortPurchasingRows(List<PurchasingRowModel> list)
@@ -617,12 +632,30 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         DetailCanDeleteGiro = SelectedTabIndex == 3 && CanGiro;
         DetailCanSettleConsignment = SelectedTabIndex == 4 && CanConsignment;
         DetailCanPay = row.CanPayDebt;
-        DetailCanPrintPdf = SelectedTabIndex is 0 or 1 or 2;
+        DetailCanPrintPdf = SelectedTabIndex is 0 or 1 or 2 or 4;
         DetailItems.Clear();
         DetailInstallments.Clear();
         HasDetailInstallments = false;
         CurrentReturnableItems.Clear();
         IsDetailOpen = true;
+
+        if (SelectedTabIndex == 4)
+        {
+            decimal stokMasuk = row.Raw.GetDecimal("STOK_MASUK");
+            decimal terjual = row.Raw.GetDecimal("QTY_TERJUAL");
+            decimal stokAkhir = row.Raw.GetDecimal("STOK_AKHIR");
+            decimal hrgBeli = row.Raw.GetDecimal("HRG_BELI");
+            decimal hrgJual = row.Raw.GetDecimal("HRG_JUAL");
+            decimal hak = row.Raw.GetDecimal("HAK_PEMASOK");
+            decimal paid = row.Raw.GetDecimal("SUDAH_DIBAYAR");
+            DetailItems.Add(new DetailLineItem("Stok Masuk (Total)", "Akumulasi barang masuk", $"{stokMasuk:N0}"));
+            DetailItems.Add(new DetailLineItem("Terjual (Periode)", $"{FromDate:dd/MM/yyyy} – {ToDate:dd/MM/yyyy}", $"{terjual:N0}"));
+            DetailItems.Add(new DetailLineItem("Sisa Stok", "Tersedia saat ini", $"{stokAkhir:N0}"));
+            DetailItems.Add(new DetailLineItem("Harga Beli / Modal", $"Harga Jual: Rp {hrgJual.ToString("N0", IdCulture)}", $"Rp {hrgBeli.ToString("N0", IdCulture)}"));
+            DetailItems.Add(new DetailLineItem("Hak Pemasok (Item Ini)", "Terjual × Harga Beli", $"Rp {hak.ToString("N0", IdCulture)}"));
+            DetailItems.Add(new DetailLineItem("Sudah Dibayar (Pemasok)", "Periode aktif (Petty Cash)", $"Rp {paid.ToString("N0", IdCulture)}"));
+            return;
+        }
 
         if (SelectedTabIndex is 0 or 1 or 2)
         {
@@ -830,6 +863,16 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         return true;
     }
 
+    public async Task<bool> ReceiveOrderWithBodyAsync(string notrans, ReceiveOrderRequest req)
+    {
+        var res = await _apiClient.ReceiveOrderWithBodyAsync(notrans, req);
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal menerima PO."; return false; }
+        StatusMessage = $"PO {notrans} diterima ke gudang {req.KodeGudang ?? "GD01"}.";
+        IsDetailOpen = false;
+        await LoadAsync();
+        return true;
+    }
+
     public async Task<bool> PayPayableAsync(string notrans, InstallmentPayRequest req)
     {
         var res = await _apiClient.PostAsync($"/api/purchasing/payables/{Uri.EscapeDataString(notrans)}/pay", req);
@@ -876,6 +919,63 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         IsDetailOpen = false;
         await LoadAsync();
         return true;
+    }
+
+    public async Task<bool> ReceiveConsignmentAsync(string kodePemasok, string kodeGudang, string kodeBarang, decimal qty, decimal hargaBeli, decimal? hargaJual, string? keterangan)
+    {
+        var res = await _apiClient.PostAsync("/api/purchasing/consignments/receive", new
+        {
+            kodePemasok,
+            kodeGudang,
+            keterangan,
+            updateHarga = true,
+            items = new[] { new { kodeBarang, qty, hargaBeli, hargaJual } }
+        });
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal mencatat penerimaan konsinyasi."; return false; }
+        StatusMessage = $"Penerimaan konsinyasi {kodeBarang} ({qty:0.##}) dari {kodePemasok} berhasil disimpan.";
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<bool> ReturnConsignmentAsync(string kodePemasok, string kodeGudang, string kodeBarang, decimal qty, string? keterangan)
+    {
+        var res = await _apiClient.PostAsync("/api/purchasing/consignments/return", new
+        {
+            kodePemasok,
+            kodeGudang,
+            keterangan,
+            items = new[] { new { kodeBarang, qty } }
+        });
+        if (!res.Success) { ErrorMessage = res.Error ?? "Gagal mencatat retur/ambil konsinyasi."; return false; }
+        StatusMessage = $"Retur/ambil konsinyasi {kodeBarang} ({qty:0.##}) ke {kodePemasok} berhasil disimpan.";
+        IsDetailOpen = false;
+        await LoadAsync();
+        return true;
+    }
+
+    public async Task<string?> DownloadConsignmentPdfAsync()
+    {
+        var qs = new List<string>
+        {
+            $"from={FromDate:yyyy-MM-dd}",
+            $"to={ToDate:yyyy-MM-dd}"
+        };
+        if (!string.IsNullOrWhiteSpace(SelectedSupplierOption?.Kode))
+            qs.Add($"divisi={Uri.EscapeDataString(SelectedSupplierOption.Kode.Trim())}");
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+            qs.Add($"q={Uri.EscapeDataString(SearchQuery.Trim())}");
+
+        var res = await _apiClient.DownloadBytesAsync($"/api/reports/pdf/consignment-sales?{string.Join("&", qs)}");
+        if (!res.Success || res.Data is null || res.Data.Length == 0)
+        {
+            ErrorMessage = res.Error ?? "Gagal mengunduh PDF laporan konsinyasi.";
+            return null;
+        }
+        var dir = Path.Combine(Path.GetTempPath(), "SIMPOSBackOffice");
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, $"konsinyasi_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+        await File.WriteAllBytesAsync(path, res.Data);
+        return path;
     }
 }
 

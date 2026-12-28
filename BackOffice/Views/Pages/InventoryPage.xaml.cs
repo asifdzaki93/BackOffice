@@ -118,6 +118,12 @@ public sealed partial class InventoryPage : Page
         }
     }
 
+    private void OpenStockAdjustment_Click(object sender, RoutedEventArgs e)
+    {
+        Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+            .NavigateTo(typeof(StockAdjustmentEntryPageViewModel).FullName!);
+    }
+
     private async void Add_Click(object sender, RoutedEventArgs e)
     {
         try

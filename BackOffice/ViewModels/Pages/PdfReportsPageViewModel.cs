@@ -1,13 +1,14 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using BackOffice.Contracts.ViewModels;
 using BackOffice.Core.Contracts.Services;
 using BackOffice.Infrastructure.Api;
 using BackOffice.Infrastructure.Api.Models;
 
 namespace BackOffice.ViewModels.Pages;
 
-public partial class PdfReportsPageViewModel : ObservableRecipient, IDisposable
+public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationAware, IDisposable
 {
     private readonly IKasirApiClient _apiClient;
     private readonly ISessionService _sessionService;
@@ -16,6 +17,7 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, IDisposable
     private bool _groupsLoaded;
     private readonly List<GroupFilterRecord> _allGroups = [];
     private bool _isInitializing;
+    private PdfReportNavigationRequest? _pendingNavigationRequest;
 
     public void CancelPendingOperations()
     {
@@ -50,7 +52,15 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, IDisposable
         new("over-stock", "Over Stok"),
         new("zero-stock", "Stok Kosong"),
         new("dead-stock", "Dead Stock"),
-        new("stock-valuation", "Nilai Persediaan")
+        new("stock-valuation", "Nilai Persediaan"),
+        new("sales-by-group", "Penjualan per Kelompok"),
+        new("salesman-commission", "Komisi Salesman"),
+        new("loyalty-redemptions", "Penukaran Poin, Voucher & Hadiah"),
+        new("item-history", "Histori Transaksi Barang"),
+        new("service-orders", "Laporan Jasa / Service"),
+        new("expiring", "Barang Akan Expired"),
+        new("forecast", "Forecast & Reorder"),
+        new("consignment-sales", "Penjualan & Settlement Konsinyasi")
     ];
 
     public IReadOnlyList<FilterOption> PeriodOptions { get; } =
@@ -132,16 +142,19 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, IDisposable
     public bool IsDateFilterVisible => SelectedReportKey is
         "sales-detail" or "profit-loss" or "sales-by-hour" or
         "sales-by-division" or "sales-by-payment" or "sales-by-card" or
-        "sales-by-product" or "top-items" or "top-revenue";
+        "sales-by-product" or "top-items" or "top-revenue" or
+        "sales-by-group" or "salesman-commission" or "loyalty-redemptions" or "service-orders";
 
     public bool IsDivisionFilterVisible => SelectedReportKey is
         "sales-detail" or "profit-loss" or "posisi-stok" or "sales-by-product" or
         "top-items" or "top-revenue" or "low-stock" or "over-stock" or
-        "zero-stock" or "dead-stock" or "stock-valuation";
+        "zero-stock" or "dead-stock" or "stock-valuation" or "expiring" or "forecast";
 
     public bool IsGroupFilterVisible => IsDivisionFilterVisible;
-    public bool IsSearchFilterVisible => SelectedReportKey is "sales-detail" or "sales-by-product";
-    public bool IsDeadStockDaysVisible => SelectedReportKey == "dead-stock";
+    public bool IsSearchFilterVisible => SelectedReportKey is
+        "sales-detail" or "sales-by-product" or "loyalty-redemptions" or
+        "item-history" or "service-orders" or "expiring" or "forecast";
+    public bool IsDeadStockDaysVisible => SelectedReportKey is "dead-stock" or "expiring";
     public bool ShowSecondaryFilterRow => IsDivisionFilterVisible || IsSearchFilterVisible || IsDeadStockDaysVisible;
 
     public bool CanExportOrPrint => HasPdf && !IsBusy && CurrentPdfBytes is { Length: > 0 };
@@ -164,6 +177,49 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, IDisposable
         SelectedGroupOption = Groups[0];
         SelectedDeadStockDaysOption = DeadStockDayOptions[0];
         _isInitializing = false;
+    }
+
+    public void OnNavigatedTo(object parameter)
+    {
+        if (parameter is PdfReportNavigationRequest request)
+            _pendingNavigationRequest = request;
+    }
+
+    public void OnNavigatedFrom()
+    {
+    }
+
+    /// <summary>
+    /// Menerapkan filter yang dikirim dari halaman Analitik (ReportsPage) setelah daftar divisi/kelompok siap.
+    /// </summary>
+    public bool ConsumeAndApplyPendingNavigationRequest()
+    {
+        var req = _pendingNavigationRequest;
+        if (req is null) return false;
+        _pendingNavigationRequest = null;
+
+        _isInitializing = true;
+        try
+        {
+            SelectedReportOption = ReportOptions.FirstOrDefault(r => string.Equals(r.Kode, req.ReportKey, StringComparison.OrdinalIgnoreCase)) ?? ReportOptions[0];
+            SelectedPeriodOption = PeriodOptions.FirstOrDefault(p => string.Equals(p.Kode, req.PeriodKey, StringComparison.OrdinalIgnoreCase)) ?? PeriodOptions[0];
+            FromDate = req.FromDate;
+            ToDate = req.ToDate;
+
+            SelectedDivisionOption = Divisions.FirstOrDefault(d => string.Equals(d.Kode, req.DivisionKey, StringComparison.OrdinalIgnoreCase)) ?? Divisions[0];
+            RefreshCascadingGroups();
+            SelectedGroupOption = Groups.FirstOrDefault(g => string.Equals(g.Kode, req.GroupKey, StringComparison.OrdinalIgnoreCase)) ?? Groups[0];
+
+            SelectedDeadStockDaysOption = DeadStockDayOptions.FirstOrDefault(d => string.Equals(d.Kode, req.DeadStockDaysKey, StringComparison.OrdinalIgnoreCase)) ?? DeadStockDayOptions[0];
+            SearchQuery = IsSearchFilterVisible ? req.SearchQuery : string.Empty;
+            IncludeZeroSales = IsProductSalesReport && req.IncludeZeroSales;
+            SubtitleText = $"{SelectedReportOption.Nama} · A4 Portrait siap cetak";
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+        return true;
     }
 
     partial void OnSelectedPeriodOptionChanged(FilterOption? value)

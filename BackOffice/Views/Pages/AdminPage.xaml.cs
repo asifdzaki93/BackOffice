@@ -15,6 +15,11 @@ public sealed partial class AdminPage : Page
     {
         ViewModel = Ioc.Default.GetRequiredService<AdminPageViewModel>();
         InitializeComponent();
+        ViewModel.PropertyChanged += async (_, e) =>
+        {
+            if (e.PropertyName == nameof(AdminPageViewModel.CompanyLogoBytes))
+                await RenderCompanyLogoAsync(ViewModel.CompanyLogoBytes);
+        };
     }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
@@ -285,6 +290,175 @@ public sealed partial class AdminPage : Page
                 Aktif = 1,
                 ApiPassword = string.IsNullOrWhiteSpace(pass.Password) ? null : pass.Password
             });
+        }
+    }
+
+    private void RefEntityCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded) return;
+        if ((sender as ComboBox)?.SelectedItem is ComboBoxItem item && item.Tag is string tag)
+            ViewModel.SelectedRefEntity = tag;
+    }
+
+    private async void AddRef_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (ViewModel.SelectedRefEntity == "services") await ShowServiceDialogAsync(null);
+            else await ShowReferenceDialogAsync(null);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async void EditRef_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not AdminRowModel row) return;
+        try
+        {
+            if (ViewModel.SelectedRefEntity == "services") await ShowServiceDialogAsync(row);
+            else await ShowReferenceDialogAsync(row);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async void DeleteRef_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not AdminRowModel row) return;
+        try
+        {
+            var dlg = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Hapus Referensi",
+                Content = $"Hapus data referensi {row.Col1} — {row.Col2}?",
+                PrimaryButtonText = "Hapus",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+                await ViewModel.DeleteReferenceAsync(row.Col1);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async Task ShowServiceDialogAsync(AdminRowModel? row)
+    {
+        var dialog = new BackOffice.Views.Dialogs.ServiceItemEditorDialog(row?.Col1, row?.Col2, row?.Raw?.GetDecimal("BIAYA") ?? 0, row is not null);
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog, 440) == ContentDialogResult.Primary &&
+            !string.IsNullOrWhiteSpace(dialog.CodeValue))
+        {
+            await ViewModel.SaveReferenceAsync("/api/master/services", new { kodeService = dialog.CodeValue, namaService = dialog.NameValue, biaya = dialog.FeeValue }, "Jasa");
+        }
+    }
+
+    private async Task ShowReferenceDialogAsync(AdminRowModel? row)
+    {
+        var dialog = new BackOffice.Views.Dialogs.SimpleLookupEditorDialog(
+            row is null ? "Tambah Referensi" : "Ubah Referensi",
+            "Kode",
+            "Nama",
+            row?.Col1,
+            row?.Col2,
+            isEdit: row is not null,
+            extraLabel: ViewModel.SelectedRefEntity == "groups" ? "Kode Divisi" : null,
+            initialExtra: row?.Raw?.GetString("KODE_DIVISI", ""));
+
+        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
+                .ShowDialogAsync(App.MainWindow, dialog, 440) == ContentDialogResult.Primary &&
+            !string.IsNullOrWhiteSpace(dialog.CodeValue))
+        {
+            object payload = ViewModel.SelectedRefEntity switch
+            {
+                "divisions" => new { kodeDivisi = dialog.CodeValue, namaDivisi = dialog.NameValue },
+                "groups" => new { kodeKelompok = dialog.CodeValue, namaKelompok = dialog.NameValue, kodeDivisi = dialog.ExtraValue },
+                "units" => new { kodeSatuan = dialog.CodeValue, namaSatuan = dialog.NameValue },
+                "warehouses" => new { kodeGudang = dialog.CodeValue, namaGudang = dialog.NameValue },
+                "racks" => new { kodeRak = dialog.CodeValue, namaRak = dialog.NameValue },
+                "banks" => new { kodeBank = dialog.CodeValue, namaBank = dialog.NameValue },
+                _ => new { kodeCabang = dialog.CodeValue, namaCabang = dialog.NameValue }
+            };
+            await ViewModel.SaveReferenceAsync($"/api/master/{ViewModel.SelectedRefEntity}", payload, "Referensi");
+        }
+    }
+
+    private async void RunInventoryUtility_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dlg = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Konfirmasi Utility Inventori",
+                Content = "Jalankan aksi pemeliharaan inventori yang dipilih pada database aktif? Perubahan akan dicatat di USR_LOG.",
+                PrimaryButtonText = "Proses",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+                await ViewModel.RunInventoryUtilityAsync();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async void UploadLogo_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = await Ioc.Default.GetRequiredService<IFilePickerService>().PickOpenFileAsync(".png", ".jpg", ".jpeg", ".webp");
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return;
+            var bytes = await File.ReadAllBytesAsync(path);
+            await ViewModel.UploadCompanyLogoAsync(bytes, Path.GetFileName(path));
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async void DeleteLogo_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dlg = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Hapus Logo Perusahaan",
+                Content = "Hapus logo perusahaan saat ini? Seluruh PDF laporan akan kembali memakai monogram inisial toko.",
+                PrimaryButtonText = "Hapus",
+                CloseButtonText = "Batal"
+            };
+            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+                await ViewModel.DeleteCompanyLogoAsync();
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async Task RenderCompanyLogoAsync(byte[]? bytes)
+    {
+        if (bytes is null || bytes.Length == 0)
+        {
+            CompanyLogoImage.Source = null;
+            NoLogoHint.Visibility = Visibility.Visible;
+            return;
+        }
+        try
+        {
+            using var stream = new global::Windows.Storage.Streams.InMemoryRandomAccessStream();
+            await stream.WriteAsync(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(bytes));
+            stream.Seek(0);
+            var bmp = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage();
+            await bmp.SetSourceAsync(stream);
+            CompanyLogoImage.Source = bmp;
+            NoLogoHint.Visibility = Visibility.Collapsed;
+        }
+        catch
+        {
+            CompanyLogoImage.Source = null;
+            NoLogoHint.Visibility = Visibility.Visible;
         }
     }
 }

@@ -52,7 +52,7 @@
                 <SelectorBarItem x:Name="TabPemasok" Tag="1" Text="Pemasok" Visibility="{x:Bind ViewModel.CanSuppliers, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem x:Name="TabPelanggan" Tag="2" Text="Pelanggan" Visibility="{x:Bind ViewModel.CanCustomers, Converter={StaticResource BoolToVisibilityConverter}}" />
                 <SelectorBarItem x:Name="TabKaryawan" Tag="3" Text="Karyawan" Visibility="{x:Bind ViewModel.CanEmployeesOrServices, Converter={StaticResource BoolToVisibilityConverter}}" />
-                <SelectorBarItem x:Name="TabReferensi" Tag="4" Text="Referensi" Visibility="{x:Bind ViewModel.CanReferences, Converter={StaticResource BoolToVisibilityConverter}}" />
+                <SelectorBarItem x:Name="TabReferensi" Tag="4" Text="Referensi" Visibility="Collapsed" />
             </SelectorBar>
 
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">

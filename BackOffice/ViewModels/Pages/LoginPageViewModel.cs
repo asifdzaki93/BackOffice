@@ -148,7 +148,7 @@ public partial class LoginPageViewModel : ObservableRecipient
             {
                 _sessionService.SetSession(res.Data);
                 Password = string.Empty;
-                _navigationService.NavigateTo(typeof(HomePageViewModel).FullName!, clearNavigation: true);
+                _navigationService.NavigateTo(NavShellPageViewModel.ResolveLandingPageViewModelName(_sessionService), clearNavigation: true);
             }
             else
             {

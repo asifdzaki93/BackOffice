@@ -41,7 +41,12 @@
             IsSettingsVisible="True"
             SelectedItem="{x:Bind ViewModel.Selected, Mode=OneWay}">
             <NavigationView.MenuItems>
-                <NavigationViewItem Content="Dashboard" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.HomePageViewModel" ToolTipService.ToolTip="Ringkasan KPI hari ini">
+                <NavigationViewItem Content="Dashboard" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.HomePageViewModel" ToolTipService.ToolTip="Ringkasan KPI hari ini" Visibility="Collapsed">
+                    <NavigationViewItem.Icon>
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE80F;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Beranda" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.ReportsPageViewModel" ToolTipService.ToolTip="Beranda — Laporan &amp; Analitik Data" Visibility="{x:Bind ViewModel.CanViewReports, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <NavigationViewItem.Icon>
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE80F;" />
                     </NavigationViewItem.Icon>
@@ -69,11 +74,6 @@
                 <NavigationViewItem Content="Keuangan" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.FinancePageViewModel" ToolTipService.ToolTip="Petty cash, mutasi kas, shift &amp; setoran" Visibility="{x:Bind ViewModel.CanViewFinance, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <NavigationViewItem.Icon>
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8C7;" />
-                    </NavigationViewItem.Icon>
-                </NavigationViewItem>
-                <NavigationViewItem Content="Laporan" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.ReportsPageViewModel" ToolTipService.ToolTip="Laporan stok, laba/rugi &amp; penjualan" Visibility="{x:Bind ViewModel.CanViewReports, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <NavigationViewItem.Icon>
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE9D2;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Cetak PDF" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.PdfReportsPageViewModel" ToolTipService.ToolTip="Generator &amp; pratinjau laporan PDF siap cetak" Visibility="{x:Bind ViewModel.CanViewPdfReports, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">

@@ -72,6 +72,15 @@
                 <!-- Tombol Aksi -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
                     <Button
+                        Command="{x:Bind ViewModel.OpenPdfReportCommand}"
+                        ToolTipService.ToolTip="Buka pratinjau &amp; cetak laporan PDF sesuai filter aktif"
+                        Visibility="{x:Bind ViewModel.HasPdfReport, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xEA90;" />
+                            <TextBlock FontSize="12" Text="Laporan PDF" />
+                        </StackPanel>
+                    </Button>
+                    <Button
                         Click="ExportCsv_Click"
                         ToolTipService.ToolTip="Export semua baris laporan ke file CSV">
                         <StackPanel Orientation="Horizontal" Spacing="6">

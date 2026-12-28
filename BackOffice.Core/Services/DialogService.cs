@@ -54,6 +54,8 @@ public class DialogService : IDialogService
                 dialog.Resources["ContentDialogMaxWidth"] = Math.Clamp(contentW + 52.0, 420.0, Math.Min(1160.0, availW));
             }
             dialog.Resources["ContentDialogMaxHeight"] = Math.Min(880.0, availH);
+            dialog.Resources["OverlayCornerRadius"] = new CornerRadius(12);
+            dialog.CornerRadius = new CornerRadius(12);
 
             if (dialog.Content is FrameworkElement contentEl)
             {
@@ -185,7 +187,8 @@ public class DialogService : IDialogService
                 Content = content,
                 OwnerWindow = null,
                 PrimaryButtonText = Ok,
-                IsTitleBarVisible = false
+                IsTitleBarVisible = false,
+                CornerRadius = new CornerRadius(12)
             };
             await dialog.ShowAsync();
         }
@@ -211,7 +214,8 @@ public class DialogService : IDialogService
                 OwnerWindow = null,
                 PrimaryButtonText = leftButton,
                 SecondaryButtonText = rightButton,
-                IsTitleBarVisible = false
+                IsTitleBarVisible = false,
+                CornerRadius = new CornerRadius(12)
             };
             return MapTwoButtonResult(await dialog.ShowAsync());
         }
@@ -241,7 +245,8 @@ public class DialogService : IDialogService
                 PrimaryButtonText = leftButton,
                 SecondaryButtonText = centerButton,
                 CloseButtonText = rightButton,
-                IsTitleBarVisible = false
+                IsTitleBarVisible = false,
+                CornerRadius = new CornerRadius(12)
             };
             return MapThreeButtonResult(await dialog.ShowAsync());
         }

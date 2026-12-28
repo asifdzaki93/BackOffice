@@ -186,8 +186,16 @@ public partial class App : Application
                 services.AddTransient<MasterPage>();
                 services.AddTransient<SalesPageViewModel>();
                 services.AddTransient<SalesPage>();
+                services.AddTransient<SalesReturnEntryPageViewModel>();
+                services.AddTransient<SalesReturnEntryPage>();
                 services.AddTransient<PurchasingPageViewModel>();
                 services.AddTransient<PurchasingPage>();
+                services.AddTransient<PurchaseEntryPageViewModel>();
+                services.AddTransient<PurchaseEntryPage>();
+                services.AddTransient<PurchaseReturnEntryPageViewModel>();
+                services.AddTransient<PurchaseReturnEntryPage>();
+                services.AddTransient<StockAdjustmentEntryPageViewModel>();
+                services.AddTransient<StockAdjustmentEntryPage>();
                 services.AddTransient<InventoryPageViewModel>();
                 services.AddTransient<InventoryPage>();
                 services.AddTransient<FinancePageViewModel>();
