@@ -7,6 +7,46 @@
     mc:Ignorable="d">
 
     <Grid Margin="0,0,0,12" ColumnSpacing="12">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="HeaderWide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1280" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="TitleText.FontSize" Value="22" />
+                        <Setter Target="SearchBox.Width" Value="210" />
+                        <Setter Target="MetaPillsPanel.Visibility" Value="Visible" />
+                        <Setter Target="RefreshLabel.Visibility" Value="Visible" />
+                        <Setter Target="AiAskLabel.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="HeaderMedium">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="900" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="TitleText.FontSize" Value="20" />
+                        <Setter Target="SearchBox.Width" Value="155" />
+                        <Setter Target="MetaPillsPanel.Visibility" Value="Collapsed" />
+                        <Setter Target="RefreshLabel.Visibility" Value="Visible" />
+                        <Setter Target="AiAskLabel.Visibility" Value="Visible" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="HeaderCompact">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="TitleText.FontSize" Value="18" />
+                        <Setter Target="SearchBox.Width" Value="135" />
+                        <Setter Target="MetaPillsPanel.Visibility" Value="Collapsed" />
+                        <Setter Target="RefreshLabel.Visibility" Value="Collapsed" />
+                        <Setter Target="AiAskLabel.Visibility" Value="Collapsed" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
@@ -16,95 +56,288 @@
         <StackPanel Orientation="Horizontal" Spacing="16" VerticalAlignment="Center">
             <StackPanel VerticalAlignment="Center" Spacing="2">
                 <TextBlock
+                    x:Name="TitleText"
                     FontSize="22"
                     FontWeight="SemiBold"
-                    Text="{x:Bind Title, Mode=OneWay}" />
+                    Text="{x:Bind Title, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis" />
                 <TextBlock
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     Style="{StaticResource CaptionTextBlockStyle}"
                     Text="{x:Bind Subtitle, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
                     Visibility="{x:Bind Subtitle, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}" />
             </StackPanel>
 
             <Button
                 Click="RefreshButton_Click"
-                Padding="10,6"
-                Background="{ThemeResource CardSurfaceBrush}"
-                BorderBrush="{ThemeResource CardBorderBrush}"
-                BorderThickness="1"
-                CornerRadius="6"
+                Style="{StaticResource HeaderPillButtonStyle}"
                 ToolTipService.ToolTip="Muat ulang data"
                 Visibility="{x:Bind ShowRefresh, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE72C;" />
-                    <TextBlock FontSize="12" Text="Refresh" />
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
+                    <TextBlock x:Name="RefreshLabel" FontSize="12" Text="Refresh" />
                 </StackPanel>
             </Button>
         </StackPanel>
 
-        <!-- Kanan: Pill Lokasi/Periode, Search, Notif, Profil -->
+        <!-- Kanan: Pill Lokasi/Periode, Search, Tanya AI, PDF, Profil -->
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-            <Border
-                Style="{StaticResource HeaderPillStyle}"
-                Visibility="{x:Bind BranchLabel, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Foreground="{ThemeResource BrandAccentBrush}" Glyph="&#xE81D;" />
-                    <TextBlock FontSize="12" Text="{x:Bind BranchLabel, Mode=OneWay}" />
-                </StackPanel>
-            </Border>
+            <StackPanel x:Name="MetaPillsPanel" Orientation="Horizontal" Spacing="8">
+                <Border
+                    Style="{StaticResource HeaderPillStyle}"
+                    Visibility="{x:Bind BranchLabel, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}">
+                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Foreground="{ThemeResource BrandAccentBrush}" Glyph="&#xE81D;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="{x:Bind BranchLabel, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
 
-            <Border
-                Style="{StaticResource HeaderPillStyle}"
-                Visibility="{x:Bind PeriodLabel, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE787;" />
-                    <TextBlock FontSize="12" Text="{x:Bind PeriodLabel, Mode=OneWay}" />
-                </StackPanel>
-            </Border>
+                <Border
+                    Style="{StaticResource HeaderPillStyle}"
+                    Visibility="{x:Bind PeriodLabel, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}">
+                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE787;" />
+                        <TextBlock VerticalAlignment="Center" FontSize="12" Text="{x:Bind PeriodLabel, Mode=OneWay}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
 
             <TextBox
+                x:Name="SearchBox"
                 Width="210"
+                Height="32"
+                MinHeight="32"
+                Padding="12,5,10,5"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="16"
                 KeyDown="SearchBox_KeyDown"
                 PlaceholderText="{x:Bind SearchPlaceholder, Mode=OneWay}"
                 Text="{x:Bind SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 Visibility="{x:Bind ShowSearch, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
 
             <Button
-                Click="NotificationButton_Click"
-                Padding="8"
-                Background="Transparent"
-                BorderThickness="0"
-                ToolTipService.ToolTip="Notifikasi &amp; pengingat">
+                Click="AiQuickAskButton_Click"
+                Style="{StaticResource HeaderPillButtonStyle}"
+                ToolTipService.ToolTip="Tanya Asisten AI (Ctrl+Shift+A)"
+                Visibility="{x:Bind ShowAiQuickAsk, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                    <Viewbox Width="14" Height="14" VerticalAlignment="Center">
+                        <Path
+                            Width="20"
+                            Height="20"
+                            Data="M10.5,1 L12.3,6.7 L18,8.5 L12.3,10.3 L10.5,16 L8.7,10.3 L3,8.5 L8.7,6.7 Z M16.5,13 L17.3,15.2 L19.5,16 L17.3,16.8 L16.5,19 L15.7,16.8 L13.5,16 L15.7,15.2 Z"
+                            Fill="{ThemeResource BrandAccentBrush}" />
+                    </Viewbox>
+                    <TextBlock
+                        x:Name="AiAskLabel"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource BrandAccentBrush}"
+                        Text="Tanya AI" />
+                </StackPanel>
+            </Button>
+
+            <Button
+                x:Name="PdfViewerButton"
+                MinWidth="34"
+                Padding="9,0"
+                Click="PdfViewerButton_Click"
+                Style="{StaticResource HeaderPillButtonStyle}"
+                ToolTipService.ToolTip="Penampil PDF (dokumen yang sedang dibuka)">
                 <Grid>
-                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xEA8F;" />
-                    <Ellipse
-                        Width="7"
-                        Height="7"
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xEA90;" />
+                    <Border
+                        x:Name="PdfBadge"
+                        MinWidth="15"
+                        Height="15"
+                        Margin="0,-6,-8,0"
+                        Padding="3,0"
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"
-                        Fill="{ThemeResource BrandAccentBrush}"
-                        Visibility="{x:Bind HasAlert, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        Background="#D13438"
+                        CornerRadius="8"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="PdfBadgeText"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontSize="9.5"
+                            FontWeight="Bold"
+                            Foreground="White"
+                            Text="0" />
+                    </Border>
                 </Grid>
             </Button>
 
-            <Border
-                Padding="8,4"
-                Style="{StaticResource HeaderPillStyle}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
+            <Button
+                x:Name="AccountButton"
+                Padding="6,0,10,0"
+                Style="{StaticResource HeaderPillButtonStyle}"
+                ToolTipService.ToolTip="Menu akun (Profil, Pengaturan, Ganti Sandi &amp; Keluar)">
+                <Button.Flyout>
+                    <Flyout x:Name="AccountFlyout" Opening="AccountFlyout_Opening" Placement="BottomEdgeAlignedRight">
+                        <Flyout.FlyoutPresenterStyle>
+                            <Style TargetType="FlyoutPresenter">
+                                <Setter Property="Padding" Value="0" />
+                                <Setter Property="CornerRadius" Value="12" />
+                                <Setter Property="MinWidth" Value="296" />
+                            </Style>
+                        </Flyout.FlyoutPresenterStyle>
+                        <StackPanel Width="296" Padding="14" Spacing="10">
+                            <!-- Header Profil -->
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border
+                                    Width="42"
+                                    Height="42"
+                                    VerticalAlignment="Center"
+                                    Background="{ThemeResource StatusInfoBgBrush}"
+                                    CornerRadius="21">
+                                    <TextBlock
+                                        x:Name="AccountInitialsText"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="15"
+                                        FontWeight="Bold"
+                                        Foreground="{ThemeResource StatusInfoFgBrush}"
+                                        Text="AD" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                                    <TextBlock
+                                        x:Name="AccountNameText"
+                                        FontSize="14"
+                                        FontWeight="SemiBold"
+                                        Text="Administrator"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                        <Border
+                                            Padding="6,1"
+                                            Background="{ThemeResource StatusInfoBgBrush}"
+                                            CornerRadius="4">
+                                            <TextBlock
+                                                x:Name="AccountRoleText"
+                                                FontSize="9.5"
+                                                FontWeight="SemiBold"
+                                                Foreground="{ThemeResource StatusInfoFgBrush}"
+                                                Text="ADMIN" />
+                                        </Border>
+                                        <TextBlock
+                                            x:Name="AccountMetaText"
+                                            VerticalAlignment="Center"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="@admin"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Kartu Info Sesi -->
+                            <Border Padding="10,8" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
+                                <StackPanel Spacing="5">
+                                    <Grid ColumnSpacing="8">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Cabang / Lokasi" />
+                                        <TextBlock
+                                            x:Name="AccountBranchText"
+                                            HorizontalAlignment="Right"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            Text="Pusat"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                    <Grid ColumnSpacing="8">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Hak Akses" />
+                                        <TextBlock
+                                            x:Name="AccountAccessText"
+                                            HorizontalAlignment="Right"
+                                            FontSize="11"
+                                            FontWeight="SemiBold"
+                                            Text="Administrator"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Server API" />
+                                        <TextBlock
+                                            x:Name="AccountServerText"
+                                            Grid.Column="1"
+                                            HorizontalAlignment="Right"
+                                            FontSize="11"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Text="http://127.0.0.1:5050"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Height="1" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+
+                            <!-- Tombol Aksi -->
+                            <StackPanel Spacing="2">
+                                <Button
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="10,8"
+                                    Click="OpenSettings_Click"
+                                    Style="{StaticResource SubtleButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE713;" />
+                                        <TextBlock FontSize="12.5" Text="Pengaturan Aplikasi" />
+                                    </StackPanel>
+                                </Button>
+                                <Button
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="10,8"
+                                    Click="ChangePassword_Click"
+                                    Style="{StaticResource SubtleButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8D7;" />
+                                        <TextBlock FontSize="12.5" Text="Ganti Kata Sandi" />
+                                    </StackPanel>
+                                </Button>
+                                <Border Height="1" Margin="0,4" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+                                <Button
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Padding="10,8"
+                                    Click="Logout_Click"
+                                    Style="{StaticResource SubtleButtonStyle}">
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Foreground="{ThemeResource StatusDangerFgBrush}" Glyph="&#xF3B1;" />
+                                        <TextBlock FontSize="12.5" FontWeight="Medium" Foreground="{ThemeResource StatusDangerFgBrush}" Text="Keluar dari Akun" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+                <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
                     <Border
-                        Width="22"
-                        Height="22"
+                        Width="20"
+                        Height="20"
                         Background="{ThemeResource StatusInfoBgBrush}"
-                        CornerRadius="11">
+                        CornerRadius="10">
                         <FontIcon
                             FontFamily="{StaticResource SymbolThemeFontFamily}"
-                            FontSize="11"
+                            FontSize="10.5"
                             Foreground="{ThemeResource StatusInfoFgBrush}"
                             Glyph="&#xE77B;" />
                     </Border>
                     <TextBlock VerticalAlignment="Center" FontSize="12" FontWeight="Medium" Text="{x:Bind UserLabel, Mode=OneWay}" />
+                    <FontIcon VerticalAlignment="Center" FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="9" Opacity="0.7" Glyph="&#xE70D;" />
                 </StackPanel>
-            </Border>
+            </Button>
         </StackPanel>
     </Grid>
 </UserControl>

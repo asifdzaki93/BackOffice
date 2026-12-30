@@ -10,20 +10,34 @@ public sealed partial class PromoTypeEditorDialog : ContentDialog
     public PromoQtyRequest? QtyRequest { get; private set; }
     public object? PayloadObject { get; private set; }
 
-    public PromoTypeEditorDialog()
+    private readonly Func<Task<string?>>? _fetchNextPromoCode;
+    private string? _cachedNextPromoCode;
+
+    public PromoTypeEditorDialog(Func<Task<string?>>? fetchNextPromoCode = null)
     {
+        _fetchNextPromoCode = fetchNextPromoCode;
         InitializeComponent();
         StartDatePicker.Date = DateTimeOffset.Now;
         EndDatePicker.Date = DateTimeOffset.Now.AddDays(30);
     }
 
-    private void TypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    private async void TypeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (SecondaryKeyBox is null || KeyBox is null || ThresholdBox is null) return;
         PromoKind = (TypeCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "qty";
         SecondaryKeyBox.IsEnabled = PromoKind == "bonus";
-        KeyBox.Header = PromoKind is "promo" or "total" ? "Nama Promo *" : "Kode Barang *";
+        KeyBox.Header = PromoKind is "promo" or "total" ? "Kode Promo (otomatis PRyyyyMM#####)" : "Kode Barang *";
         ThresholdBox.Header = PromoKind == "total" ? "Min. Total Belanja (Rp)" : "Min. Qty";
+
+        if (PromoKind is "promo" or "total" && _fetchNextPromoCode is not null && string.IsNullOrWhiteSpace(KeyBox.Text))
+        {
+            if (string.IsNullOrWhiteSpace(_cachedNextPromoCode))
+            {
+                try { _cachedNextPromoCode = await _fetchNextPromoCode(); } catch { }
+            }
+            if (!string.IsNullOrWhiteSpace(_cachedNextPromoCode) && string.IsNullOrWhiteSpace(KeyBox.Text))
+                KeyBox.Text = _cachedNextPromoCode;
+        }
     }
 
     private void ContentDialog_PrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
@@ -42,8 +56,15 @@ public sealed partial class PromoTypeEditorDialog : ContentDialog
         var jenis = (DiscountTypeCombo.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "PERSENTASE";
         var thr = double.IsNaN(ThresholdBox.Value) ? 0m : (decimal)ThresholdBox.Value;
         var val = double.IsNaN(ValueBox.Value) ? 0m : (decimal)ValueBox.Value;
-        var dari = StartDatePicker.Date.Date;
-        var sampai = EndDatePicker.Date.Date;
+        var dari = (StartDatePicker.Date ?? DateTimeOffset.Now).Date;
+        var sampai = (EndDatePicker.Date ?? DateTimeOffset.Now.AddDays(30)).Date;
+        if (sampai < dari)
+        {
+            ErrorText.Text = "Tanggal berakhir tidak boleh lebih awal dari tanggal mulai.";
+            ErrorText.Visibility = Visibility.Visible;
+            args.Cancel = true;
+            return;
+        }
         var jamDari = string.IsNullOrWhiteSpace(StartTimeBox.Text) ? "00:00:00" : StartTimeBox.Text.Trim();
         var jamSampai = string.IsNullOrWhiteSpace(EndTimeBox.Text) ? "23:59:59" : EndTimeBox.Text.Trim();
 

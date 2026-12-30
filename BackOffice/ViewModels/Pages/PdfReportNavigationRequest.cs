@@ -1,7 +1,7 @@
 namespace BackOffice.ViewModels.Pages;
 
 /// <summary>
-/// Parameter navigasi untuk membuka halaman Cetak PDF dengan filter aktif dari halaman Analitik.
+/// Parameter navigasi untuk membuka halaman Laporan PDF dengan filter &amp; urutan persis sama dari Beranda Analitik.
 /// </summary>
 public sealed record PdfReportNavigationRequest(
     string ReportKey,
@@ -12,5 +12,7 @@ public sealed record PdfReportNavigationRequest(
     string GroupKey,
     string DeadStockDaysKey,
     string SearchQuery,
-    bool IncludeZeroSales);
-
+    bool IncludeZeroSales,
+    string SortBy = "",
+    bool SortDescending = false,
+    string SubMode = "");

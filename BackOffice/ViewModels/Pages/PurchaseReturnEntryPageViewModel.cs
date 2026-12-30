@@ -237,14 +237,14 @@ public partial class PurchaseReturnEntryPageViewModel : ObservableRecipient, INa
         RecalcTotals();
     }
 
-    public async Task<(bool Success, string? Error)> SaveAsync()
+    public async Task<(bool Success, string? Notrans, string? Error)> SaveAsync()
     {
         if (string.IsNullOrWhiteSpace(RefNotrans))
-            return (false, ErrorMessage = "Pilih faktur pembelian asal terlebih dahulu.");
+            return (false, null, ErrorMessage = "Pilih faktur pembelian asal terlebih dahulu.");
 
         var toReturn = Lines.Where(l => l.IsSelected && l.QtyRetur > 0m).ToList();
         if (toReturn.Count == 0)
-            return (false, ErrorMessage = "Centang dan isi Qty Retur (> 0) minimal 1 barang.");
+            return (false, null, ErrorMessage = "Centang dan isi Qty Retur (> 0) minimal 1 barang.");
 
         IsBusy = true;
         ErrorMessage = null;
@@ -263,9 +263,15 @@ public partial class PurchaseReturnEntryPageViewModel : ObservableRecipient, INa
             if (!res.Success)
             {
                 ErrorMessage = res.Error ?? "Gagal menyimpan retur pembelian.";
-                return (false, ErrorMessage);
+                return (false, null, ErrorMessage);
             }
-            return (true, null);
+            string? notrans = null;
+            if (res.Data is JsonElement je && je.ValueKind == JsonValueKind.Object)
+            {
+                notrans = GetJsonStr(je, "notrans", "returnNo");
+                if (string.IsNullOrWhiteSpace(notrans)) notrans = null;
+            }
+            return (true, notrans, null);
         }
         finally { IsBusy = false; }
     }

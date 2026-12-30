@@ -31,7 +31,7 @@ public sealed partial class PurchaseEntryPage : Page
         {
             await ViewModel.EnsureLookupsLoadedAsync();
             if (await ViewModel.ApplyPendingNavigationIfAnyAsync())
-                ModeCombo.SelectedIndex = 0;
+                ModeCombo.SelectedIndex = ViewModel.IsOrderOnly ? 1 : 0;
             ScanTextBox.Focus(FocusState.Programmatic);
         }
         catch (Exception ex)
@@ -178,11 +178,8 @@ public sealed partial class PurchaseEntryPage : Page
             var pdfRes = await ViewModel.ApiClient.DownloadBytesAsync($"/api/purchasing/receipts/{Uri.EscapeDataString(notrans)}/pdf");
             if (pdfRes.Success && pdfRes.Data is not null)
             {
-                var dir = Path.Combine(Path.GetTempPath(), "SIMPOSBackOffice");
-                Directory.CreateDirectory(dir);
-                var path = Path.Combine(dir, $"pembelian_{notrans}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
-                await File.WriteAllBytesAsync(path, pdfRes.Data);
-                PrinterPrintHelper.OpenPdf(path);
+                Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                    .OpenPdfBytes(pdfRes.Data, $"Pembelian · {notrans}", $"pembelian_{notrans}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4, $"beli:{notrans}");
             }
             ViewModel.Clear();
             ModeCombo.SelectedIndex = 0;
@@ -203,76 +200,11 @@ public sealed partial class PurchaseEntryPage : Page
 
     private async Task ShowItemSearchDialogAsync()
     {
-        var queryBox = new TextBox { PlaceholderText = "Cari nama, kode, atau barcode barang..." };
-        var list = new ListView { Height = 320, SelectionMode = ListViewSelectionMode.Single };
-        var results = new List<ScannedItemDto>();
-
-        async Task RunSearchAsync()
+        var dlg = new SearchItemDialog(ViewModel.ApiClient, prioritizePurchasePrice: true);
+        await Ioc.Default.GetRequiredService<IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 1040);
+        if (dlg.SelectedItem is not null)
         {
-            var q = queryBox.Text?.Trim() ?? string.Empty;
-            var res = await ViewModel.ApiClient.GetRowsAsync($"/api/master/items?limit=40&q={Uri.EscapeDataString(q)}");
-            results.Clear();
-            var labels = new List<string>();
-            if (res.Success && res.Data is not null)
-            {
-                foreach (var r in res.Data)
-                {
-                    var kd = r.GetString("KODE_BARANG", "");
-                    if (string.IsNullOrWhiteSpace(kd)) kd = r.GetString("kodeBarang", "");
-                    if (string.IsNullOrWhiteSpace(kd)) continue;
-                    var nm = r.GetString("NAMA_BARANG", "");
-                    if (string.IsNullOrWhiteSpace(nm)) nm = r.GetString("namaBarang", kd);
-                    var sat = r.GetString("SATUAN", "");
-                    if (string.IsNullOrWhiteSpace(sat)) sat = r.GetString("satuan", "PCS");
-                    var item = new ScannedItemDto
-                    {
-                        KodeBarang = kd,
-                        NamaBarang = nm,
-                        SatuanDasar = sat,
-                        HrgBeli = r.GetDecimal("HRG_BELI") != 0m ? r.GetDecimal("HRG_BELI") : r.GetDecimal("hrgBeli"),
-                        HrgJualDasar = r.GetDecimal("HRG_JUAL") != 0m ? r.GetDecimal("HRG_JUAL") : r.GetDecimal("hrgJual"),
-                        StokAkhir = r.GetDecimal("STOK_AKHIR") != 0m ? r.GetDecimal("STOK_AKHIR") : r.GetDecimal("stokAkhir")
-                    };
-                    results.Add(item);
-                    labels.Add($"{item.KodeBarang} · {item.NamaBarang}  (Stok: {item.StokAkhir:0.##} · Beli: Rp {item.HrgBeli:N0})");
-                }
-            }
-            list.ItemsSource = labels;
-            if (labels.Count > 0) list.SelectedIndex = 0;
-        }
-
-        queryBox.KeyDown += async (_, e) =>
-        {
-            if (e.Key == global::Windows.System.VirtualKey.Enter)
-            {
-                e.Handled = true;
-                await RunSearchAsync();
-            }
-        };
-        var searchBtn = new Button { Content = "Cari" };
-        searchBtn.Click += async (_, _) => await RunSearchAsync();
-
-        var topBar = new Grid { ColumnSpacing = 8 };
-        topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        topBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        topBar.Children.Add(queryBox);
-        Grid.SetColumn(searchBtn, 1);
-        topBar.Children.Add(searchBtn);
-
-        var panel = new StackPanel { Spacing = 8, Children = { topBar, list } };
-        var dlg = new ContentDialog
-        {
-            XamlRoot = XamlRoot,
-            Title = "Cari Barang (F10)",
-            Content = panel,
-            PrimaryButtonText = "Pilih Barang",
-            CloseButtonText = "Batal"
-        };
-        await RunSearchAsync();
-        if (await Ioc.Default.GetRequiredService<IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 600) == ContentDialogResult.Primary
-            && list.SelectedIndex >= 0 && list.SelectedIndex < results.Count)
-        {
-            var picked = results[list.SelectedIndex];
+            var picked = dlg.SelectedItem;
             var scan = await ViewModel.ApiClient.ScanItemAsync(picked.KodeBarang);
             ViewModel.AddOrMergeItem(scan.Success && scan.Data is not null ? scan.Data : picked, 1m);
         }
@@ -407,122 +339,23 @@ public sealed partial class PurchaseEntryPage : Page
                 ViewModel.IsBusy = false;
 
                 var reviewDlg = new ReceiptScanReviewDialog(parseRes.Data) { XamlRoot = XamlRoot };
-                if (await Ioc.Default.GetRequiredService<IDialogService>().ShowDialogAsync(App.MainWindow, reviewDlg, 860) != ContentDialogResult.Primary)
+                if (await Ioc.Default.GetRequiredService<IDialogService>().ShowDialogAsync(App.MainWindow, reviewDlg, 1080) != ContentDialogResult.Primary)
                     return;
 
                 var review = reviewDlg.BuildResult();
                 ViewModel.IsBusy = true;
-                ViewModel.StatusMessage = "Menerapkan hasil scan faktur...";
+                ViewModel.StatusMessage = "Membuat master & menerapkan hasil scan faktur...";
 
-                // Ensure new supplier & new products only after user clicks Apply
-                var newItemReqs = new List<EnsureReceiptNewItemRequestDto>();
-                var itemMap = new Dictionary<string, ReceiptReviewItemChoice>();
-                for (int i = 0; i < review.Items.Count; i++)
+                var outcome = await ReceiptApplyHelper.EnsureAndBuildLinesAsync(ViewModel.ApiClient, review);
+                if (!outcome.Success)
                 {
-                    var ch = review.Items[i];
-                    var tempId = $"tmp_{i}";
-                    itemMap[tempId] = ch;
-                    if (ch.CreateNew)
-                    {
-                        newItemReqs.Add(new EnsureReceiptNewItemRequestDto
-                        {
-                            TempId = tempId,
-                            NamaBarang = ch.Source.RawName,
-                            Barcode = ch.Source.Barcode,
-                            Satuan = ch.Source.Unit,
-                            HrgBeli = ch.Source.UnitPrice
-                        });
-                    }
+                    ViewModel.StatusMessage = null;
+                    ViewModel.ErrorMessage = outcome.Error;
+                    return;
                 }
 
-                string? resolvedSupKode = review.ExistingKodePemasok;
-                Dictionary<string, EnsureReceiptCreatedItemDto> createdMap = new(StringComparer.OrdinalIgnoreCase);
-
-                if (review.CreateNewSupplier || newItemReqs.Count > 0)
-                {
-                    var ensureRes = await ViewModel.ApiClient.EnsureReceiptMastersAsync(new EnsureReceiptMastersRequestDto
-                    {
-                        CreateSupplier = review.CreateNewSupplier,
-                        SupplierName = review.SupplierName,
-                        SupplierAddress = review.SupplierAddress,
-                        SupplierPhone = review.SupplierPhone,
-                        ExistingKodePemasok = review.ExistingKodePemasok,
-                        NewItems = newItemReqs
-                    });
-                    if (!ensureRes.Success || ensureRes.Data is null)
-                    {
-                        ViewModel.StatusMessage = null;
-                        ViewModel.ErrorMessage = ensureRes.Error ?? "Gagal membuat master pemasok/produk baru.";
-                        return;
-                    }
-                    if (!string.IsNullOrWhiteSpace(ensureRes.Data.KodePemasok))
-                    {
-                        resolvedSupKode = ensureRes.Data.KodePemasok;
-                        if (ensureRes.Data.SupplierCreated && !ViewModel.Suppliers.Any(s => string.Equals(s.Kode, resolvedSupKode, StringComparison.OrdinalIgnoreCase)))
-                        {
-                            ViewModel.Suppliers.Add(new FilterOption(resolvedSupKode, ensureRes.Data.NamaPemasok ?? resolvedSupKode));
-                        }
-                    }
-                    foreach (var ci in ensureRes.Data.CreatedItems)
-                        createdMap[ci.TempId] = ci;
-                }
-
-                // Switch to receipt mode & populate header
                 ModeCombo.SelectedIndex = 0;
-                ViewModel.IsOrderOnly = false;
-                if (!string.IsNullOrWhiteSpace(resolvedSupKode))
-                    ViewModel.SelectedSupplier = ViewModel.Suppliers.FirstOrDefault(s => string.Equals(s.Kode, resolvedSupKode, StringComparison.OrdinalIgnoreCase)) ?? ViewModel.SelectedSupplier;
-                if (!string.IsNullOrWhiteSpace(review.InvoiceNumber))
-                    ViewModel.NoFaktur = review.InvoiceNumber;
-                ViewModel.CaraBayar = review.CaraBayar;
-                if (DateTime.TryParse(review.JatuhTempo, out var jth))
-                    ViewModel.TglJatuhTempo = new DateTimeOffset(jth);
-
-                ViewModel.Potongan = review.DiscountTotal;
-                ViewModel.BiayaLain = review.BiayaLain;
-
-                foreach (var kv in itemMap)
-                {
-                    var ch = kv.Value;
-                    string kd;
-                    string nm;
-                    string sat = string.IsNullOrWhiteSpace(ch.Source.Unit) ? "PCS" : ch.Source.Unit;
-                    decimal hj = ch.Source.CurrentHrgJual ?? Math.Round(ch.Source.UnitPrice * 1.15m, 0);
-
-                    if (ch.CreateNew && createdMap.TryGetValue(kv.Key, out var created))
-                    {
-                        kd = created.KodeBarang;
-                        nm = created.NamaBarang;
-                        sat = created.Satuan;
-                        hj = created.HrgJual;
-                    }
-                    else
-                    {
-                        kd = ch.SelectedKodeBarang ?? string.Empty;
-                        var cand = ch.Source.Candidates?.FirstOrDefault(c => string.Equals(c.KodeBarang, kd, StringComparison.OrdinalIgnoreCase));
-                        nm = cand?.NamaBarang ?? ch.Source.MatchedNamaBarang ?? ch.Source.RawName;
-                        if (cand is not null)
-                        {
-                            if (!string.IsNullOrWhiteSpace(cand.Satuan)) sat = cand.Satuan;
-                            if (cand.HrgJual > 0m) hj = cand.HrgJual;
-                        }
-                    }
-                    if (string.IsNullOrWhiteSpace(kd)) continue;
-
-                    var line = ViewModel.AddOrMergeItem(new ScannedItemDto
-                    {
-                        KodeBarang = kd,
-                        NamaBarang = nm,
-                        SatuanDasar = sat,
-                        HrgBeli = ch.Source.UnitPrice,
-                        HrgJualDasar = hj
-                    }, ch.Source.Qty > 0 ? ch.Source.Qty : 1m);
-                    line.DiscPercent = ch.Source.DiscPercent;
-                }
-
-                if (review.Bayar > 0m) ViewModel.Bayar = review.Bayar;
-                ViewModel.RecalcTotals();
-                ViewModel.StatusMessage = $"Berhasil menerapkan {itemMap.Count} item dari faktur (baru: {createdMap.Count} produk).";
+                ReceiptApplyHelper.ApplyToViewModel(ViewModel, outcome);
             }
             finally
             {

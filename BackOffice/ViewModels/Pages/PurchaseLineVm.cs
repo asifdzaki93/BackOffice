@@ -21,6 +21,7 @@ public partial class PurchaseLineVm : ObservableObject
     [ObservableProperty] private decimal _markupPercent;
     [ObservableProperty] private decimal _hrgJual;
     [ObservableProperty] private decimal _discPercent;
+    [ObservableProperty] private DateTimeOffset? _expDate;
 
     public List<PriceLevelDto> Levels { get; set; } = [];
     public List<PriceTierDto> Tiers { get; set; } = [];

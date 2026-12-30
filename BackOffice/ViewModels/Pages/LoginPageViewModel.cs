@@ -40,6 +40,8 @@ public partial class LoginPageViewModel : ObservableRecipient
 
     public System.Collections.ObjectModel.ObservableCollection<DiscoveredServer> DiscoveredServers { get; } = [];
 
+    public Func<Task>? OnLoginSucceededAsync { get; set; }
+
     [RelayCommand]
     private async Task ScanLanAsync()
     {
@@ -148,7 +150,14 @@ public partial class LoginPageViewModel : ObservableRecipient
             {
                 _sessionService.SetSession(res.Data);
                 Password = string.Empty;
-                _navigationService.NavigateTo(NavShellPageViewModel.ResolveLandingPageViewModelName(_sessionService), clearNavigation: true);
+                if (OnLoginSucceededAsync is not null)
+                {
+                    await OnLoginSucceededAsync();
+                }
+                else
+                {
+                    _navigationService.NavigateTo(NavShellPageViewModel.ResolveLandingPageViewModelName(_sessionService), clearNavigation: true);
+                }
             }
             else
             {

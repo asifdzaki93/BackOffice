@@ -1,0 +1,369 @@
+<UserControl
+    x:Class="BackOffice.Controls.AiCopilotDrawerControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BackOffice.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="using:BackOffice.ViewModels.Pages"
+    Loaded="UserControl_Loaded"
+    mc:Ignorable="d">
+
+    <!-- Panel Samping Kontekstual ala Microsoft Copilot di New Outlook (In-App Acrylic WinUI 3) -->
+    <Border
+        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+        BorderThickness="1,0,0,0">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- 1. Header Drawer -->
+            <Grid
+                Grid.Row="0"
+                Padding="14,10,8,10"
+                BorderBrush="{ThemeResource CardBorderBrush}"
+                BorderThickness="0,0,0,1"
+                ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <Border
+                    Width="26"
+                    Height="26"
+                    Background="{ThemeResource StatusInfoBgBrush}"
+                    CornerRadius="13">
+                    <FontIcon
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontFamily="{StaticResource SymbolThemeFontFamily}"
+                        FontSize="13"
+                        Foreground="{ThemeResource BrandAccentBrush}"
+                        Glyph="&#xE99A;" />
+                </Border>
+
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                    <TextBlock FontSize="14.5" FontWeight="SemiBold" Text="Asisten AI" />
+                    <Border
+                        Padding="7,1"
+                        VerticalAlignment="Center"
+                        Background="{ThemeResource StatusInfoBgBrush}"
+                        CornerRadius="8"
+                        ToolTipService.ToolTip="{x:Bind ViewModel.StatusTooltip, Mode=OneWay}">
+                        <TextBlock
+                            FontSize="10"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource StatusInfoFgBrush}"
+                            Text="{x:Bind ViewModel.StatusBadge, Mode=OneWay}" />
+                    </Border>
+                </StackPanel>
+
+                <Button
+                    Grid.Column="2"
+                    Padding="7"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{x:Bind ViewModel.StartNewChatCommand}"
+                    CornerRadius="6"
+                    ToolTipService.ToolTip="Percakapan baru">
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE70F;" />
+                </Button>
+
+                <Button
+                    Grid.Column="3"
+                    Padding="7"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{x:Bind ViewModel.ExpandToFullPageCommand}"
+                    CornerRadius="6"
+                    ToolTipService.ToolTip="Buka di halaman penuh Asisten AI">
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE740;" />
+                </Button>
+
+                <Button
+                    Grid.Column="4"
+                    Padding="7"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{x:Bind ViewModel.CloseDrawerCommand}"
+                    CornerRadius="6"
+                    ToolTipService.ToolTip="Tutup panel">
+                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE711;" />
+                </Button>
+            </Grid>
+
+            <!-- 2. Context Chip (Pengetahuan Khusus Halaman Aktif) -->
+            <Grid
+                Grid.Row="1"
+                Padding="12,8,12,2"
+                Visibility="{x:Bind ViewModel.HasPageContext, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <Border
+                    Padding="10,5,6,5"
+                    HorizontalAlignment="Left"
+                    Background="{ThemeResource StatusInfoBgBrush}"
+                    CornerRadius="12"
+                    Visibility="{x:Bind ViewModel.ShowAttachedChip, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <Grid ColumnSpacing="6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon
+                            VerticalAlignment="Center"
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="11.5"
+                            Foreground="{ThemeResource BrandAccentBrush}"
+                            Glyph="&#xE723;" />
+                        <TextBlock
+                            Grid.Column="1"
+                            MaxWidth="290"
+                            VerticalAlignment="Center"
+                            FontSize="11.5"
+                            FontWeight="Medium"
+                            Foreground="{ThemeResource StatusInfoFgBrush}"
+                            Text="{x:Bind ViewModel.ContextChipText, Mode=OneWay}"
+                            TextTrimming="CharacterEllipsis" />
+                        <Button
+                            Grid.Column="2"
+                            Padding="4,2"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            Command="{x:Bind ViewModel.DetachContextCommand}"
+                            CornerRadius="8"
+                            ToolTipService.ToolTip="Lepas konteks halaman sementara">
+                            <FontIcon
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="9.5"
+                                Foreground="{ThemeResource StatusInfoFgBrush}"
+                                Glyph="&#xE711;" />
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <Button
+                    Padding="8,3"
+                    HorizontalAlignment="Left"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{x:Bind ViewModel.ReattachContextCommand}"
+                    CornerRadius="10"
+                    Visibility="{x:Bind ViewModel.ShowDetachedLink, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <FontIcon
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="11"
+                            Foreground="{ThemeResource BrandAccentBrush}"
+                            Glyph="&#xE723;" />
+                        <TextBlock
+                            FontSize="11.5"
+                            Foreground="{ThemeResource BrandAccentBrush}"
+                            Text="Sertakan konteks halaman ini" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+
+            <!-- 3. Feed Percakapan Compact -->
+            <ScrollViewer
+                x:Name="DrawerScrollViewer"
+                Grid.Row="2"
+                Padding="12,8,12,12"
+                HorizontalScrollBarVisibility="Disabled"
+                HorizontalScrollMode="Disabled"
+                SizeChanged="DrawerScrollViewer_SizeChanged"
+                VerticalScrollBarVisibility="Auto">
+                <StackPanel x:Name="DrawerFeedStack" Width="364" Spacing="14">
+
+                    <InfoBar
+                        IsClosable="True"
+                        IsOpen="{x:Bind ViewModel.ErrorMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                        Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                        Severity="Error" />
+
+                    <!-- Welcome & Saran Cepat Sesuai Halaman -->
+                    <StackPanel
+                        Margin="0,14,0,8"
+                        Spacing="14"
+                        Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <StackPanel Spacing="6">
+                            <TextBlock
+                                FontSize="17"
+                                FontWeight="SemiBold"
+                                Text="Tanya tentang halaman ini"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                FontSize="12.5"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Text="Semua riwayat chat dari panel ini otomatis tersimpan di halaman utama Asisten AI."
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+
+                        <ItemsControl ItemsSource="{x:Bind ViewModel.StarterPrompts}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Button
+                                        Margin="0,0,0,8"
+                                        Padding="12,10"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Left"
+                                        Background="{ThemeResource CardSubtleBrush}"
+                                        BorderBrush="{ThemeResource CardBorderBrush}"
+                                        BorderThickness="1"
+                                        Click="StarterPrompt_Click"
+                                        CornerRadius="12"
+                                        Tag="{x:Bind}">
+                                        <Grid ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <FontIcon
+                                                VerticalAlignment="Center"
+                                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                                FontSize="12.5"
+                                                Foreground="{ThemeResource BrandAccentBrush}"
+                                                Glyph="&#xE99A;" />
+                                            <TextBlock
+                                                Grid.Column="1"
+                                                FontSize="12.5"
+                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                Text="{x:Bind}"
+                                                TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+
+                    <!-- Daftar Pesan -->
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Messages}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:AiChatMessageVm">
+                                <Grid Margin="0,0,0,14">
+                                    <StackPanel
+                                        MaxWidth="285"
+                                        HorizontalAlignment="Right"
+                                        Spacing="3"
+                                        Visibility="{x:Bind IsUser, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <Border
+                                            Padding="13,9"
+                                            Background="{ThemeResource StatusInfoBgBrush}"
+                                            CornerRadius="18,18,4,18">
+                                            <TextBlock
+                                                FontSize="13"
+                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                                IsTextSelectionEnabled="True"
+                                                Text="{x:Bind Content}"
+                                                TextWrapping="Wrap" />
+                                        </Border>
+                                        <TextBlock
+                                            Margin="0,0,4,0"
+                                            HorizontalAlignment="Right"
+                                            FontSize="10"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Opacity="0.6"
+                                            Text="{x:Bind TimestampText}" />
+                                    </StackPanel>
+
+                                    <controls:AnalystResponseCardControl
+                                        ExportCsvRequested="Card_ExportCsvRequested"
+                                        Message="{x:Bind}"
+                                        OpenOpnameRequested="Card_OpenOpnameRequested"
+                                        OpenPoCartRequested="Card_OpenPoCartRequested"
+                                        ActionLinkRequested="Card_ActionLinkRequested"
+                                        Visibility="{x:Bind IsAssistant, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Loading Indicator -->
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12.5"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="{x:Bind ViewModel.ProgressLabel, Mode=OneWay}" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- 4. Compact Unified Composer -->
+            <Grid Grid.Row="3" Padding="12,6,12,12">
+                <Border
+                    Padding="12,6,8,8"
+                    Background="{ThemeResource CardSubtleBrush}"
+                    BorderBrush="{ThemeResource CardBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="18">
+                    <StackPanel Spacing="4">
+                        <TextBox
+                            x:Name="DrawerPromptBox"
+                            MinHeight="34"
+                            MaxHeight="110"
+                            Padding="2,5"
+                            AcceptsReturn="True"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            FontSize="13"
+                            PlaceholderText="Tanya soal halaman ini atau data toko..."
+                            PreviewKeyDown="DrawerPromptBox_PreviewKeyDown"
+                            Text="{x:Bind ViewModel.PromptText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                            TextWrapping="Wrap">
+                            <TextBox.Resources>
+                                <SolidColorBrush x:Key="TextControlBackground" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrush" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="Transparent" />
+                                <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="Transparent" />
+                            </TextBox.Resources>
+                        </TextBox>
+                        <Grid>
+                            <ToggleButton
+                                Padding="8,4"
+                                HorizontalAlignment="Left"
+                                BorderThickness="0"
+                                CornerRadius="12"
+                                IsChecked="{x:Bind ViewModel.IncludeWebSearch, Mode=TwoWay}"
+                                IsEnabled="{x:Bind ViewModel.HasTavilyKey, Mode=OneWay}"
+                                ToolTipService.ToolTip="Sertakan pencarian web (Tavily)">
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11.5" Glyph="&#xE774;" />
+                                    <TextBlock FontSize="11" FontWeight="Medium" Text="Web" />
+                                </StackPanel>
+                            </ToggleButton>
+                            <Button
+                                Width="32"
+                                Height="32"
+                                Padding="0"
+                                HorizontalAlignment="Right"
+                                Command="{x:Bind ViewModel.SendMessageCommand}"
+                                CornerRadius="16"
+                                IsEnabled="{x:Bind ViewModel.CanSend, Mode=OneWay}"
+                                Style="{StaticResource AccentButtonStyle}"
+                                ToolTipService.ToolTip="Kirim pertanyaan">
+                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13.5" Glyph="&#xE724;" />
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>
+

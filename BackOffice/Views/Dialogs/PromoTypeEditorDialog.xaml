@@ -12,11 +12,11 @@
     mc:Ignorable="d">
 
     <ContentDialog.Resources>
-        <x:Double x:Key="ContentDialogMaxWidth">560</x:Double>
-        <x:Double x:Key="ContentDialogMinWidth">480</x:Double>
+        <x:Double x:Key="ContentDialogMaxWidth">620</x:Double>
+        <x:Double x:Key="ContentDialogMinWidth">540</x:Double>
     </ContentDialog.Resources>
 
-    <Grid MinWidth="460" ColumnSpacing="10" RowSpacing="8">
+    <Grid MinWidth="500" ColumnSpacing="12" RowSpacing="10">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="*" />
@@ -28,39 +28,40 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ComboBox x:Name="TypeCombo" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" Header="Tipe Promo" SelectedIndex="0" SelectionChanged="TypeCombo_SelectionChanged">
+        <ComboBox x:Name="TypeCombo" Grid.Row="0" Grid.ColumnSpan="2" HorizontalAlignment="Stretch" Header="Tipe Promo" SelectedIndex="0" SelectionChanged="TypeCombo_SelectionChanged">
             <ComboBoxItem Content="Promo Qty (Grosir / Minimum Jumlah)" Tag="qty" />
             <ComboBoxItem Content="Promo Paket / Grup Barang" Tag="promo" />
             <ComboBoxItem Content="Promo Total Belanja" Tag="total" />
             <ComboBoxItem Content="Promo Bonus Barang" Tag="bonus" />
         </ComboBox>
 
-        <TextBox x:Name="KeyBox" Header="Kode Barang / Nama Promo *" PlaceholderText="BRG001 / Promo Akhir Tahun" />
-        <TextBox x:Name="SecondaryKeyBox" Grid.Column="1" Header="Kode Bonus (khusus Bonus)" PlaceholderText="BRG_BONUS" IsEnabled="False" />
+        <TextBox x:Name="KeyBox" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Stretch" Header="Kode Barang / Nama Promo *" PlaceholderText="BRG001 / Promo Akhir Tahun" />
+        <TextBox x:Name="SecondaryKeyBox" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Stretch" Header="Kode Bonus (khusus Bonus)" PlaceholderText="BRG_BONUS" IsEnabled="False" />
 
-        <ComboBox x:Name="OperatorCombo" Grid.Row="1" HorizontalAlignment="Stretch" Header="Operator" SelectedIndex="0">
+        <ComboBox x:Name="OperatorCombo" Grid.Row="2" Grid.Column="0" HorizontalAlignment="Stretch" Header="Operator" SelectedIndex="0">
             <ComboBoxItem Content="&gt;=" />
             <ComboBoxItem Content="&gt;" />
             <ComboBoxItem Content="=" />
         </ComboBox>
-        <NumberBox x:Name="ThresholdBox" Grid.Row="1" Grid.Column="1" Header="Min. Qty / Total (Rp)" Minimum="0" Value="10" />
+        <NumberBox x:Name="ThresholdBox" Grid.Row="2" Grid.Column="1" HorizontalAlignment="Stretch" Header="Min. Qty / Total (Rp)" Minimum="0" Value="10" />
 
-        <ComboBox x:Name="DiscountTypeCombo" Grid.Row="2" HorizontalAlignment="Stretch" Header="Jenis Diskon" SelectedIndex="0">
+        <ComboBox x:Name="DiscountTypeCombo" Grid.Row="3" Grid.Column="0" HorizontalAlignment="Stretch" Header="Jenis Diskon" SelectedIndex="0">
             <ComboBoxItem Content="PERSENTASE" />
             <ComboBoxItem Content="POTONGAN_RP" />
             <ComboBoxItem Content="HARGA_SATUAN" />
         </ComboBox>
-        <NumberBox x:Name="ValueBox" Grid.Row="2" Grid.Column="1" Header="Nilai Diskon / Jml Bonus" Minimum="0" Value="5" />
+        <NumberBox x:Name="ValueBox" Grid.Row="3" Grid.Column="1" HorizontalAlignment="Stretch" Header="Nilai Diskon / Jml Bonus" Minimum="0" Value="5" />
 
-        <DatePicker x:Name="StartDatePicker" Grid.Row="3" Header="Dari Tanggal" />
-        <DatePicker x:Name="EndDatePicker" Grid.Row="3" Grid.Column="1" Header="Sampai Tanggal" />
+        <CalendarDatePicker x:Name="StartDatePicker" Grid.Row="4" Grid.Column="0" HorizontalAlignment="Stretch" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" Header="Dari Tanggal" />
+        <CalendarDatePicker x:Name="EndDatePicker" Grid.Row="4" Grid.Column="1" HorizontalAlignment="Stretch" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" Header="Sampai Tanggal" />
 
-        <TextBox x:Name="StartTimeBox" Grid.Row="4" Header="Dari Jam (HH:mm:ss)" Text="00:00:00" />
-        <TextBox x:Name="EndTimeBox" Grid.Row="4" Grid.Column="1" Header="Sampai Jam (HH:mm:ss)" Text="23:59:59" />
+        <TextBox x:Name="StartTimeBox" Grid.Row="5" Grid.Column="0" HorizontalAlignment="Stretch" Header="Dari Jam (HH:mm:ss)" Text="00:00:00" />
+        <TextBox x:Name="EndTimeBox" Grid.Row="5" Grid.Column="1" HorizontalAlignment="Stretch" Header="Sampai Jam (HH:mm:ss)" Text="23:59:59" />
 
-        <TextBlock x:Name="ErrorText" Grid.Row="5" Grid.ColumnSpan="2" FontSize="11" Foreground="{ThemeResource StatusDangerFgBrush}" Visibility="Collapsed" />
+        <TextBlock x:Name="ErrorText" Grid.Row="6" Grid.ColumnSpan="2" FontSize="11" Foreground="{ThemeResource StatusDangerFgBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
     </Grid>
 </ContentDialog>
 

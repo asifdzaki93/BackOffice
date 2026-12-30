@@ -19,6 +19,9 @@ public partial class BackdropHelper
             BackdropType.Mica => MicaController.IsSupported()
                 ? new MicaBackdrop { Kind = MicaKind.Base }
                 : (DesktopAcrylicController.IsSupported() ? new DesktopAcrylicBackdrop() : null),
+            BackdropType.MicaAlt => MicaController.IsSupported()
+                ? new MicaBackdrop { Kind = MicaKind.BaseAlt }
+                : (DesktopAcrylicController.IsSupported() ? new DesktopAcrylicBackdrop() : null),
             BackdropType.Acrylic => DesktopAcrylicController.IsSupported()
                 ? new DesktopAcrylicBackdrop()
                 : null,

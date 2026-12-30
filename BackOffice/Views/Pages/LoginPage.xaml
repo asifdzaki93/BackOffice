@@ -4,131 +4,247 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    Background="Transparent">
 
-    <Grid Background="Transparent">
+    <Grid Background="Transparent" Padding="24">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="WideState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="760" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="HeroPane.Visibility" Value="Visible" />
+                        <Setter Target="HeroColumn.Width" Value="370" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="CompactState">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="HeroPane.Visibility" Value="Collapsed" />
+                        <Setter Target="HeroColumn.Width" Value="0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- Kartu Split 2 Panel Frosted Glass (In-App Acrylic di atas Window Mica) -->
         <Border
-            Width="380"
-            Padding="28"
+            MaxWidth="820"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+            Background="{ThemeResource GlassCardSurfaceBrush}"
+            BorderBrush="{ThemeResource GlassCardBorderBrush}"
             BorderThickness="1"
-            CornerRadius="12">
-            <StackPanel Spacing="16">
-                <!-- Header -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-                        <Border
-                            Width="36"
-                            Height="36"
-                            Background="{ThemeResource AccentFillColorDefaultBrush}"
-                            CornerRadius="8">
-                            <FontIcon
-                                FontFamily="{StaticResource SymbolThemeFontFamily}"
-                                FontSize="18"
-                                Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}"
-                                Glyph="&#xE8F1;" />
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="SIMPOS BackOffice" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Masuk untuk mengelola toko" />
-                        </StackPanel>
-                    </StackPanel>
-                    <Button
-                        Grid.Column="1"
-                        Command="{x:Bind ViewModel.ToggleServerConfigCommand}"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        ToolTipService.ToolTip="Pengaturan Server API">
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE713;" />
-                    </Button>
-                </Grid>
+            CornerRadius="16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="HeroColumn" Width="370" />
+                    <ColumnDefinition Width="*" MinWidth="360" />
+                </Grid.ColumnDefinitions>
 
-                <!-- Pengaturan Server (Tersembunyi default agar clean) -->
-                <StackPanel
-                    Spacing="8"
-                    Visibility="{x:Bind ViewModel.ShowServerConfig, Mode=OneWay}">
-                    <Grid ColumnSpacing="6">
+                <!-- Panel Kiri: Hero Visual Fluent Ocean -->
+                <Border x:Name="HeroPane" Grid.Column="0" Padding="28">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Offset="0.0" Color="#0A2B5C" />
+                            <GradientStop Offset="0.55" Color="#0F6CBD" />
+                            <GradientStop Offset="1.0" Color="#0E7490" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+
+                    <Grid RowSpacing="16">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Brand Badge -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                            <Border
+                                Width="34"
+                                Height="34"
+                                Background="#29FFFFFF"
+                                BorderBrush="#40FFFFFF"
+                                BorderThickness="1"
+                                CornerRadius="9">
+                                <FontIcon
+                                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                    FontSize="16"
+                                    Foreground="#FFFFFF"
+                                    Glyph="&#xE8F1;" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock
+                                    FontSize="15"
+                                    FontWeight="Bold"
+                                    Foreground="#FFFFFF"
+                                    Text="SIMPOS BackOffice" />
+                                <TextBlock
+                                    FontSize="11"
+                                    Foreground="#CBE6FF"
+                                    Text="Pusat Kendali &amp; Analitik Toko" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- Ilustrasi 3D Fluent -->
+                        <Border
+                            Grid.Row="1"
+                            Width="220"
+                            Height="220"
+                            Margin="0,8"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            BorderBrush="#38FFFFFF"
+                            BorderThickness="1"
+                            CornerRadius="22">
+                            <Image
+                                Source="ms-appx:///Assets/Visuals/login_illustration.png"
+                                Stretch="UniformToFill" />
+                        </Border>
+
+                        <!-- Ringkasan Nilai -->
+                        <StackPanel Grid.Row="2" Spacing="10">
+                            <TextBlock
+                                FontSize="16"
+                                FontWeight="SemiBold"
+                                Foreground="#FFFFFF"
+                                Text="Kelola bisnis lebih cepat &amp; terukur"
+                                TextWrapping="Wrap" />
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="#D8EEFF"
+                                Text="Pantau penjualan, laba kotor, stok menipis, hingga tanya data toko langsung dengan Asisten AI."
+                                TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <Border Padding="8,4" Background="#24FFFFFF" CornerRadius="10">
+                                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" Text="Analitik Real-Time" />
+                                </Border>
+                                <Border Padding="8,4" Background="#24FFFFFF" CornerRadius="10">
+                                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" Text="Inventori" />
+                                </Border>
+                                <Border Padding="8,4" Background="#24FFFFFF" CornerRadius="10">
+                                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="#FFFFFF" Text="Asisten AI" />
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Panel Kanan: Form Login -->
+                <StackPanel Grid.Column="1" Padding="32,28" VerticalAlignment="Center" Spacing="16">
+                    <!-- Header Form -->
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBox
-                            Header="Alamat Server"
-                            PlaceholderText="http://localhost:5050"
-                            Text="{x:Bind ViewModel.ServerUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <StackPanel Spacing="2" VerticalAlignment="Center">
+                            <TextBlock FontSize="22" FontWeight="SemiBold" Text="Selamat Datang" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="Masuk dengan akun operator Anda untuk melanjutkan" />
+                        </StackPanel>
                         <Button
                             Grid.Column="1"
-                            VerticalAlignment="Bottom"
-                            Command="{x:Bind ViewModel.ScanLanCommand}"
-                            IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                            ToolTipService.ToolTip="Scan otomatis server KasirApiService di LAN (port 5050)">
-                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE704;" />
-                        </Button>
-                        <Button
-                            Grid.Column="2"
-                            VerticalAlignment="Bottom"
-                            Command="{x:Bind ViewModel.TestConnectionCommand}"
-                            IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                            ToolTipService.ToolTip="Uji koneksi ke server">
-                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE774;" />
+                            Command="{x:Bind ViewModel.ToggleServerConfigCommand}"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            ToolTipService.ToolTip="Pengaturan Server API">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE713;" />
                         </Button>
                     </Grid>
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind ViewModel.ConnectionStatus, Mode=OneWay}"
-                        TextWrapping="Wrap"
-                        Visibility="{x:Bind ViewModel.ConnectionStatus, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}" />
+
+                    <!-- Pengaturan Server (Tersembunyi default agar clean) -->
+                    <Border
+                        Padding="12"
+                        Background="{ThemeResource CardSubtleBrush}"
+                        BorderBrush="{ThemeResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Visibility="{x:Bind ViewModel.ShowServerConfig, Mode=OneWay}">
+                        <StackPanel Spacing="8">
+                            <Grid ColumnSpacing="6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox
+                                    Header="Alamat Server"
+                                    PlaceholderText="http://localhost:5050"
+                                    Text="{x:Bind ViewModel.ServerUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button
+                                    Grid.Column="1"
+                                    VerticalAlignment="Bottom"
+                                    Command="{x:Bind ViewModel.ScanLanCommand}"
+                                    IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                    ToolTipService.ToolTip="Scan otomatis server KasirApiService di LAN (port 5050)">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE704;" />
+                                </Button>
+                                <Button
+                                    Grid.Column="2"
+                                    VerticalAlignment="Bottom"
+                                    Command="{x:Bind ViewModel.TestConnectionCommand}"
+                                    IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                    ToolTipService.ToolTip="Uji koneksi ke server">
+                                    <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE774;" />
+                                </Button>
+                            </Grid>
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="{x:Bind ViewModel.ConnectionStatus, Mode=OneWay}"
+                                TextWrapping="Wrap"
+                                Visibility="{x:Bind ViewModel.ConnectionStatus, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Input Kredensial -->
+                    <TextBox
+                        x:Name="UsrIdBox"
+                        Header="ID Pengguna"
+                        PlaceholderText="Masukkan ID pengguna"
+                        Text="{x:Bind ViewModel.UsrId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <PasswordBox
+                        x:Name="PasswordBox"
+                        Header="Kata Sandi"
+                        KeyDown="PasswordBox_KeyDown"
+                        Password="{x:Bind ViewModel.Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                        PlaceholderText="Masukkan kata sandi" />
+
+                    <!-- Pesan Error -->
+                    <InfoBar
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.ErrorMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
+                        Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
+                        Severity="Error" />
+
+                    <!-- Tombol Masuk -->
+                    <Button
+                        Height="38"
+                        Margin="0,4,0,0"
+                        HorizontalAlignment="Stretch"
+                        Command="{x:Bind ViewModel.LoginCommand}"
+                        CornerRadius="8"
+                        IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                        Style="{StaticResource AccentButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <ProgressRing
+                                Width="16"
+                                Height="16"
+                                IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
+                                Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
+                            <TextBlock FontWeight="SemiBold" Text="Masuk" />
+                        </StackPanel>
+                    </Button>
                 </StackPanel>
-
-                <!-- Input Kredensial -->
-                <TextBox
-                    x:Name="UsrIdBox"
-                    Header="ID Pengguna"
-                    PlaceholderText="Masukkan ID pengguna"
-                    Text="{x:Bind ViewModel.UsrId, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-
-                <PasswordBox
-                    x:Name="PasswordBox"
-                    Header="Kata Sandi"
-                    KeyDown="PasswordBox_KeyDown"
-                    Password="{x:Bind ViewModel.Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                    PlaceholderText="Masukkan kata sandi" />
-
-                <!-- Pesan Error -->
-                <InfoBar
-                    IsClosable="False"
-                    IsOpen="{x:Bind ViewModel.ErrorMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
-                    Message="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
-                    Severity="Error" />
-
-                <!-- Tombol Masuk -->
-                <Button
-                    HorizontalAlignment="Stretch"
-                    Command="{x:Bind ViewModel.LoginCommand}"
-                    IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
-                    Style="{StaticResource AccentButtonStyle}">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <ProgressRing
-                            Width="16"
-                            Height="16"
-                            IsActive="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                            Visibility="{x:Bind ViewModel.IsBusy, Mode=OneWay}" />
-                        <TextBlock Text="Masuk" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+            </Grid>
         </Border>
     </Grid>
 </Page>
-

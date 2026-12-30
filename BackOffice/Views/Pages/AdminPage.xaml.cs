@@ -22,6 +22,35 @@ public sealed partial class AdminPage : Page
         };
     }
 
+    protected override void OnNavigatedTo(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
+    {
+        base.OnNavigatedTo(e);
+        if (e.Parameter is int tabIdx)
+        {
+            ApplyTabSelection(tabIdx);
+        }
+        else if (e.Parameter is string s && string.Equals(s, "settings", StringComparison.OrdinalIgnoreCase))
+        {
+            ApplyTabSelection(1);
+        }
+    }
+
+    private void ApplyTabSelection(int tabIdx)
+    {
+        var item = tabIdx switch
+        {
+            1 => TabItemSettings,
+            2 => TabItemLogs,
+            3 => TabItemMaintenance,
+            4 => TabItemExcel,
+            5 => TabItemRefs,
+            _ => TabItemUsers
+        };
+        if (item is not null)
+            AdminSelectorBar.SelectedItem = item;
+        ViewModel.SelectedTabIndex = tabIdx;
+    }
+
     private async void Page_Loaded(object sender, RoutedEventArgs e)
     {
         try
@@ -187,17 +216,20 @@ public sealed partial class AdminPage : Page
         try
         {
             if ((sender as FrameworkElement)?.Tag is not AdminRowModel row || !ViewModel.IsUsersTab) return;
+            var actionText = row.IsStatusActive ? "Nonaktifkan" : "Aktifkan Kembali";
             var confirm = new ContentDialog
             {
                 XamlRoot = XamlRoot,
-                Title = "Nonaktifkan User",
-                Content = $"Nonaktifkan akun {row.Col1}?",
-                PrimaryButtonText = "Nonaktifkan",
-                CloseButtonText = "Batal"
+                Title = $"{actionText} User",
+                Content = row.IsStatusActive
+                    ? $"Nonaktifkan akun '{row.Col1}' ({row.Col2})? User tidak akan dapat login sampai diaktifkan kembali."
+                    : $"Aktifkan kembali akun '{row.Col1}' ({row.Col2})?",
+                PrimaryButtonText = actionText,
+                CloseButtonText = "Batal",
+                DefaultButton = ContentDialogButton.Close
             };
-            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
-                await ViewModel.DeactivateUserAsync(row.Col1);
-    
+            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, confirm) == ContentDialogResult.Primary)
+                await ViewModel.ToggleUserActiveAsync(row);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -213,38 +245,218 @@ public sealed partial class AdminPage : Page
         {
             if ((sender as FrameworkElement)?.Tag is not AdminRowModel row || !ViewModel.IsUsersTab) return;
             var res = await ViewModel.GetUserMenusAsync(row.Col1);
-            if (!res.Success || res.Data is null) return;
+            if (!res.Success || res.Data is null) { ViewModel.ErrorMessage = res.Error ?? "Gagal memuat hak akses menu."; return; }
 
-            var panel = new StackPanel { Spacing = 6 };
-            var checks = new List<(string IdMenu, CheckBox Box)>();
-            foreach (var m in res.Data)
+            var items = res.Data.Select(m => (
+                Id: m.GetString("idMenu", m.GetString("IDMENU", "")).Trim(),
+                Caption: FirstNonEmpty(m.GetString("captionMenu", ""), m.GetString("CAPTION_MENU", ""), m.GetString("namaMenu", ""), m.GetString("NAMA_MENU", ""), m.GetString("idMenu", m.GetString("IDMENU", ""))),
+                Parent: m.GetString("mParent", m.GetString("MPARENT", "0")).Trim(),
+                Level: m.GetInt("mLevel") > 0 ? m.GetInt("mLevel") : m.GetInt("MLEVEL"),
+                Tampil: m.GetInt("tampil") == 1 || m.GetInt("TAMPIL") == 1
+            )).Where(x => !string.IsNullOrWhiteSpace(x.Id)).ToList();
+
+            var root = new StackPanel { Spacing = 10, Width = 560 };
+            var searchBox = new TextBox { PlaceholderText = "Cari nama menu atau kode MN..." };
+            var counterText = new TextBlock { FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+
+            var checkMap = new Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
+            var rowMap = new Dictionary<string, (FrameworkElement Row, string SearchKey, string Parent)>(StringComparer.OrdinalIgnoreCase);
+            var groupHeaders = new List<(string GroupId, CheckBox HeaderBox, List<string> ChildIds)>();
+
+            var listPanel = new StackPanel { Spacing = 6 };
+            var updating = false;
+
+            void RefreshCounter()
             {
-                var id = m.GetString("IDMENU");
-                var label = $"{id} — {m.GetString("NAMA_MENU", m.GetString("KETERANGAN", id))}";
-                var cb = new CheckBox { Content = label, IsChecked = m.GetInt("TAMPIL") == 1 };
-                checks.Add((id, cb));
-                panel.Children.Add(cb);
+                int active = checkMap.Values.Count(c => c.IsChecked == true);
+                counterText.Text = $"{active}/{checkMap.Count} menu aktif";
             }
+
+            void RefreshGroupStates()
+            {
+                if (updating) return;
+                updating = true;
+                try
+                {
+                    foreach (var g in groupHeaders)
+                    {
+                        if (g.ChildIds.Count == 0) continue;
+                        int onCount = g.ChildIds.Count(id => checkMap.TryGetValue(id, out var cb) && cb.IsChecked == true);
+                        g.HeaderBox.IsChecked = onCount == g.ChildIds.Count ? true : onCount == 0 ? false : null;
+                    }
+                    RefreshCounter();
+                }
+                finally { updating = false; }
+            }
+
+            var topModules = items.Where(x => x.Level == 0 || x.Parent == "0" || string.IsNullOrWhiteSpace(x.Parent)).ToList();
+            var assignedIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var mod in topModules)
+            {
+                assignedIds.Add(mod.Id);
+                var children = items.Where(x => string.Equals(x.Parent, mod.Id, StringComparison.OrdinalIgnoreCase) && !string.Equals(x.Id, mod.Id, StringComparison.OrdinalIgnoreCase)).ToList();
+                // Include grandchildren recursively
+                var allKids = new List<(string Id, string Caption, string Parent, int Level, bool Tampil)>();
+                var queue = new Queue<string>(children.Select(c => c.Id));
+                foreach (var c in children) { allKids.Add(c); assignedIds.Add(c.Id); }
+                while (queue.Count > 0)
+                {
+                    var pid = queue.Dequeue();
+                    foreach (var sub in items.Where(x => string.Equals(x.Parent, pid, StringComparison.OrdinalIgnoreCase) && !assignedIds.Contains(x.Id)))
+                    {
+                        assignedIds.Add(sub.Id);
+                        allKids.Add(sub);
+                        queue.Enqueue(sub.Id);
+                    }
+                }
+
+                var headerBorder = new Border
+                {
+                    Padding = new Thickness(10, 6, 10, 6),
+                    CornerRadius = new CornerRadius(6),
+                    Background = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["CardSubtleBrush"]
+                };
+                var headerCb = new CheckBox
+                {
+                    IsThreeState = allKids.Count > 0,
+                    IsChecked = mod.Tampil,
+                    FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                    Content = $"{mod.Caption}  ({mod.Id})"
+                };
+                checkMap[mod.Id] = headerCb;
+                headerBorder.Child = headerCb;
+                listPanel.Children.Add(headerBorder);
+                rowMap[mod.Id] = (headerBorder, $"{mod.Id} {mod.Caption}", mod.Id);
+
+                var kidIds = allKids.Select(k => k.Id).ToList();
+                groupHeaders.Add((mod.Id, headerCb, kidIds));
+
+                headerCb.Click += (_, _) =>
+                {
+                    if (updating) return;
+                    bool target = headerCb.IsChecked != false;
+                    updating = true;
+                    try
+                    {
+                        headerCb.IsChecked = target;
+                        foreach (var kidId in kidIds)
+                            if (checkMap.TryGetValue(kidId, out var kcb)) kcb.IsChecked = target;
+                        RefreshCounter();
+                    }
+                    finally { updating = false; }
+                };
+
+                foreach (var kid in allKids)
+                {
+                    var cb = new CheckBox
+                    {
+                        IsChecked = kid.Tampil,
+                        Margin = new Thickness(kid.Level >= 2 ? 36 : 20, 0, 0, 0),
+                        Content = new StackPanel
+                        {
+                            Orientation = Orientation.Horizontal,
+                            Spacing = 8,
+                            Children =
+                            {
+                                new TextBlock { Text = kid.Caption, FontSize = 12.5 },
+                                new TextBlock { Text = kid.Id, FontSize = 11, FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Consolas"), Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center }
+                            }
+                        }
+                    };
+                    cb.Click += (_, _) => RefreshGroupStates();
+                    checkMap[kid.Id] = cb;
+                    listPanel.Children.Add(cb);
+                    rowMap[kid.Id] = (cb, $"{kid.Id} {kid.Caption}", mod.Id);
+                }
+            }
+
+            // Orphan items (if any)
+            foreach (var orphan in items.Where(x => !assignedIds.Contains(x.Id)))
+            {
+                var cb = new CheckBox { IsChecked = orphan.Tampil, Content = $"{orphan.Caption} ({orphan.Id})" };
+                cb.Click += (_, _) => RefreshCounter();
+                checkMap[orphan.Id] = cb;
+                listPanel.Children.Add(cb);
+                rowMap[orphan.Id] = (cb, $"{orphan.Id} {orphan.Caption}", orphan.Id);
+            }
+
+            RefreshGroupStates();
+
+            void ApplyPreset(Func<string, bool> predicate)
+            {
+                updating = true;
+                try
+                {
+                    foreach (var (id, cb) in checkMap)
+                        cb.IsChecked = predicate(id);
+                }
+                finally { updating = false; }
+                RefreshGroupStates();
+            }
+
+            var btnAll = new Button { Content = "Pilih Semua", Padding = new Thickness(8, 4, 8, 4), FontSize = 11.5 };
+            btnAll.Click += (_, _) => ApplyPreset(_ => true);
+            var btnNone = new Button { Content = "Kosongkan", Padding = new Thickness(8, 4, 8, 4), FontSize = 11.5 };
+            btnNone.Click += (_, _) => ApplyPreset(_ => false);
+            var btnKasir = new Button { Content = "Preset Kasir", Padding = new Thickness(8, 4, 8, 4), FontSize = 11.5 };
+            btnKasir.Click += (_, _) => ApplyPreset(id =>
+            {
+                if (!int.TryParse(id.Replace("MN", "", StringComparison.OrdinalIgnoreCase), out var n)) return false;
+                return (n >= 1 && n <= 8) || (n >= 10 && n <= 24);
+            });
+            var btnGudang = new Button { Content = "Preset Gudang", Padding = new Thickness(8, 4, 8, 4), FontSize = 11.5 };
+            btnGudang.Click += (_, _) => ApplyPreset(id =>
+            {
+                if (!int.TryParse(id.Replace("MN", "", StringComparison.OrdinalIgnoreCase), out var n)) return false;
+                return (n >= 1 && n <= 8) || (n >= 25 && n <= 45) || (n >= 65 && n <= 80);
+            });
+
+            searchBox.TextChanged += (_, _) =>
+            {
+                var q = searchBox.Text.Trim();
+                foreach (var (_, info) in rowMap)
+                    info.Row.Visibility = string.IsNullOrWhiteSpace(q) || info.SearchKey.Contains(q, StringComparison.OrdinalIgnoreCase)
+                        ? Visibility.Visible
+                        : Visibility.Collapsed;
+            };
+
+            var actionBar = new Grid { ColumnSpacing = 6 };
+            actionBar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            actionBar.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var btnPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            btnPanel.Children.Add(btnAll);
+            btnPanel.Children.Add(btnNone);
+            btnPanel.Children.Add(btnKasir);
+            btnPanel.Children.Add(btnGudang);
+            Grid.SetColumn(btnPanel, 0);
+            Grid.SetColumn(counterText, 1);
+            actionBar.Children.Add(btnPanel);
+            actionBar.Children.Add(counterText);
+
+            root.Children.Add(searchBox);
+            root.Children.Add(actionBar);
+            root.Children.Add(new ScrollViewer { Content = listPanel, MaxHeight = 420 });
 
             var dialog = new ContentDialog
             {
                 XamlRoot = XamlRoot,
-                Title = $"Hak Akses: {row.Col1}",
-                Content = new ScrollViewer { Content = panel, MaxHeight = 460 },
-                PrimaryButtonText = "Simpan",
-                CloseButtonText = "Batal"
+                Title = $"Hak Akses Menu — {row.Col1} ({row.Col3})",
+                Content = root,
+                PrimaryButtonText = "Simpan Hak Akses",
+                CloseButtonText = "Batal",
+                DefaultButton = ContentDialogButton.Primary
             };
 
-            if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary)
+            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog, 620) == ContentDialogResult.Primary)
             {
-                var list = checks.Select(c => new UserMenuPermissionItem
+                var list = checkMap.Select(kv => new UserMenuPermissionItem
                 {
-                    IdMenu = c.IdMenu,
-                    Tampil = c.Box.IsChecked == true ? 1 : 0
+                    IdMenu = kv.Key,
+                    Tampil = kv.Value.IsChecked == true ? 1 : 0
                 }).ToList();
                 await ViewModel.SaveUserMenusAsync(row.Col1, list);
             }
-    
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -254,32 +466,138 @@ public sealed partial class AdminPage : Page
         }
     }
 
+    private static string FirstNonEmpty(params string?[] vals)
+    {
+        foreach (var v in vals)
+            if (!string.IsNullOrWhiteSpace(v)) return v.Trim();
+        return string.Empty;
+    }
+
     private async Task ShowUserDialogAsync(AdminRowModel? row)
     {
-        var usrId = new TextBox { Header = "ID User", Text = row?.Col1 ?? string.Empty, IsReadOnly = row is not null };
-        var kodeKaryawan = new TextBox { Header = "Kode Karyawan", Text = row?.Raw?.GetString("KODE_KARYAWAN", "") ?? string.Empty };
-        var nama = new TextBox { Header = "Nama", Text = row?.Col2 ?? string.Empty };
-        var level = new ComboBox { Header = "Level", SelectedIndex = row?.Col3 == "Administrator" ? 0 : 1 };
-        level.Items.Add("Administrator");
-        level.Items.Add("Kasir");
-        var pass = new PasswordBox { Header = "Kata Sandi API (Opsional)" };
+        var errBar = new InfoBar { Severity = InfoBarSeverity.Error, IsClosable = false, IsOpen = false };
 
-        var panel = new StackPanel { Spacing = 8 };
-        panel.Children.Add(usrId);
-        panel.Children.Add(kodeKaryawan);
+        var empCombo = new ComboBox
+        {
+            Header = "Pilih dari Data Karyawan (Opsional)",
+            PlaceholderText = "Auto-isi kode & nama karyawan...",
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        foreach (var emp in ViewModel.EmployeeOptions)
+            empCombo.Items.Add(emp);
+        empCombo.DisplayMemberPath = nameof(FilterOption.Nama);
+
+        var usrId = new TextBox
+        {
+            Header = "ID User *",
+            MaxLength = 10,
+            PlaceholderText = "mis. kasir1",
+            Text = row?.Col1 ?? string.Empty,
+            IsReadOnly = row is not null
+        };
+        var kodeKaryawan = new TextBox
+        {
+            Header = "Kode Karyawan",
+            PlaceholderText = "mis. E0003",
+            Text = row?.Raw?.GetString("KODE_KARYAWAN", "") ?? string.Empty
+        };
+        var nama = new TextBox
+        {
+            Header = "Nama Lengkap *",
+            PlaceholderText = "Nama yang tampil di nota & log",
+            Text = row?.Col2 ?? string.Empty,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+
+        empCombo.SelectionChanged += (_, _) =>
+        {
+            if (empCombo.SelectedItem is FilterOption opt)
+            {
+                kodeKaryawan.Text = opt.Kode;
+                var sepIdx = opt.Nama.IndexOf(" — ", StringComparison.Ordinal);
+                nama.Text = sepIdx >= 0 ? opt.Nama[(sepIdx + 3)..] : opt.Nama;
+            }
+        };
+
+        var level = new ComboBox { Header = "Level Akses", HorizontalAlignment = HorizontalAlignment.Stretch };
+        string[] levels = ["Administrator", "Supervisor", "Kasir", "Gudang"];
+        foreach (var lv in levels) level.Items.Add(lv);
+        var currentLvl = row?.Col3 ?? "Kasir";
+        level.SelectedItem = levels.FirstOrDefault(l => l.Equals(currentLvl, StringComparison.OrdinalIgnoreCase)) ?? "Kasir";
+
+        var aktifToggle = new ToggleSwitch
+        {
+            Header = "Status Akun",
+            OnContent = "Aktif",
+            OffContent = "Nonaktif",
+            IsOn = row?.IsStatusActive ?? true
+        };
+
+        var pass = new PasswordBox
+        {
+            Header = "Kata Sandi API (Opsional)",
+            PlaceholderText = row is null ? "Kosong = sama dengan ID User saat login awal" : "Kosongkan bila tidak ingin mengubah sandi"
+        };
+        var passHint = new TextBlock
+        {
+            FontSize = 11,
+            TextWrapping = TextWrapping.Wrap,
+            Opacity = 0.7,
+            Text = "Mengubah data user di sini tidak menimpa kata sandi aplikasi KASIR.exe."
+        };
+
+        var row1 = new Grid { ColumnSpacing = 10 };
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row1.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(usrId, 0);
+        Grid.SetColumn(kodeKaryawan, 1);
+        row1.Children.Add(usrId);
+        row1.Children.Add(kodeKaryawan);
+
+        var row2 = new Grid { ColumnSpacing = 10 };
+        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
+        row2.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(level, 0);
+        Grid.SetColumn(aktifToggle, 1);
+        row2.Children.Add(level);
+        row2.Children.Add(aktifToggle);
+
+        var panel = new StackPanel { Spacing = 10, Width = 420 };
+        panel.Children.Add(errBar);
+        if (ViewModel.EmployeeOptions.Count > 0) panel.Children.Add(empCombo);
+        panel.Children.Add(row1);
         panel.Children.Add(nama);
-        panel.Children.Add(level);
+        panel.Children.Add(row2);
         panel.Children.Add(pass);
+        panel.Children.Add(passHint);
 
         var dialog = new ContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = row is null ? "Tambah User" : "Ubah User",
+            Title = row is null ? "Tambah User Baru" : $"Ubah User — {row.Col1}",
             Content = panel,
-            PrimaryButtonText = "Simpan",
-            CloseButtonText = "Batal"
+            PrimaryButtonText = "Simpan User",
+            CloseButtonText = "Batal",
+            DefaultButton = ContentDialogButton.Primary
         };
-        if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog) == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(usrId.Text))
+        dialog.PrimaryButtonClick += (_, args) =>
+        {
+            if (string.IsNullOrWhiteSpace(usrId.Text))
+            {
+                errBar.Message = "ID User wajib diisi.";
+                errBar.IsOpen = true;
+                args.Cancel = true;
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(nama.Text))
+            {
+                errBar.Message = "Nama lengkap wajib diisi.";
+                errBar.IsOpen = true;
+                args.Cancel = true;
+            }
+        };
+
+        if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dialog, 470) == ContentDialogResult.Primary)
         {
             await ViewModel.SaveUserAsync(new UserCreateUpdateRequest
             {
@@ -287,10 +605,111 @@ public sealed partial class AdminPage : Page
                 KodeKaryawan = string.IsNullOrWhiteSpace(kodeKaryawan.Text) ? usrId.Text.Trim() : kodeKaryawan.Text.Trim(),
                 NamaKaryawan = nama.Text.Trim(),
                 UsrLevel = level.SelectedItem?.ToString() ?? "Kasir",
-                Aktif = 1,
+                Aktif = aktifToggle.IsOn ? 1 : 0,
                 ApiPassword = string.IsNullOrWhiteSpace(pass.Password) ? null : pass.Password
             });
         }
+    }
+
+    private async void LogSearch_KeyDown(object sender, Microsoft.UI.Xaml.Input.KeyRoutedEventArgs e)
+    {
+        if (e.Key == global::Windows.System.VirtualKey.Enter)
+            await ViewModel.SearchLogsCommand.ExecuteAsync(null);
+    }
+
+    private async void ClosePeriod_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.KodePeriode)) return;
+            var dlg = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Konfirmasi Tutup Periode",
+                Content = $"Tutup periode akuntansi '{ViewModel.KodePeriode.Trim()}' dan pindahkan saldo akhir menjadi saldo awal periode berikutnya?",
+                PrimaryButtonText = "Ya, Tutup Periode",
+                CloseButtonText = "Batal",
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+                await ViewModel.ClosePeriodCommand.ExecuteAsync(null);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async void RecalcKartuStok_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dlg = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Konfirmasi Rekalkulasi Kartu Stok",
+                Content = "Hitung ulang seluruh saldo berjalan pada KARTU_STOK sekarang?",
+                PrimaryButtonText = "Jalankan",
+                CloseButtonText = "Batal",
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+                await ViewModel.RecalcKartuStokCommand.ExecuteAsync(null);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async void DownloadBackup_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if ((sender as FrameworkElement)?.Tag is not BackupFileVm item) return;
+            var bytes = await ViewModel.DownloadBackupBytesAsync(item.FileName);
+            if (bytes is null) return;
+            var path = await Ioc.Default.GetRequiredService<IFilePickerService>()
+                .PickSaveFileAsync(Path.GetFileNameWithoutExtension(item.FileName), "Firebird Backup (.fdk)", ".fdk");
+            if (string.IsNullOrWhiteSpace(path)) return;
+            await File.WriteAllBytesAsync(path, bytes);
+            ViewModel.StatusMessage = $"Backup disimpan ke: {path}";
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async void DeleteBackup_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if ((sender as FrameworkElement)?.Tag is not BackupFileVm item) return;
+            var dlg = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = "Hapus File Backup",
+                Content = $"Hapus permanen file backup '{item.FileName}' ({item.SizeFormatted})?",
+                PrimaryButtonText = "Hapus",
+                CloseButtonText = "Batal",
+                DefaultButton = ContentDialogButton.Close
+            };
+            if (await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+                await ViewModel.DeleteBackupAsync(item.FileName);
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
+    }
+
+    private async void ExportImportIssues_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var text = ViewModel.BuildImportIssuesExportText();
+            if (string.IsNullOrWhiteSpace(text)) return;
+            var path = await Ioc.Default.GetRequiredService<IFilePickerService>()
+                .PickSaveFileAsync($"Log_Error_Impor_Excel_{DateTime.Now:yyyyMMdd_HHmm}", "Text File", ".txt");
+            if (string.IsNullOrWhiteSpace(path)) return;
+            await File.WriteAllTextAsync(path, text);
+            ViewModel.StatusMessage = $"Log error impor disimpan ke: {path}";
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { ViewModel.ErrorMessage = ex.Message; }
     }
 
     private void RefEntityCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -345,7 +764,15 @@ public sealed partial class AdminPage : Page
 
     private async Task ShowServiceDialogAsync(AdminRowModel? row)
     {
-        var dialog = new BackOffice.Views.Dialogs.ServiceItemEditorDialog(row?.Col1, row?.Col2, row?.Raw?.GetDecimal("BIAYA") ?? 0, row is not null);
+        string? initialCode = row?.Col1;
+        if (row is null)
+        {
+            var next = await Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>()
+                .GetNextCodeAsync("/api/master/services/next-code");
+            if (next.Success && !string.IsNullOrWhiteSpace(next.Data?.NextCode))
+                initialCode = next.Data.NextCode;
+        }
+        var dialog = new BackOffice.Views.Dialogs.ServiceItemEditorDialog(initialCode, row?.Col2, row?.Raw?.GetDecimal("BIAYA") ?? 0, row is not null);
         if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
                 .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
                 .ShowDialogAsync(App.MainWindow, dialog, 440) == ContentDialogResult.Primary &&
@@ -357,11 +784,19 @@ public sealed partial class AdminPage : Page
 
     private async Task ShowReferenceDialogAsync(AdminRowModel? row)
     {
+        string? initialCode = row?.Col1;
+        if (row is null && ViewModel.SelectedRefEntity is "divisions" or "groups" or "racks" or "branches" or "warehouses")
+        {
+            var next = await Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>()
+                .GetNextCodeAsync($"/api/master/{ViewModel.SelectedRefEntity}/next-code");
+            if (next.Success && !string.IsNullOrWhiteSpace(next.Data?.NextCode))
+                initialCode = next.Data.NextCode;
+        }
         var dialog = new BackOffice.Views.Dialogs.SimpleLookupEditorDialog(
             row is null ? "Tambah Referensi" : "Ubah Referensi",
             "Kode",
             "Nama",
-            row?.Col1,
+            initialCode,
             row?.Col2,
             isEdit: row is not null,
             extraLabel: ViewModel.SelectedRefEntity == "groups" ? "Kode Divisi" : null,

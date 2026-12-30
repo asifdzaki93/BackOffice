@@ -23,6 +23,7 @@ internal class PageService : IPageService
         Configure<SalesReturnEntryPageViewModel, SalesReturnEntryPage>();
         Configure<PurchasingPageViewModel, PurchasingPage>();
         Configure<PurchaseEntryPageViewModel, PurchaseEntryPage>();
+        Configure<ConsignmentEntryPageViewModel, ConsignmentEntryPage>();
         Configure<PurchaseReturnEntryPageViewModel, PurchaseReturnEntryPage>();
         Configure<StockAdjustmentEntryPageViewModel, StockAdjustmentEntryPage>();
         Configure<InventoryPageViewModel, InventoryPage>();

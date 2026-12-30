@@ -478,6 +478,8 @@ public sealed class ScannedItemDto
     public decimal HrgJualSatuan { get; set; }
     public decimal StokAkhir { get; set; }
     public int Aktif { get; set; } = 1;
+    public int Konsinyasi { get; set; }
+    public string? Pemasok { get; set; }
     public string? Gambar { get; set; }
     public List<PriceLevelDto>? Levels { get; set; }
     public List<PriceTierDto>? Tiers { get; set; }
@@ -539,7 +541,15 @@ public sealed class CreatePurchaseRequest
     public decimal BiayaLain { get; set; }
     public decimal JmlBayar { get; set; }
     public int JmlCicilan { get; set; }
+    public string? JenisCicilan { get; set; } = "Bulanan";
     public DateTime? TglJatuhTempo { get; set; }
+    public string? KodeBank { get; set; }
+    public string? NoRef { get; set; }
+    public decimal BiayaAdminPersen { get; set; }
+    public decimal BiayaAdmin { get; set; }
+    public string? NoBg { get; set; }
+    public decimal JmlBg { get; set; }
+    public DateTime? TglBg { get; set; }
     public bool IsOrderOnly { get; set; }
     public List<PurchaseItemRequest> Items { get; set; } = [];
 }
@@ -551,6 +561,7 @@ public sealed class PurchaseItemRequest
     public decimal HargaBeli { get; set; }
     public decimal? HargaJual { get; set; }
     public decimal Diskon { get; set; }
+    public DateTime? ExpDate { get; set; }
 }
 
 public sealed class SaleReturnRequest
@@ -590,7 +601,15 @@ public sealed class ReceiveOrderRequest
     public decimal? BiayaLain { get; set; }
     public decimal? JmlBayar { get; set; }
     public int? JmlCicilan { get; set; }
+    public string? JenisCicilan { get; set; } = "Bulanan";
     public DateTime? TglJatuhTempo { get; set; }
+    public string? KodeBank { get; set; }
+    public string? NoRef { get; set; }
+    public decimal BiayaAdminPersen { get; set; }
+    public decimal BiayaAdmin { get; set; }
+    public string? NoBg { get; set; }
+    public decimal JmlBg { get; set; }
+    public DateTime? TglBg { get; set; }
     public string? Catatan { get; set; }
     public List<PurchaseItemRequest>? Items { get; set; }
 }
@@ -753,12 +772,97 @@ public sealed class AiStatusDto
     public string SumopodVisionModel { get; set; } = string.Empty;
 }
 
+public sealed class AnalystHistoryTurnDto
+{
+    public string Role { get; set; } = string.Empty;
+    public string Content { get; set; } = string.Empty;
+}
+
+public sealed class AnalystKpiDto
+{
+    public string Label { get; set; } = string.Empty;
+    public string Value { get; set; } = string.Empty;
+    public string Tone { get; set; } = "neutral";
+}
+
+public sealed class AnalystAuditMetaDto
+{
+    public string Period { get; set; } = string.Empty;
+    public string ActiveFilters { get; set; } = string.Empty;
+    public int SampleSizeN { get; set; }
+}
+
+public sealed class AnalystTableRowDto
+{
+    public List<string> Cells { get; set; } = [];
+    public string BadgeTone { get; set; } = "neutral";
+}
+
+public sealed class AnalystSuggestedPoLineDto
+{
+    public string ItemId { get; set; } = string.Empty;
+    public string ItemName { get; set; } = string.Empty;
+    public int Qty { get; set; }
+    public string Unit { get; set; } = "PCS";
+    public decimal EstimatedUnitCost { get; set; }
+}
+
+public sealed class AnalystActionLinkDto
+{
+    public string Label { get; set; } = string.Empty;
+    public string TargetRoute { get; set; } = string.Empty;
+    public string? SubTarget { get; set; }
+    public string? Glyph { get; set; }
+}
+
+public sealed class AnalystStructuredCardDto
+{
+    public string Title { get; set; } = string.Empty;
+    public string ModeLabel { get; set; } = "Siap";
+    public bool IsOfflineFallback { get; set; }
+    public bool IsMutationRefused { get; set; }
+    public List<string> DataQualityAlerts { get; set; } = [];
+    public List<AnalystKpiDto> Kpis { get; set; } = [];
+    public AnalystAuditMetaDto? AuditMeta { get; set; }
+    public string VerifiedFacts { get; set; } = string.Empty;
+    public string EstimatesAndProjections { get; set; } = string.Empty;
+    public List<string> TableHeaders { get; set; } = [];
+    public List<AnalystTableRowDto> TableRows { get; set; } = [];
+    public string Recommendation { get; set; } = string.Empty;
+    public string SuggestedPoSupplier { get; set; } = string.Empty;
+    public List<AnalystSuggestedPoLineDto> SuggestedPoLines { get; set; } = [];
+    public bool ShowOpnameAction { get; set; }
+    public List<string> ToolsUsed { get; set; } = [];
+    public List<AnalystActionLinkDto> SuggestedActions { get; set; } = [];
+}
+
+public sealed class AnalystPageContextDto
+{
+    public string PageKey { get; set; } = string.Empty;
+    public string PageTitle { get; set; } = string.Empty;
+    public string? ActiveTab { get; set; }
+    public string? ActiveFilters { get; set; }
+    public List<string> KpiSummary { get; set; } = [];
+    public string? SelectedEntitySummary { get; set; }
+    public List<string> VisibleRowsSample { get; set; } = [];
+    public string? ReportKey { get; set; }
+    public string? DateFrom { get; set; }
+    public string? DateTo { get; set; }
+    public string? DocumentType { get; set; }
+    public string? DocumentRef { get; set; }
+}
+
 public sealed class AiAnalystChatRequestDto
 {
     public string Message { get; set; } = string.Empty;
     public bool IncludeWebSearch { get; set; }
     public DateTime? From { get; set; }
     public DateTime? To { get; set; }
+    public int PeriodDays { get; set; } = 30;
+    public string? Warehouse { get; set; }
+    public int LeadTimeDays { get; set; } = 5;
+    public List<AnalystHistoryTurnDto>? History { get; set; }
+    public AnalystPageContextDto? PageContext { get; set; }
 }
 
 public sealed class AiAnalystChatResponseDto
@@ -768,6 +872,9 @@ public sealed class AiAnalystChatResponseDto
     public bool UsedStoreContext { get; set; }
     public bool UsedWebSearch { get; set; }
     public List<string> Sources { get; set; } = [];
+    public AnalystStructuredCardDto? Card { get; set; }
+    public List<string> ToolsUsed { get; set; } = [];
+    public bool IsOfflineFallback { get; set; }
 }
 
 public sealed class ReceiptItemCandidateDto
@@ -785,6 +892,19 @@ public sealed class ReceiptSupplierCandidateDto
     public string KodePemasok { get; set; } = string.Empty;
     public string NamaPemasok { get; set; } = string.Empty;
     public int Score { get; set; }
+}
+
+public sealed class ReceiptDivisionOptionDto
+{
+    public string KodeDivisi { get; set; } = string.Empty;
+    public string NamaDivisi { get; set; } = string.Empty;
+}
+
+public sealed class ReceiptGroupOptionDto
+{
+    public string KodeKelompok { get; set; } = string.Empty;
+    public string NamaKelompok { get; set; } = string.Empty;
+    public string KodeDivisi { get; set; } = string.Empty;
 }
 
 public sealed class ReceiptParsedItemDto
@@ -805,6 +925,11 @@ public sealed class ReceiptParsedItemDto
     public string MatchStatus { get; set; } = "new";
     public int MatchScore { get; set; }
     public List<ReceiptItemCandidateDto>? Candidates { get; set; }
+    public string? MatchedKodeDivisi { get; set; }
+    public string? MatchedKodeKelompok { get; set; }
+    public string? MatchedNamaKelompok { get; set; }
+    public string? SuggestedGroupName { get; set; }
+    public bool IsNewGroup { get; set; }
 }
 
 public sealed class ReceiptParseResponseDto
@@ -827,6 +952,8 @@ public sealed class ReceiptParseResponseDto
     public decimal DiscountTotal { get; set; }
     public string RawJson { get; set; } = string.Empty;
     public List<ReceiptParsedItemDto> Items { get; set; } = [];
+    public List<ReceiptDivisionOptionDto>? AvailableDivisions { get; set; }
+    public List<ReceiptGroupOptionDto>? AvailableGroups { get; set; }
 }
 
 public sealed class EnsureReceiptNewItemRequestDto
@@ -837,6 +964,18 @@ public sealed class EnsureReceiptNewItemRequestDto
     public string? Satuan { get; set; }
     public decimal HrgBeli { get; set; }
     public decimal? HrgJual { get; set; }
+    public string? KodeDivisi { get; set; }
+    public string? KodeKelompok { get; set; }
+    public bool CreateGroup { get; set; }
+    public string? NewGroupName { get; set; }
+    public int Konsinyasi { get; set; }
+}
+
+public sealed class EnsureReceiptCreatedGroupDto
+{
+    public string KodeKelompok { get; set; } = string.Empty;
+    public string NamaKelompok { get; set; } = string.Empty;
+    public string KodeDivisi { get; set; } = string.Empty;
 }
 
 public sealed class EnsureReceiptMastersRequestDto
@@ -857,6 +996,9 @@ public sealed class EnsureReceiptCreatedItemDto
     public decimal HrgBeli { get; set; }
     public decimal HrgJual { get; set; }
     public string Satuan { get; set; } = "PCS";
+    public string KodeDivisi { get; set; } = string.Empty;
+    public string KodeKelompok { get; set; } = string.Empty;
+    public string NamaKelompok { get; set; } = string.Empty;
 }
 
 public sealed class EnsureReceiptMastersResponseDto
@@ -865,6 +1007,7 @@ public sealed class EnsureReceiptMastersResponseDto
     public string? NamaPemasok { get; set; }
     public bool SupplierCreated { get; set; }
     public List<EnsureReceiptCreatedItemDto> CreatedItems { get; set; } = [];
+    public List<EnsureReceiptCreatedGroupDto>? CreatedGroups { get; set; }
 }
 
 // ==================== ADMIN ====================

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using BackOffice.Contracts.Services;
 using BackOffice.Controls;
 using BackOffice.Core.Contracts.Services;
 using BackOffice.Helpers;
@@ -11,23 +12,83 @@ using BackOffice.Infrastructure.Api.Models;
 
 namespace BackOffice.ViewModels.Pages;
 
-public sealed record ReportTableRow(
-    string Col1,
-    string Col2,
-    string Col3,
-    string Col4,
-    string Col5,
-    string Col6,
-    string StatusText = "",
-    bool ShowCol5 = true,
-    bool ShowCol6 = true,
-    bool ShowStatus = false,
-    string RawKey = "",
-    string Col7 = "",
-    bool ShowCol7 = false,
-    bool Col3Right = false)
+public sealed record TransactionChildItemRow(
+    string Sku,
+    string NamaBarang,
+    string QtySatuan,
+    string Harga,
+    string Diskon,
+    string Subtotal);
+
+public sealed partial class ReportTableRow : ObservableObject
 {
+    public string Col1 { get; }
+    public string Col2 { get; }
+    public string Col3 { get; }
+    public string Col4 { get; }
+    public string Col5 { get; }
+    public string Col6 { get; }
+    public string StatusText { get; }
+    public bool ShowCol5 { get; }
+    public bool ShowCol6 { get; }
+    public bool ShowStatus { get; }
+    public string RawKey { get; }
+    public string Col7 { get; }
+    public bool ShowCol7 { get; }
+    public bool Col3Right { get; }
+    public bool IsExpandable { get; }
     public bool ShowCol3Left => !Col3Right;
+
+    public ObservableCollection<TransactionChildItemRow> ChildItems { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ExpandGlyph))]
+    private bool _isExpanded;
+
+    [ObservableProperty]
+    private bool _isLoadingChildren;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasChildError))]
+    private string? _childError;
+
+    public bool HasChildError => !string.IsNullOrWhiteSpace(ChildError);
+
+    public string ExpandGlyph => IsExpanded ? "\uE70D" : "\uE76C";
+
+    public ReportTableRow(
+        string col1,
+        string col2,
+        string col3,
+        string col4,
+        string col5,
+        string col6,
+        string statusText = "",
+        bool showCol5 = true,
+        bool showCol6 = true,
+        bool showStatus = false,
+        string rawKey = "",
+        string col7 = "",
+        bool showCol7 = false,
+        bool col3Right = false,
+        bool isExpandable = false)
+    {
+        Col1 = col1;
+        Col2 = col2;
+        Col3 = col3;
+        Col4 = col4;
+        Col5 = col5;
+        Col6 = col6;
+        StatusText = statusText;
+        ShowCol5 = showCol5;
+        ShowCol6 = showCol6;
+        ShowStatus = showStatus;
+        RawKey = rawKey;
+        Col7 = col7;
+        ShowCol7 = showCol7;
+        Col3Right = col3Right;
+        IsExpandable = isExpandable;
+    }
 }
 
 public sealed record ProductTransactionItem(
@@ -55,13 +116,73 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
     private static readonly CultureInfo IdCulture = CultureInfo.GetCultureInfo("id-ID");
     private static readonly HashSet<string> PdfReportKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "profit-loss", "posisi-stok", "sales-by-hour", "sales-by-division",
-        "sales-by-payment", "sales-by-card", "sales-by-product",
+        "profit-loss", "profit-loss-monthly", "posisi-stok", "sales-by-hour", "sales-by-division",
+        "sales-by-payment", "sales-by-card", "sales-by-product", "sales-detail",
         "top-items", "top-revenue", "low-stock", "over-stock",
         "zero-stock", "dead-stock", "stock-valuation",
         "sales-by-group", "salesman-commission", "loyalty-redemptions",
-        "item-history", "service-orders", "expiring", "forecast", "consignment-sales"
+        "item-history", "service-orders", "expiring", "forecast", "consignment-sales",
+        "purchasing-summary", "purchasing-by-supplier", "purchasing-returns"
     };
+
+    private static readonly Dictionary<string, FilterOption[]> HubModesMap = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["sales-products"] =
+        [
+            new("sales-by-product", "Per Produk"),
+            new("sales-by-division", "Per Divisi"),
+            new("sales-by-group", "Per Kelompok"),
+            new("sales-detail", "Detail Transaksi")
+        ],
+        ["profit-loss"] =
+        [
+            new("profit-loss", "Harian"),
+            new("profit-loss-monthly", "Bulanan")
+        ],
+        ["time-payment"] =
+        [
+            new("sales-by-hour", "Per Jam"),
+            new("sales-by-payment", "Per Cara Bayar"),
+            new("sales-by-card", "Detail Kartu")
+        ],
+        ["stock-health"] =
+        [
+            new("posisi-stok", "Semua"),
+            new("low-stock", "Minimum"),
+            new("over-stock", "Over Stok"),
+            new("zero-stock", "Kosong"),
+            new("dead-stock", "Dead Stock"),
+            new("stock-valuation", "Nilai Modal"),
+            new("expiring", "Akan Expired"),
+            new("forecast", "Forecast")
+        ],
+        ["purchasing"] =
+        [
+            new("purchasing-summary", "Transaksi Pembelian"),
+            new("purchasing-by-supplier", "Per Pemasok"),
+            new("purchasing-returns", "Retur Pembelian")
+        ],
+        ["consignment-team"] =
+        [
+            new("consignment-sales", "Konsinyasi"),
+            new("salesman-commission", "Komisi Salesman")
+        ]
+    };
+
+    public IReadOnlyList<FilterOption> HubOptions { get; } =
+    [
+        new("sales-products", "Penjualan & Performa Produk"),
+        new("profit-loss", "Laba, Rugi & Tren"),
+        new("time-payment", "Waktu & Metode Bayar"),
+        new("stock-health", "Kesehatan Stok & Restock"),
+        new("purchasing", "Pembelian & Belanja Pemasok"),
+        new("consignment-team", "Konsinyasi & Kinerja Tim")
+    ];
+
+    public ObservableCollection<FilterOption> ModeOptions { get; } = [];
+
+    [ObservableProperty] private FilterOption? _selectedHubOption;
+    public bool ShowModeSelector => ModeOptions.Count > 1;
 
     private readonly IKasirApiClient _apiClient;
     private readonly ISessionService _sessionService;
@@ -154,6 +275,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
     [NotifyPropertyChangedFor(nameof(IsDivisionFilterVisible))]
     [NotifyPropertyChangedFor(nameof(IsGroupFilterVisible))]
     [NotifyPropertyChangedFor(nameof(ShowSecondaryFilterRow))]
+    [NotifyPropertyChangedFor(nameof(IsSearchFilterVisible))]
     [NotifyPropertyChangedFor(nameof(IsDeadStockDaysVisible))]
     [NotifyPropertyChangedFor(nameof(IsProductSalesReport))]
     [NotifyPropertyChangedFor(nameof(ShowLeftPanel))]
@@ -274,20 +396,23 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
     public bool HasProductSearchQuery => !string.IsNullOrWhiteSpace(ProductSearchQuery);
 
     public bool IsDateFilterVisible => SelectedReportKey is
-        "profit-loss" or "sales-by-hour" or "sales-by-division" or
-        "sales-by-payment" or "sales-by-card" or "sales-by-product" or
+        "profit-loss" or "profit-loss-monthly" or "sales-by-hour" or "sales-by-division" or
+        "sales-by-payment" or "sales-by-card" or "sales-by-product" or "sales-detail" or
         "top-items" or "top-revenue" or "sales-by-group" or
-        "salesman-commission" or "loyalty-redemptions" or "service-orders";
+        "salesman-commission" or "loyalty-redemptions" or "service-orders" or
+        "consignment-sales" or "purchasing-summary" or "purchasing-by-supplier" or "purchasing-returns";
 
     public bool IsDivisionFilterVisible => SelectedReportKey is
-        "profit-loss" or "posisi-stok" or "sales-by-product" or
+        "profit-loss" or "profit-loss-monthly" or "posisi-stok" or "sales-by-product" or
         "top-items" or "top-revenue" or
         "low-stock" or "over-stock" or "zero-stock" or
         "dead-stock" or "stock-valuation" or "expiring" or "forecast";
 
     public bool IsGroupFilterVisible => IsDivisionFilterVisible;
-    public bool ShowSecondaryFilterRow => IsDivisionFilterVisible || IsProductSalesReport || IsDeadStockDaysVisible;
-    public bool IsDeadStockDaysVisible => SelectedReportKey is "dead-stock" or "expiring";
+    public bool IsSearchFilterVisible => SelectedReportKey is
+        "sales-by-product" or "sales-detail" or "purchasing-summary" or "purchasing-by-supplier" or "purchasing-returns" or "consignment-sales";
+    public bool ShowSecondaryFilterRow => IsDivisionFilterVisible || IsSearchFilterVisible || IsDeadStockDaysVisible;
+    public bool IsDeadStockDaysVisible => SelectedReportKey is "dead-stock" or "expiring" or "forecast";
     public bool ShowLeftPanel => (HasBreakdowns || HasCategoryPie) && !(IsProductSalesReport && IsProductDetailOpen);
 
     public bool CanExportCsv => true;
@@ -301,7 +426,9 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
         UserLabel = _sessionService.CurrentUser?.NamaKaryawan ?? "Admin";
 
         _isInitializing = true;
-        SelectedReportOption = ReportOptions.FirstOrDefault(r => r.Kode == "sales-by-product") ?? ReportOptions[0];
+        SelectedHubOption = HubOptions[0];
+        PopulateModesForHub(SelectedHubOption.Kode);
+        SelectedReportOption = ModeOptions[0]; // sales-by-product (Default)
         SelectedPeriodOption = PeriodOptions[0]; // Hari Ini
         SelectedDivisionOption = Divisions[0];
         SelectedGroupOption = Groups[0];
@@ -310,12 +437,72 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
         _isInitializing = false;
     }
 
+    private void PopulateModesForHub(string hubKey)
+    {
+        ModeOptions.Clear();
+        if (HubModesMap.TryGetValue(hubKey, out var modes))
+        {
+            foreach (var m in modes) ModeOptions.Add(m);
+        }
+        OnPropertyChanged(nameof(ShowModeSelector));
+    }
+
+    partial void OnSelectedHubOptionChanged(FilterOption? value)
+    {
+        if (_isInitializing || value is null) return;
+        _isInitializing = true;
+        try
+        {
+            PopulateModesForHub(value.Kode);
+            SelectedReportOption = ModeOptions.FirstOrDefault();
+            if (SelectedReportOption is not null)
+                ApplyColumnHeaders(SelectedReportOption.Kode);
+            SortColumn = string.Empty;
+            SortDescending = false;
+            _forceServerRefresh = true;
+            CloseProductDetail();
+            if (!IsProductSalesReport) IncludeZeroSales = false;
+            if (!IsSearchFilterVisible) ProductSearchQuery = string.Empty;
+            // Default periode: 30 hari untuk hub Pembelian / Laba-Rugi / Tim agar data langsung bermakna
+            if (value.Kode is "purchasing" or "consignment-team" or "profit-loss" && SelectedPeriodOption?.Kode == "today")
+            {
+                SelectedPeriodOption = PeriodOptions[2]; // 30 Hari
+                FromDate = DateTimeOffset.Now.Date.AddDays(-29);
+                ToDate = DateTimeOffset.Now.Date;
+            }
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+        OnPropertyChanged(nameof(SelectedReportKey));
+        OnPropertyChanged(nameof(IsDateFilterVisible));
+        OnPropertyChanged(nameof(IsDivisionFilterVisible));
+        OnPropertyChanged(nameof(IsGroupFilterVisible));
+        OnPropertyChanged(nameof(IsSearchFilterVisible));
+        OnPropertyChanged(nameof(ShowSecondaryFilterRow));
+        OnPropertyChanged(nameof(IsDeadStockDaysVisible));
+        OnPropertyChanged(nameof(IsProductSalesReport));
+        OnPropertyChanged(nameof(HasPdfReport));
+        _ = LoadAsync();
+    }
+
+    private (string PdfKey, string SubMode) ResolvePdfTarget() => SelectedReportKey switch
+    {
+        "profit-loss-monthly" => ("profit-loss", "monthly"),
+        "purchasing-by-supplier" => ("purchasing-summary", "by-supplier"),
+        "purchasing-returns" => ("purchasing-summary", "returns"),
+        "purchasing-summary" => ("purchasing-summary", "transactions"),
+        _ => (SelectedReportKey, string.Empty)
+    };
+
     [RelayCommand]
     private void OpenPdfReport()
     {
         if (!HasPdfReport) return;
+        var (pdfKey, subMode) = ResolvePdfTarget();
         var request = new PdfReportNavigationRequest(
-            ReportKey: SelectedReportKey,
+            ReportKey: pdfKey,
             PeriodKey: SelectedPeriodOption?.Kode ?? "today",
             FromDate: FromDate,
             ToDate: ToDate,
@@ -323,8 +510,132 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             GroupKey: SelectedGroupOption?.Kode ?? string.Empty,
             DeadStockDaysKey: SelectedDeadStockDaysOption?.Kode ?? "30",
             SearchQuery: ProductSearchQuery?.Trim() ?? string.Empty,
-            IncludeZeroSales: IncludeZeroSales);
+            IncludeZeroSales: IncludeZeroSales,
+            SortBy: SortColumn,
+            SortDescending: SortDescending,
+            SubMode: subMode);
         _navigationService.NavigateTo(typeof(PdfReportsPageViewModel).FullName!, request);
+    }
+
+    [RelayCommand]
+    private async Task QuickOpenPdfInViewerAsync()
+    {
+        if (!HasPdfReport) return;
+        IsBusy = true;
+        ErrorMessage = null;
+        try
+        {
+            var (pdfKey, subMode) = ResolvePdfTarget();
+            var parts = new List<string>();
+            if (IsDateFilterVisible)
+            {
+                parts.Add($"from={FromDate:yyyy-MM-dd}");
+                parts.Add($"to={ToDate:yyyy-MM-dd}");
+            }
+            if (IsDivisionFilterVisible && !string.IsNullOrWhiteSpace(SelectedDivisionOption?.Kode))
+                parts.Add($"divisi={Uri.EscapeDataString(SelectedDivisionOption.Kode)}");
+            if (IsGroupFilterVisible && !string.IsNullOrWhiteSpace(SelectedGroupOption?.Kode))
+                parts.Add($"kelompok={Uri.EscapeDataString(SelectedGroupOption.Kode)}");
+            if (IsSearchFilterVisible && !string.IsNullOrWhiteSpace(ProductSearchQuery))
+                parts.Add($"q={Uri.EscapeDataString(ProductSearchQuery.Trim())}");
+            if (IsProductSalesReport && IncludeZeroSales)
+                parts.Add("includeZeroSales=true");
+            if (IsDeadStockDaysVisible)
+                parts.Add($"days={SelectedDeadStockDaysOption?.Kode ?? "30"}");
+            if (!string.IsNullOrWhiteSpace(subMode))
+                parts.Add($"subMode={Uri.EscapeDataString(subMode)}");
+            if (!string.IsNullOrWhiteSpace(SortColumn))
+                parts.Add($"sortBy={Uri.EscapeDataString(SortColumn)}&sortDir={(SortDescending ? "desc" : "asc")}");
+
+            var endpoint = $"/api/reports/pdf/{pdfKey}?{string.Join("&", parts)}";
+            var res = await _apiClient.DownloadBytesAsync(endpoint);
+            if (!res.Success || res.Data is null || res.Data.Length < 4)
+            {
+                ErrorMessage = res.Error ?? "Gagal memuat PDF laporan.";
+                return;
+            }
+            var viewer = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetRequiredService<IPdfViewerService>();
+            var title = $"{SelectedReportOption?.Nama ?? pdfKey}";
+            viewer.OpenPdfBytes(res.Data, title, $"{pdfKey}_{DateTime.Now:yyyyMMdd_HHmm}.pdf", PdfPrintProfile.DocumentA4, $"report:{pdfKey}:{subMode}");
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            IsBusy = false;
+        }
+    }
+
+    [RelayCommand]
+    public async Task ToggleRowExpandAsync(ReportTableRow? row)
+    {
+        if (row is null || !row.IsExpandable || string.IsNullOrWhiteSpace(row.RawKey)) return;
+        row.IsExpanded = !row.IsExpanded;
+        if (!row.IsExpanded || row.ChildItems.Count > 0) return;
+
+        row.IsLoadingChildren = true;
+        row.ChildError = null;
+        try
+        {
+            var key = SelectedReportKey;
+            var notrans = Uri.EscapeDataString(row.RawKey.Trim());
+            var ep = key switch
+            {
+                "sales-detail" => $"/api/pos/sales/{notrans}",
+                "purchasing-returns" => $"/api/purchasing/returns/{notrans}",
+                _ => $"/api/purchasing/receipts/{notrans}"
+            };
+
+            var res = await _apiClient.GetRowAsync(ep);
+            if (!res.Success || res.Data is null)
+            {
+                row.ChildError = res.Error ?? "Gagal memuat rincian barang.";
+                return;
+            }
+
+            JsonElement itemsEl = default;
+            bool found = TryGetProp(res.Data.Fields, "items", out itemsEl) || TryGetProp(res.Data.Fields, "details", out itemsEl);
+            if (!found || itemsEl.ValueKind != JsonValueKind.Array)
+            {
+                row.ChildError = "Tidak ada rincian barang pada transaksi ini.";
+                return;
+            }
+
+            foreach (var it in itemsEl.EnumerateArray())
+            {
+                var sku = GetJsonStr(it, "KODE_BARANG");
+                var nama = GetJsonStr(it, "NAMA_BARANG");
+                if (string.IsNullOrWhiteSpace(nama)) nama = sku;
+                var sat = GetJsonStr(it, "SATUAN");
+                if (string.IsNullOrWhiteSpace(sat)) sat = "PCS";
+                decimal qty = GetJsonDec(it, "QTY");
+                if (qty == 0) qty = GetJsonDec(it, "JML");
+                decimal hrg = key == "sales-detail" ? GetJsonDec(it, "HRG_JUAL") : GetJsonDec(it, "HRG_BELI");
+                if (hrg == 0) hrg = GetJsonDec(it, "HARGA");
+                decimal disc = GetJsonDec(it, "DISKON");
+                if (disc == 0) disc = GetJsonDec(it, "POTONGAN");
+                decimal sub = GetJsonDec(it, "TOTAL");
+                if (sub == 0) sub = (qty * hrg) - disc;
+
+                row.ChildItems.Add(new TransactionChildItemRow(
+                    string.IsNullOrWhiteSpace(sku) ? "-" : sku,
+                    nama,
+                    $"{Num(qty)} {sat}".Trim(),
+                    Rp(hrg),
+                    disc > 0 ? Rp(disc) : "-",
+                    Rp(sub)));
+            }
+        }
+        catch (Exception ex)
+        {
+            row.ChildError = ex.Message;
+        }
+        finally
+        {
+            row.IsLoadingChildren = false;
+        }
     }
 
     partial void OnSelectedReportOptionChanged(FilterOption? value)
@@ -451,7 +762,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
     [RelayCommand]
     private async Task ApplyProductSearchAsync()
     {
-        if (!IsProductSalesReport) return;
+        if (!IsSearchFilterVisible) return;
         SortColumn = string.Empty;
         SortDescending = false;
         await LoadFromFilterChangeAsync(forceRefresh: false);
@@ -462,7 +773,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
     {
         if (string.IsNullOrEmpty(ProductSearchQuery)) return;
         ProductSearchQuery = string.Empty;
-        if (IsProductSalesReport)
+        if (IsSearchFilterVisible)
             await LoadFromFilterChangeAsync(forceRefresh: false);
     }
 
@@ -727,6 +1038,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
         return key switch
         {
             "profit-loss" => $"/api/reports/profit-loss?from={from}&to={to}&{tail}{scopeQs}",
+            "profit-loss-monthly" => $"/api/reports/analytics/profit-loss-monthly?from={from}&to={to}&{tail}{scopeQs}",
             "sales-by-hour" => $"/api/reports/sales-by-hour?from={from}&to={to}&{tail}",
             "sales-by-division" => $"/api/reports/sales-by-division?from={from}&to={to}&{tail}",
             "sales-by-payment" => $"/api/reports/sales-by-payment?from={from}&to={to}&{tail}",
@@ -734,6 +1046,8 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             "sales-by-product" => $"/api/reports/sales-by-product?from={from}&to={to}&{tail}{scopeQs}" +
                 (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}") +
                 (IncludeZeroSales ? "&includeZeroSales=true" : ""),
+            "sales-detail" => $"/api/reports/analytics/sales-detail?from={from}&to={to}&{tail}" +
+                (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}"),
             "top-items" => $"/api/reports/top-items?from={from}&to={to}&{tail}{scopeQs}",
             "top-revenue" => $"/api/reports/top-revenue?from={from}&to={to}&{tail}{scopeQs}",
             "posisi-stok" => $"/api/reports/posisi-stok?{tail}{scopeQs}",
@@ -742,16 +1056,20 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             "zero-stock" => $"/api/reports/zero-stock?{tail}{scopeQs}",
             "dead-stock" => $"/api/reports/dead-stock?days={days}&{tail}{scopeQs}",
             "stock-valuation" => $"/api/reports/stock-valuation?{tail}{scopeQs}",
-            "salesman-commission" => $"/api/reports/salesman-commission?from={from}&to={to}",
-            "loyalty-redemptions" => $"/api/reports/loyalty-redemptions?from={from}&to={to}&flat=true",
-            "item-history" => string.IsNullOrWhiteSpace(ProductSearchQuery)
-                ? $"/api/reports/item-history/ALL?limit={limit}"
-                : $"/api/reports/item-history/{Uri.EscapeDataString(ProductSearchQuery.Trim())}?limit={limit}",
-            "service-orders" => $"/api/reports/service-orders?from={from}&to={to}",
-            "expiring" => $"/api/reports/expiring?days={days}",
-            "forecast" => $"/api/reports/forecast?lookbackDays={days}&leadTimeDays=7",
-            "sales-by-group" => $"/api/reports/sales-by-group?from={from}&to={to}&limit={limit}",
-            "consignment-sales" => $"/api/purchasing/consignments?from={from}&to={to}",
+            "salesman-commission" => $"/api/reports/analytics/salesman-commission?from={from}&to={to}&{tail}",
+            "expiring" => $"/api/reports/analytics/expiring?days={days}&{tail}{scopeQs}" +
+                (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}"),
+            "forecast" => $"/api/reports/analytics/forecast?days={days}&{tail}{scopeQs}" +
+                (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}"),
+            "sales-by-group" => $"/api/reports/analytics/sales-by-group?from={from}&to={to}&{tail}",
+            "consignment-sales" => $"/api/reports/analytics/consignment-sales?from={from}&to={to}&{tail}" +
+                (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}"),
+            "purchasing-summary" => $"/api/reports/analytics/purchasing?from={from}&to={to}&subMode=transactions&{tail}" +
+                (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}"),
+            "purchasing-by-supplier" => $"/api/reports/analytics/purchasing?from={from}&to={to}&subMode=by-supplier&{tail}" +
+                (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}"),
+            "purchasing-returns" => $"/api/reports/analytics/purchasing?from={from}&to={to}&subMode=returns&{tail}" +
+                (string.IsNullOrWhiteSpace(ProductSearchQuery) ? "" : $"&q={Uri.EscapeDataString(ProductSearchQuery.Trim())}"),
             _ => $"/api/reports/profit-loss?from={from}&to={to}&{tail}{scopeQs}"
         };
     }
@@ -984,7 +1302,20 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
         switch (key)
         {
             case "profit-loss":
-                SetHeaders("Tanggal", "Transaksi", "Margin", "Omzet Bersih", "HPP Bersih", "Laba Kotor", "", true, true, false);
+            case "profit-loss-monthly":
+                SetHeaders(key == "profit-loss-monthly" ? "Bulan" : "Tanggal", "Transaksi", "Margin", "Omzet Bersih", "HPP Bersih", "Laba Kotor", "", true, true, false);
+                break;
+            case "sales-detail":
+                SetHeaders("No. Transaksi", "Tanggal & Pelanggan", "Cara Bayar", "Total Nilai", "Item", "", "Jenis", true, false, true);
+                break;
+            case "purchasing-summary":
+                SetHeaders("No. PO / Trans", "Pemasok", "Tanggal", "Total Belanja", "Item", "Sisa Hutang", "Status", true, true, true);
+                break;
+            case "purchasing-by-supplier":
+                SetHeaders("Kode", "Nama Pemasok", "Transaksi", "Total Belanja", "Sisa Hutang", "Porsi", "", true, true, false);
+                break;
+            case "purchasing-returns":
+                SetHeaders("No. Retur", "Pemasok", "Ref. PO", "Total Retur", "Item", "Tanggal", "Status", true, true, true);
                 break;
             case "posisi-stok":
                 SetHeaders("SKU", "Nama Barang", "Hrg Beli", "Stok", "Harga Jual", "", "Status", true, false, true, col3Right: true);
@@ -1027,7 +1358,19 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
                 SetHeaders("SKU", "Nama Barang", "Porsi", "Stok", "Harga Beli", "Nilai Modal", "", true, true, false, col3Right: true);
                 break;
             case "salesman-commission":
-                SetHeaders("Kode Karyawan", "Jml Komisi", "Total Komisi", "", "", "", "", false, false, false);
+                SetHeaders("Kode", "Nama Salesman", "Jml Komisi", "Total Komisi", "Porsi", "", "", true, false, false);
+                break;
+            case "sales-by-group":
+                SetHeaders("Kode", "Nama Kelompok", "Qty Terjual", "Omzet Bersih", "Laba Kotor", "Porsi", "", true, true, false, col3Right: true);
+                break;
+            case "consignment-sales":
+                SetHeaders("SKU", "Nama Barang", "Nama Pemasok", "Stok / Terjual", "Hak Pemasok", "", "", true, false, false);
+                break;
+            case "expiring":
+                SetHeaders("SKU", "Nama Barang", "Tgl Exp", "Stok", "Sisa Hari", "Nilai Risiko", "", true, true, false);
+                break;
+            case "forecast":
+                SetHeaders("SKU", "Nama Barang", "Avg / Hari", "Stok", "Saran Order", "Est. Biaya", "", true, true, false, col3Right: true);
                 break;
             case "loyalty-redemptions":
                 SetHeaders("Jenis", "No. Trans", "Pelanggan", "Tanggal", "Nilai", "Keterangan", "", true, true, false);
@@ -1037,18 +1380,6 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
                 break;
             case "service-orders":
                 SetHeaders("No. Order", "Pelanggan", "Tgl Terima", "Jml Bayar", "Status", "", "", true, false, false);
-                break;
-            case "expiring":
-                SetHeaders("Kode", "Nama Barang", "Tgl Exp", "Stok", "Sisa Hari", "", "", true, false, false);
-                break;
-            case "forecast":
-                SetHeaders("Kode", "Nama Barang", "Avg/Hari", "Stok", "Saran PO", "", "", true, false, false);
-                break;
-            case "sales-by-group":
-                SetHeaders("Kode", "Kelompok", "Qty", "Omzet", "", "", "", false, false, false);
-                break;
-            case "consignment-sales":
-                SetHeaders("SKU", "Barang", "Pemasok", "Terjual", "Hak Pemasok", "", "", true, false, false);
                 break;
             default:
                 SetHeaders("Kolom 1", "Kolom 2", "Kolom 3", "Kolom 4", "", "", "", false, false, false);
@@ -1083,13 +1414,57 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
 
     private static ReportTableRow MapRowForReport(string key, DataRowItem r) => key switch
     {
-        "profit-loss" => new(
+        "profit-loss" or "profit-loss-monthly" => new(
             r.GetString("TGL_TRANS"),
             $"{Num(r.GetInt("JML_TRANSAKSI"))} trx" + (r.GetInt("JML_RETUR") > 0 ? $" · {Num(r.GetInt("JML_RETUR"))} ret" : ""),
             Pct(r.GetDecimal("MARGIN_PERSEN")),
             Rp(r.GetDecimal("OMZET_BERSIH")),
             Rp(r.GetDecimal("TOTAL_HPP")),
             Rp(r.GetDecimal("LABA_KOTOR"))),
+
+        "sales-detail" => new(
+            r.GetString("NOTRANS"),
+            $"{r.GetString("TGL_TRANS")} · {r.GetString("NAMA_PELANGGAN", "Umum")}",
+            r.GetString("CARA_BAYAR", "Tunai"),
+            Rp(r.GetDecimal("TOTAL_TRANS")),
+            $"{Num(r.GetInt("JML_ITEM"))} item",
+            "",
+            r.GetString("STATUS", "Penjualan"),
+            showCol5: true, showCol6: false, showStatus: true,
+            rawKey: r.GetString("NOTRANS"),
+            isExpandable: true),
+
+        "purchasing-summary" => new(
+            r.GetString("NOTRANS"),
+            r.GetString("NAMA_PEMASOK", "Pemasok Umum"),
+            r.GetString("TGL_TRANS"),
+            Rp(r.GetDecimal("TOTAL_TRANS")),
+            $"{Num(r.GetInt("JML_ITEM"))} item",
+            Rp(r.GetDecimal("SISA_HUTANG")),
+            r.GetString("STATUS", "Lunas"),
+            showCol5: true, showCol6: true, showStatus: true,
+            rawKey: r.GetString("NOTRANS"),
+            isExpandable: true),
+
+        "purchasing-by-supplier" => new(
+            r.GetString("KODE_PEMASOK"),
+            r.GetString("NAMA_PEMASOK", "Pemasok Umum"),
+            $"{Num(r.GetInt("JML_TRANS"))} trx",
+            Rp(r.GetDecimal("TOTAL_BELANJA")),
+            Rp(r.GetDecimal("TOTAL_HUTANG")),
+            Pct(r.GetDecimal("PORSI_PERSEN"))),
+
+        "purchasing-returns" => new(
+            r.GetString("NOTRANS"),
+            r.GetString("NAMA_PEMASOK", "Pemasok Umum"),
+            r.GetString("NOREF", "-"),
+            Rp(r.GetDecimal("TOTAL_TRANS")),
+            $"{Num(r.GetInt("JML_ITEM"))} item",
+            r.GetString("TGL_TRANS"),
+            r.GetString("STATUS", "Retur"),
+            showCol5: true, showCol6: true, showStatus: true,
+            rawKey: r.GetString("NOTRANS"),
+            isExpandable: true),
 
         "posisi-stok" => new(
             r.GetString("KODE_BARANG"),
@@ -1099,8 +1474,8 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             Rp(r.GetDecimal("HRG_JUAL")),
             "",
             r.GetString("STATUS_STOK", "Aman"),
-            ShowCol5: true, ShowCol6: false, ShowStatus: true,
-            Col3Right: true),
+            showCol5: true, showCol6: false, showStatus: true,
+            col3Right: true),
 
         "sales-by-hour" => new(
             r.GetString("JAM"),
@@ -1126,7 +1501,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             Rp(r.GetDecimal("RATA_NILAI")),
             "",
             r.GetString("KATEGORI", "Non-Cash"),
-            ShowCol5: true, ShowCol6: false, ShowStatus: true),
+            showCol5: true, showCol6: false, showStatus: true),
 
         "sales-by-card" => new(
             r.GetString("NAMA_BANK"),
@@ -1144,29 +1519,29 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             $"{Num(r.GetDecimal("QTY_BERSIH"))} {r.GetString("SATUAN", "")}".Trim(),
             Rp(r.GetDecimal("OMZET_BERSIH")),
             r.GetString("STATUS", "Terjual"),
-            ShowCol5: true, ShowCol6: true, ShowStatus: true,
-            RawKey: r.GetString("KODE_BARANG"),
-            Col7: $"{Rp(r.GetDecimal("LABA_KOTOR"))} ({Pct(r.GetDecimal("MARGIN_PERSEN"))})",
-            ShowCol7: true,
-            Col3Right: true),
+            showCol5: true, showCol6: true, showStatus: true,
+            rawKey: r.GetString("KODE_BARANG"),
+            col7: $"{Rp(r.GetDecimal("LABA_KOTOR"))} ({Pct(r.GetDecimal("MARGIN_PERSEN"))})",
+            showCol7: true,
+            col3Right: true),
 
         "salesman-commission" => new(
             r.GetString("KODE_KARYAWAN"),
+            r.GetString("NAMA_KARYAWAN", r.GetString("KODE_KARYAWAN")),
             $"{Num(r.GetInt("JML_KOMISI"))} komisi",
             Rp(r.GetDecimal("TOTAL_KOMISI")),
+            Pct(r.GetDecimal("PORSI")),
             "",
-            "",
-            "",
-            ShowCol5: false, ShowCol6: false),
+            showCol5: true, showCol6: false),
 
         "loyalty-redemptions" => new(
             r.GetString("JENIS"),
             r.GetString("NOTRANS"),
-            r.GetString("KODE_PELANGGAN"),
+            r.GetString("PELANGGAN", r.GetString("KODE_PELANGGAN")),
             r.GetString("TGL").Split('T')[0],
             Rp(r.GetDecimal("NILAI")),
             r.GetString("KETERANGAN"),
-            ShowCol5: true, ShowCol6: true),
+            showCol5: true, showCol6: true),
 
         "item-history" => new(
             r.GetString("TGL_TRANS").Split('T')[0],
@@ -1175,51 +1550,52 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             r.GetString("NAMA_BARANG"),
             $"M: {Num(r.GetDecimal("MASUK"))} | K: {Num(r.GetDecimal("KELUAR"))}",
             Num(r.GetDecimal("STOK_AKHIR")),
-            ShowCol5: true, ShowCol6: true),
+            showCol5: true, showCol6: true),
 
         "service-orders" => new(
             r.GetString("NOTRANS"),
-            r.GetString("NAMA_PELANGGAN", r.GetString("KODE_PELANGGAN")),
+            r.GetString("PELANGGAN", r.GetString("NAMA_PELANGGAN", r.GetString("KODE_PELANGGAN"))),
             r.GetString("TGL_TERIMA").Split('T')[0],
             Rp(r.GetDecimal("JMLBAYAR")),
             r.GetString("STATUS"),
             "",
-            ShowCol5: true),
-
-        "expiring" => new(
-            r.GetString("KODE_BARANG", r.GetString("kodeBarang")),
-            r.GetString("NAMA_BARANG", r.GetString("namaBarang")),
-            r.GetString("TGL_EXP", r.GetString("tglExpired")).Split('T')[0],
-            Num(r.GetDecimal("STOK_AKHIR")),
-            r.GetString("SISA_HARI", "-"),
-            "",
-            ShowCol5: true),
-
-        "forecast" => new(
-            r.GetString("KODE_BARANG", r.GetString("kodeBarang")),
-            r.GetString("NAMA_BARANG", r.GetString("namaBarang")),
-            Num(r.GetDecimal("AVG_DAILY_SALES")),
-            Num(r.GetDecimal("STOK_AKHIR")),
-            Num(r.GetDecimal("SUGGESTED_ORDER_QTY")),
-            "",
-            ShowCol5: true),
+            showCol5: true),
 
         "sales-by-group" => new(
             r.GetString("KODE_KELOMPOK", r.GetString("key")),
             r.GetString("NAMA_KELOMPOK", r.GetString("label")),
             Num(r.GetDecimal("QTY_TERJUAL")),
-            Rp(r.GetDecimal("TOTAL_OMZET")),
-            "",
-            ""),
+            Rp(r.GetDecimal("OMZET_BERSIH") > 0 ? r.GetDecimal("OMZET_BERSIH") : r.GetDecimal("TOTAL_OMZET")),
+            Rp(r.GetDecimal("LABA_KOTOR")),
+            Pct(r.GetDecimal("KONTRIBUSI")),
+            col3Right: true),
 
         "consignment-sales" => new(
             r.GetString("KODE_BARANG"),
             r.GetString("NAMA_BARANG"),
             r.GetString("NAMA_PEMASOK", r.GetString("KODE_PEMASOK")),
-            Num(r.GetDecimal("QTY_TERJUAL")),
+            $"{Num(r.GetDecimal("STOK_AKHIR"))} / {Num(r.GetDecimal("QTY_TERJUAL"))}",
             Rp(r.GetDecimal("HAK_PEMASOK")),
             "",
-            ShowCol5: true),
+            showCol5: true, showCol6: false),
+
+        "expiring" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            r.GetString("TGL_EXP"),
+            Num(r.GetDecimal("STOK_AKHIR")),
+            r.GetString("SISA_HARI", "-"),
+            Rp(r.GetDecimal("NILAI_RISIKO")),
+            showCol5: true, showCol6: true),
+
+        "forecast" => new(
+            r.GetString("KODE_BARANG"),
+            r.GetString("NAMA_BARANG"),
+            Num(r.GetDecimal("AVG_DAILY_SALES")),
+            Num(r.GetDecimal("STOK_AKHIR")),
+            $"+{Num(r.GetDecimal("SUGGESTED_ORDER_QTY"))}",
+            Rp(r.GetDecimal("EST_BIAYA")),
+            showCol5: true, showCol6: true, col3Right: true),
 
         "top-items" => new(
             $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",
@@ -1228,7 +1604,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             $"{Num(r.GetDecimal("QTY_TERJUAL"))} {r.GetString("SATUAN", "")}".Trim(),
             Rp(r.GetDecimal("TOTAL_OMZET")),
             Rp(r.GetDecimal("LABA_KOTOR")),
-            Col3Right: true),
+            col3Right: true),
 
         "top-revenue" => new(
             $"#{r.GetInt("PERINGKAT")} · {r.GetString("KODE_BARANG")}",
@@ -1237,7 +1613,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             Num(r.GetDecimal("QTY_TERJUAL")),
             Rp(r.GetDecimal("TOTAL_OMZET")),
             Rp(r.GetDecimal("LABA_KOTOR")),
-            Col3Right: true),
+            col3Right: true),
 
         "low-stock" => new(
             r.GetString("KODE_BARANG"),
@@ -1247,7 +1623,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             $"+{Num(r.GetDecimal("REKOMENDASI_PO"))}",
             Rp(r.GetDecimal("ESTIMASI_MODAL")),
             r.GetString("STATUS", "Kurang"),
-            ShowCol5: true, ShowCol6: true, ShowStatus: true),
+            showCol5: true, showCol6: true, showStatus: true),
 
         "over-stock" => new(
             r.GetString("KODE_BARANG"),
@@ -1265,7 +1641,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             Num(r.GetDecimal("STOK_AKHIR")),
             "",
             r.GetString("STATUS", "Habis"),
-            ShowCol5: true, ShowCol6: false, ShowStatus: true),
+            showCol5: true, showCol6: false, showStatus: true),
 
         "dead-stock" => new(
             r.GetString("KODE_BARANG"),
@@ -1274,7 +1650,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             $"{r.GetString("TGL_JUAL_AKHIR")} ({r.GetString("HARI_TIDAK_TERJUAL")})",
             Num(r.GetDecimal("STOK_AKHIR")),
             Rp(r.GetDecimal("NILAI_MENGENDAP")),
-            Col3Right: true),
+            col3Right: true),
 
         "stock-valuation" => new(
             r.GetString("KODE_BARANG"),
@@ -1283,7 +1659,7 @@ public partial class ReportsPageViewModel : ObservableRecipient, IDisposable
             $"{Num(r.GetDecimal("STOK_AKHIR"))} {r.GetString("SATUAN", "")}".Trim(),
             Rp(r.GetDecimal("HRG_BELI")),
             Rp(r.GetDecimal("NILAI_PERSEDIAAN")),
-            Col3Right: true),
+            col3Right: true),
 
         _ => new(
             r.Fields.Keys.ElementAtOrDefault(0) is string k1 ? r.GetString(k1) : "-",

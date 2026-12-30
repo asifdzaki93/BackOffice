@@ -1,0 +1,96 @@
+<UserControl
+    x:Class="BackOffice.Controls.PdfMultiTabOverlayControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BackOffice.Controls">
+
+    <Border
+        Padding="0"
+        CornerRadius="12,0,0,0"
+        Background="{ThemeResource PageCanvasBrush}">
+        <Grid RowSpacing="0" PreviewKeyDown="Overlay_PreviewKeyDown">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!--  Dedicated Deterministic Multi-Tab Bar (Tanpa Tombol + Buka File Lokal)  -->
+            <Grid
+                Grid.Row="0"
+                Padding="16,10,16,8"
+                ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <!--  Header Label  -->
+                <StackPanel
+                    Grid.Column="0"
+                    Margin="4,0,6,0"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="7">
+                    <FontIcon
+                        FontFamily="{StaticResource SymbolThemeFontFamily}"
+                        FontSize="15"
+                        Foreground="{ThemeResource BrandAccentBrush}"
+                        Glyph="&#xEA90;" />
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        FontWeight="Bold"
+                        Text="Penampil PDF" />
+                </StackPanel>
+
+                <!--  Horizontal Scrollable Tabs  -->
+                <ScrollViewer
+                    Grid.Column="1"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Disabled"
+                    VerticalScrollMode="Disabled">
+                    <StackPanel
+                        x:Name="TabStripPanel"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="5" />
+                </ScrollViewer>
+
+                <!--  Actions: Minimalkan & Tutup Semua  -->
+                <StackPanel
+                    Grid.Column="2"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="6">
+                    <Button
+                        Click="Minimize_Click"
+                        Padding="10,5"
+                        ToolTipService.ToolTip="Minimalkan sementara untuk memilih dokumen lain ke tab baru (Esc)">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE921;" />
+                            <TextBlock FontSize="12" FontWeight="SemiBold" Text="Minimalkan" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Click="CloseAll_Click"
+                        Padding="10,5"
+                        Style="{StaticResource DangerButtonStyle}"
+                        ToolTipService.ToolTip="Tutup seluruh tab dokumen PDF">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE711;" />
+                            <TextBlock FontSize="12" FontWeight="SemiBold" Text="Tutup Semua" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!--  Shared High-Clarity Multi-Page PDF Canvas  -->
+            <controls:PdfDocumentCanvasControl
+                x:Name="DocCanvas"
+                Grid.Row="1"
+                ShowPrintControls="True" />
+        </Grid>
+    </Border>
+</UserControl>

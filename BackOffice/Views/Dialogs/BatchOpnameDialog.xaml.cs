@@ -56,11 +56,26 @@ public sealed partial class BatchOpnameDialog : ContentDialog
     public ObservableCollection<OpnameDraftRow> Rows { get; } = [];
     public StockAdjustmentRequest? ResultRequest { get; private set; }
 
-    public BatchOpnameDialog(IKasirApiClient apiClient, string defaultGudang = "GD01")
+    public BatchOpnameDialog(IKasirApiClient apiClient, string defaultGudang = "GD01", IEnumerable<OpnameDraftRow>? prefillRows = null, string? defaultKeterangan = null)
     {
         _apiClient = apiClient;
         InitializeComponent();
         GudangBox.Text = string.IsNullOrWhiteSpace(defaultGudang) ? "GD01" : defaultGudang;
+        if (!string.IsNullOrWhiteSpace(defaultKeterangan))
+            KeteranganBox.Text = defaultKeterangan.Trim();
+
+        if (prefillRows is not null)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var row in prefillRows)
+            {
+                if (string.IsNullOrWhiteSpace(row.KodeBarang) || !seen.Add(row.KodeBarang.Trim()))
+                    continue;
+                Rows.Add(row);
+            }
+            UpdateSummary();
+        }
+
         Opened += (_, _) => BarcodeBox.Focus(FocusState.Programmatic);
     }
 

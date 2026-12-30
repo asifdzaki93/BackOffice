@@ -192,7 +192,6 @@ public partial class SettingsPageViewModel : ObservableRecipient, INavigationAwa
 
         RefreshPrinters();
         LoadPrinterSettings();
-        _ = LoadLoyaltySettingsAsync();
 
         _isInitialized = true;
     }

@@ -179,14 +179,36 @@ public sealed partial class FinancePage : Page
             await ViewModel.SaveDepositAsync(dialog.ResultRequest);
             if (!string.IsNullOrWhiteSpace(activeNotrans))
             {
-                var pdf = await api.DownloadDepositPdfAsync(activeNotrans);
-                if (pdf.Success && pdf.Data is { Length: > 0 })
-                {
-                    var p = Path.Combine(Path.GetTempPath(), $"Setoran_{activeNotrans}.pdf");
-                    await File.WriteAllBytesAsync(p, pdf.Data);
-                    BackOffice.Helpers.PrinterPrintHelper.OpenPdf(p);
-                }
+                await OpenDepositPdfAsync(activeNotrans);
             }
+        }
+    }
+
+    private async void PrintRowDepositPdf_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is string notrans && !string.IsNullOrWhiteSpace(notrans))
+            await OpenDepositPdfAsync(notrans);
+    }
+
+    private async Task OpenDepositPdfAsync(string notrans)
+    {
+        try
+        {
+            var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+            var pdf = await api.DownloadDepositPdfAsync(notrans);
+            if (pdf.Success && pdf.Data is { Length: > 0 })
+            {
+                Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                    .OpenPdfBytes(pdf.Data, $"Setoran · {notrans}", $"Setoran_{notrans}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4, $"setoran:{notrans}");
+            }
+            else
+            {
+                ViewModel.ErrorMessage = pdf.Error ?? "Gagal mengunduh PDF bukti setoran kasir.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ViewModel.ErrorMessage = $"Gagal membuka PDF setoran: {ex.Message}";
         }
     }
 }

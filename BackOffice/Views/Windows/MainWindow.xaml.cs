@@ -57,6 +57,8 @@ public sealed partial class MainWindow : WindowEx
         InitializeComponent();
 
         _manager = WindowManager.Get(this);
+        MinWidth = 720;
+        MinHeight = 560;
         _handle = this.GetWindowHandle();
         ApplyRoundedCorners();
 
@@ -73,6 +75,8 @@ public sealed partial class MainWindow : WindowEx
     #region Hide & Show & Activate
 
     private bool activated = false;
+    private bool _startupMaximized = false;
+    internal bool SuppressExitOnClose { get; set; }
 
     public void Hide()
     {
@@ -95,9 +99,26 @@ public sealed partial class MainWindow : WindowEx
             this.Restore();
         }
 
+        EnsureStartupMaximized();
+
         // This handles updating the caption button colors correctly when windows system theme is changed while the app is shown
         ApplyRoundedCorners();
         TitleBarHelper.ApplySystemThemeToCaptionButtons(this, TitleBarText);
+    }
+
+    private void EnsureStartupMaximized()
+    {
+        if (_startupMaximized)
+            return;
+        _startupMaximized = true;
+
+        dispatcherQueue.TryEnqueue(DispatcherQueuePriority.Normal, () =>
+        {
+            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+                presenter.Maximize();
+            else
+                this.Maximize();
+        });
     }
 
     public new void Activate()
@@ -129,6 +150,13 @@ public sealed partial class MainWindow : WindowEx
     // this enables the app to continue running in background after clicking close button
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
+        if (SuppressExitOnClose)
+        {
+            settings.ColorValuesChanged -= Settings_ColorValuesChanged;
+            VisibilityChanged -= MainWindow_VisibilityChanged;
+            Closed -= MainWindow_Closed;
+            return;
+        }
 #if TRAY_ICON
         if (!App.CanCloseWindow)
         {
@@ -177,6 +205,8 @@ public sealed partial class MainWindow : WindowEx
         {
             this.Restore();
         }
+
+        EnsureStartupMaximized();
 
         await Task.CompletedTask;
     }

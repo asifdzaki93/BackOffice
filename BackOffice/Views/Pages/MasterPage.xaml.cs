@@ -547,8 +547,10 @@ public sealed partial class MasterPage : Page
             var path = await ViewModel.ExportSelectedPdfAsync();
             if (!string.IsNullOrWhiteSpace(path))
             {
-                BackOffice.Helpers.PrinterPrintHelper.OpenPdf(path);
-                ViewModel.StatusMessage = $"PDF diekspor: {Path.GetFileName(path)}";
+                await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                    .GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                    .OpenPdfFileAsync(path, "Katalog Barang Terpilih", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4);
+                ViewModel.StatusMessage = $"PDF dibuka di penampil: {Path.GetFileName(path)}";
             }
         };
         var csvItem = new MenuFlyoutItem { Text = "Ekspor ke CSV (Excel)" };
@@ -665,7 +667,38 @@ public sealed partial class MasterPage : Page
         }
         else if (result == ContentDialogResult.Secondary)
         {
-            ViewModel.NavigateToPdfReportsCommand.Execute(null);
+            var api = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                .GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+            var bcSettings = BackOffice.Infrastructure.Models.BarcodePrinterSettings.Load();
+            var pdfRes = await api.DownloadBarcodePdfAsync(new BackOffice.Infrastructure.Api.Models.BarcodePdfRequest
+            {
+                Items = [new BackOffice.Infrastructure.Api.Models.BarcodePdfItemRequest { KodeBarang = item.KodeBarang, Copies = dialog.Copies }],
+                PaperMode = "roll",
+                Preset = "thermal_33x15_2col",
+                Template = "barcode",
+                LabelWidthMm = 33f,
+                LabelHeightMm = 15f,
+                Columns = 2,
+                HorizontalGapMm = 2f,
+                VerticalGapMm = 2f,
+                PageMarginLeftMm = 1.5f,
+                PageMarginTopMm = 0f,
+                StoreName = bcSettings.StoreName,
+                ShowStoreName = true,
+                ShowName = true,
+                ShowPrice = true,
+                ShowUnit = true
+            });
+            if (pdfRes.Success && pdfRes.Data is { Length: > 0 })
+            {
+                CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
+                    .GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                    .OpenPdfBytes(pdfRes.Data, $"Barcode · {item.KodeBarang}", $"barcode_{item.KodeBarang}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.BarcodeLabel, $"bc:{item.KodeBarang}");
+            }
+            else
+            {
+                ViewModel.ErrorMessage = pdfRes.Error ?? "Gagal membuat PDF label barcode.";
+            }
         }
     }
 
@@ -883,7 +916,14 @@ public sealed partial class MasterPage : Page
 
     private async Task ShowServiceDialogAsync(MasterRowModel? row)
     {
-        var dialog = new ServiceItemEditorDialog(row?.Kode, row?.Nama, row?.Raw?.GetDecimal("BIAYA") ?? 0, row is not null);
+        string? initialCode = row?.Kode;
+        if (row is null)
+        {
+            var next = await ViewModel.ApiClient.GetNextCodeAsync("/api/master/services/next-code");
+            if (next.Success && !string.IsNullOrWhiteSpace(next.Data?.NextCode))
+                initialCode = next.Data.NextCode;
+        }
+        var dialog = new ServiceItemEditorDialog(initialCode, row?.Nama, row?.Raw?.GetDecimal("BIAYA") ?? 0, row is not null);
         if (await CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default
                 .GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>()
                 .ShowDialogAsync(App.MainWindow, dialog, 440) == ContentDialogResult.Primary &&
@@ -895,11 +935,18 @@ public sealed partial class MasterPage : Page
 
     private async Task ShowReferenceDialogAsync(MasterRowModel? row)
     {
+        string? initialCode = row?.Kode;
+        if (row is null && ViewModel.SelectedRefEntity is "divisions" or "groups" or "racks" or "branches" or "warehouses")
+        {
+            var next = await ViewModel.ApiClient.GetNextCodeAsync($"/api/master/{ViewModel.SelectedRefEntity}/next-code");
+            if (next.Success && !string.IsNullOrWhiteSpace(next.Data?.NextCode))
+                initialCode = next.Data.NextCode;
+        }
         var dialog = new SimpleLookupEditorDialog(
             row is null ? "Tambah Referensi" : "Ubah Referensi",
             "Kode",
             "Nama",
-            row?.Kode,
+            initialCode,
             row?.Nama,
             isEdit: row is not null,
             extraLabel: ViewModel.SelectedRefEntity == "groups" ? "Kode Divisi" : null,

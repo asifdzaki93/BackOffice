@@ -4,9 +4,14 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    ActualThemeChanged="OnActualThemeChanged"
+    Loaded="OnLoaded"
     mc:Ignorable="d">
 
-    <Border Padding="16,14" Style="{StaticResource CardContainerStyle}">
+    <Border
+        x:Name="RootBorder"
+        Padding="16,14"
+        Style="{StaticResource CardContainerStyle}">
         <Grid>
             <!-- Skeleton Loading -->
             <StackPanel
@@ -21,9 +26,10 @@
             <StackPanel
                 Spacing="6"
                 Visibility="{x:Bind IsLoading, Mode=OneWay, Converter={StaticResource BoolToInverseVisibilityConverter}}">
-                <Grid>
+                <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <TextBlock
@@ -35,6 +41,7 @@
                     <Border
                         Grid.Column="1"
                         Padding="8,2"
+                        VerticalAlignment="Center"
                         Background="{ThemeResource StatusSuccessBgBrush}"
                         CornerRadius="10"
                         Visibility="{x:Bind BadgeText, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}">
@@ -43,6 +50,24 @@
                             FontWeight="SemiBold"
                             Foreground="{ThemeResource StatusSuccessFgBrush}"
                             Text="{x:Bind BadgeText, Mode=OneWay}" />
+                    </Border>
+                    <Border
+                        x:Name="IconBadgeBorder"
+                        Grid.Column="2"
+                        Width="30"
+                        Height="30"
+                        VerticalAlignment="Center"
+                        Background="{ThemeResource AccentBlueBgBrush}"
+                        CornerRadius="8"
+                        Visibility="{x:Bind IconGlyph, Mode=OneWay, Converter={StaticResource StringToVisibilityConverter}}">
+                        <FontIcon
+                            x:Name="IconBadgeGlyph"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="14"
+                            Foreground="{ThemeResource AccentBlueFgBrush}"
+                            Glyph="{x:Bind IconGlyph, Mode=OneWay}" />
                     </Border>
                 </Grid>
 

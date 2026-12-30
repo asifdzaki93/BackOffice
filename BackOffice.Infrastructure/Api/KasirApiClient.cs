@@ -626,6 +626,15 @@ public sealed class KasirApiClient : IKasirApiClient
         return DownloadBytesAsync(qs, ct);
     }
 
+    public Task<ApiResponse<byte[]>> DownloadBackupAsync(string fileName, CancellationToken ct = default) =>
+        DownloadBytesAsync($"/api/admin/backups/{Uri.EscapeDataString(fileName)}/download", ct);
+
+    public Task<ApiResponse<object>> DeleteBackupAsync(string fileName, CancellationToken ct = default) =>
+        DeleteAsync($"/api/admin/backups/{Uri.EscapeDataString(fileName)}", ct);
+
+    public Task<ApiResponse<NextCodeDto>> GetNextCodeAsync(string endpoint, CancellationToken ct = default) =>
+        SendAsync<NextCodeDto>(HttpMethod.Get, endpoint, null, ct);
+
     public async Task<ApiResponse<ExcelImportResultDto>> ImportExcelAsync(
         string filePath,
         bool dryRun = true,

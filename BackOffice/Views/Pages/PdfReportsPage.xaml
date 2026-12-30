@@ -8,11 +8,19 @@
     xmlns:vm="using:BackOffice.ViewModels.Pages"
     Loaded="Page_Loaded"
     Unloaded="Page_Unloaded"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    Background="Transparent">
 
-    <Grid RowSpacing="8">
+    <Grid>
+        <!-- Layer 0: Compact Hero Background (Crimson Rose – Laporan PDF) -->
+        <controls:PageHeroBackdrop
+            DarkSource="ms-appx:///Assets/Visuals/hero_pdf_dark.png"
+            HeroHeight="120"
+            LightSource="ms-appx:///Assets/Visuals/hero_pdf_light.png" />
+
+        <!-- Layer 1: Konten Laporan PDF -->
+        <Grid RowSpacing="8">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -22,7 +30,7 @@
         <controls:PageHeaderBar
             Grid.Row="0"
             Subtitle="{x:Bind ViewModel.SubtitleText, Mode=OneWay}"
-            Title="Cetak PDF"
+            Title="Laporan PDF"
             UserLabel="{x:Bind ViewModel.UserLabel, Mode=OneWay}" />
 
         <!-- Filter Bar 2 Baris Kompak -->
@@ -71,10 +79,19 @@
                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6">
                     <ComboBox
                         x:Name="TargetPrinterCombo"
-                        MinWidth="150"
-                        MaxWidth="210"
+                        MinWidth="145"
+                        MaxWidth="205"
                         PlaceholderText="Printer Default"
-                        ToolTipService.ToolTip="Printer tujuan cetak langsung (A4/Dokumen)" />
+                        ToolTipService.ToolTip="Printer tujuan cetak langsung (A4/Laporan)" />
+                    <NumberBox
+                        x:Name="CopiesBox"
+                        Width="74"
+                        Minimum="1"
+                        Maximum="20"
+                        SmallChange="1"
+                        SpinButtonPlacementMode="Compact"
+                        Value="1"
+                        ToolTipService.ToolTip="Jumlah rangkap cetak (copies)" />
                     <Button
                         Click="SavePdf_Click"
                         IsEnabled="{x:Bind ViewModel.CanExportOrPrint, Mode=OneWay}"
@@ -84,13 +101,13 @@
                     <Button
                         Click="PrintPdf_Click"
                         IsEnabled="{x:Bind ViewModel.CanExportOrPrint, Mode=OneWay}"
-                        ToolTipService.ToolTip="Cetak langsung ke printer target (tanpa membuka Edge/Chrome)">
+                        ToolTipService.ToolTip="Cetak langsung ke printer target (tanpa membuka aplikasi eksternal)">
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE749;" />
                     </Button>
                     <Button
                         Command="{x:Bind ViewModel.GeneratePdfCommand}"
                         Style="{StaticResource AccentButtonStyle}"
-                        ToolTipService.ToolTip="Hasilkan &amp; tampilkan pratinjau PDF (A4 Portrait)">
+                        ToolTipService.ToolTip="Hasilkan &amp; tampilkan pratinjau Laporan PDF">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xEA90;" />
                             <TextBlock FontSize="12" Text="Buat PDF" />
@@ -189,7 +206,7 @@
                 ErrorDetail="{x:Bind ViewModel.ErrorMessage, Mode=OneWay}"
                 ErrorKind="{x:Bind ViewModel.ErrorKind, Mode=OneWay}"
                 IsLoading="{x:Bind ViewModel.IsBusy, Mode=OneWay}"
-                LoadingText="Menyusun dokumen PDF A4 Portrait..."
+                LoadingText="Menyusun laporan PDF..."
                 RetryClicked="Retry_Click" />
             <InfoBar
                 IsClosable="True"
@@ -198,152 +215,13 @@
                 Severity="Success" />
         </StackPanel>
 
-        <!-- Toolbar Viewer PDF -->
-        <Border
+        <!-- Mesin Pratinjau PDF Multi-Halaman + Sidebar Thumbnail -->
+        <controls:PdfDocumentCanvasControl
+            x:Name="PdfCanvas"
             Grid.Row="3"
-            Padding="10,6"
-            Style="{StaticResource CardContainerStyle}"
-            Visibility="{x:Bind ViewModel.HasPdf, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-            <Grid ColumnSpacing="10">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Navigasi Halaman -->
-                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                    <Button
-                        Command="{x:Bind ViewModel.PrevPageCommand}"
-                        IsEnabled="{x:Bind ViewModel.CanPrevPage, Mode=OneWay}"
-                        Padding="6"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        ToolTipService.ToolTip="Halaman sebelumnya">
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE76B;" />
-                    </Button>
-                    <TextBox
-                        x:Name="PageBox"
-                        Width="50"
-                        KeyDown="PageBox_KeyDown"
-                        Text="{x:Bind ViewModel.PageInputText, Mode=OneWay}"
-                        TextAlignment="Center"
-                        ToolTipService.ToolTip="Ketik nomor halaman lalu tekan Enter" />
-                    <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                        <Run Text="/ " />
-                        <Run Text="{x:Bind ViewModel.PageCount, Mode=OneWay}" />
-                    </TextBlock>
-                    <Button
-                        Command="{x:Bind ViewModel.NextPageCommand}"
-                        IsEnabled="{x:Bind ViewModel.CanNextPage, Mode=OneWay}"
-                        Padding="6"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        ToolTipService.ToolTip="Halaman berikutnya">
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE76C;" />
-                    </Button>
-                </StackPanel>
-
-                <!-- Info Dokumen -->
-                <TextBlock
-                    Grid.Column="1"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    FontSize="11"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}">
-                    <Run Text="A4 Portrait · " />
-                    <Run Text="{x:Bind ViewModel.PdfFileSizeText, Mode=OneWay}" />
-                    <Run Text=" · " />
-                    <Run Text="{x:Bind ViewModel.CurrentFileName, Mode=OneWay}" />
-                </TextBlock>
-
-                <!-- Kontrol Zoom -->
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                    <Button
-                        Command="{x:Bind ViewModel.ZoomOutCommand}"
-                        Padding="6"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        ToolTipService.ToolTip="Perkecil (-25%)">
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE71F;" />
-                    </Button>
-                    <TextBlock
-                        Width="44"
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        FontWeight="SemiBold"
-                        Text="{x:Bind ViewModel.ZoomText, Mode=OneWay}"
-                        TextAlignment="Center" />
-                    <Button
-                        Command="{x:Bind ViewModel.ZoomInCommand}"
-                        Padding="6"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        ToolTipService.ToolTip="Perbesar (+25%)">
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8A3;" />
-                    </Button>
-                    <Button
-                        Command="{x:Bind ViewModel.FitWidthCommand}"
-                        Padding="8,5"
-                        Style="{StaticResource SubtleButtonStyle}"
-                        ToolTipService.ToolTip="Sesuaikan lebar kertas ke layar">
-                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE9A6;" />
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Area Pratinjau PDF (Scroll Internal Saja) -->
-        <Border
-            Grid.Row="4"
-            CornerRadius="8"
-            BorderBrush="{ThemeResource CardBorderBrush}"
-            BorderThickness="1"
-            Background="{ThemeResource CardSubtleBrush}">
-            <Grid>
-                <!-- Empty State -->
-                <StackPanel
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Spacing="10"
-                    Visibility="{x:Bind ViewModel.ShowEmptyState, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <FontIcon
-                        HorizontalAlignment="Center"
-                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                        FontSize="44"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Glyph="&#xEA90;" />
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        FontSize="14"
-                        FontWeight="SemiBold"
-                        Text="Pratinjau Dokumen PDF Siap Cetak" />
-                    <TextBlock
-                        HorizontalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="Pilih jenis laporan &amp; filter, lalu klik Buat PDF." />
-                </StackPanel>
-
-                <!-- Rendered A4 Page Canvas -->
-                <ScrollViewer
-                    x:Name="PdfScrollViewer"
-                    HorizontalScrollBarVisibility="Auto"
-                    VerticalScrollBarVisibility="Auto"
-                    Padding="18"
-                    Visibility="{x:Bind ViewModel.HasPdf, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <Border
-                        HorizontalAlignment="Center"
-                        VerticalAlignment="Top"
-                        Background="{ThemeResource PaperSurfaceBrush}"
-                        BorderBrush="{ThemeResource CardBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="2">
-                        <Image
-                            x:Name="PdfPageImage"
-                            HorizontalAlignment="Center"
-                            VerticalAlignment="Top"
-                            Stretch="Uniform" />
-                    </Border>
-                </ScrollViewer>
-            </Grid>
-        </Border>
+            EmptySubtitle="Pilih jenis laporan &amp; filter, lalu klik Buat PDF."
+            EmptyTitle="Pratinjau Laporan PDF Siap Cetak"
+            ShowPrintControls="False" />
+        </Grid>
     </Grid>
 </Page>
-

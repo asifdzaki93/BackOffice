@@ -71,20 +71,36 @@ public sealed partial class PurchaseReturnEntryPage : Page
 
     private async Task SaveAndReturnAsync()
     {
-        var (ok, _) = await ViewModel.SaveAsync();
+        var (ok, notrans, _) = await ViewModel.SaveAsync();
         if (!ok) return;
         var dlg = new ContentDialog
         {
             XamlRoot = XamlRoot,
             Title = "Retur Pembelian Tersimpan",
-            Content = $"Retur untuk faktur {ViewModel.RefNotrans} ({ViewModel.TotalReturText}) berhasil dicatat.",
-            PrimaryButtonText = "Retur Baru",
+            Content = $"No. Retur: {notrans ?? "-"}\nRef Faktur: {ViewModel.RefNotrans} ({ViewModel.TotalReturText})",
+            PrimaryButtonText = "Lihat / Cetak PDF",
+            SecondaryButtonText = "Retur Baru",
             CloseButtonText = "Kembali ke Pembelian"
         };
-        if (await Ioc.Default.GetRequiredService<IDialogService>().ShowDialogAsync(App.MainWindow, dlg) == ContentDialogResult.Primary)
+        var choice = await Ioc.Default.GetRequiredService<IDialogService>().ShowDialogAsync(App.MainWindow, dlg);
+        if (choice == ContentDialogResult.Primary && !string.IsNullOrWhiteSpace(notrans))
+        {
+            var pdfRes = await ViewModel.ApiClient.DownloadBytesAsync($"/api/purchasing/receipts/{Uri.EscapeDataString(notrans)}/pdf");
+            if (pdfRes.Success && pdfRes.Data is { Length: > 0 })
+            {
+                Ioc.Default.GetRequiredService<IPdfViewerService>()
+                    .OpenPdfBytes(pdfRes.Data, $"Retur Beli · {notrans}", $"ReturBeli_{notrans}.pdf", PdfPrintProfile.DocumentA4, $"rb:{notrans}");
+            }
             ViewModel.Clear();
+        }
+        else if (choice == ContentDialogResult.Secondary)
+        {
+            ViewModel.Clear();
+        }
         else
+        {
             Ioc.Default.GetRequiredService<INavigationService>().NavigateTo(typeof(PurchasingPageViewModel).FullName!);
+        }
     }
 }
 

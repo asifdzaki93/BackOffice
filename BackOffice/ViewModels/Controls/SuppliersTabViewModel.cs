@@ -275,11 +275,8 @@ public partial class SuppliersTabViewModel : ObservableObject
         if (_api is null || _selectedCodes.Count == 0) return;
         var res = await _api.DownloadSuppliersPdfAsync(new PartnersExportPdfRequest { Codes = _selectedCodes.ToList() });
         if (!res.Success || res.Data is null) { ErrorOccurred?.Invoke(res.Error ?? "Gagal ekspor PDF."); return; }
-        var dir = Path.Combine(Path.GetTempPath(), "SIMPOSBackOffice");
-        Directory.CreateDirectory(dir);
-        var path = Path.Combine(dir, $"pemasok_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
-        await File.WriteAllBytesAsync(path, res.Data);
-        PrinterPrintHelper.OpenPdf(path);
+        CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<BackOffice.Contracts.Services.IPdfViewerService>()
+            ?.OpenPdfBytes(res.Data, $"Pemasok Terpilih ({_selectedCodes.Count})", $"pemasok_{DateTime.Now:yyyyMMdd_HHmm}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4);
     }
 
     public async Task ExportCsvAsync()

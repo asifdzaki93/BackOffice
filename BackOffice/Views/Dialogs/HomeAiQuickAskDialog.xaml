@@ -1,0 +1,89 @@
+<ContentDialog
+    x:Class="BackOffice.Views.Dialogs.HomeAiQuickAskDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    CloseButtonText="Tutup"
+    CornerRadius="14"
+    DefaultButton="Primary"
+    PrimaryButtonClick="ContentDialog_PrimaryButtonClick"
+    PrimaryButtonText="Kirim ke Asisten AI"
+    mc:Ignorable="d">
+
+    <StackPanel Width="480" Spacing="14">
+        <!-- Header -->
+        <StackPanel Orientation="Horizontal" Spacing="12">
+            <Border
+                Width="40"
+                Height="40"
+                Background="{ThemeResource StatusInfoBgBrush}"
+                CornerRadius="10">
+                <FontIcon
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    FontFamily="{StaticResource SymbolThemeFontFamily}"
+                    FontSize="20"
+                    Foreground="{ThemeResource BrandAccentBrush}"
+                    Glyph="&#xE99A;" />
+            </Border>
+            <StackPanel VerticalAlignment="Center" Spacing="1">
+                <TextBlock FontSize="17" FontWeight="SemiBold" Text="Asisten AI" />
+                <TextBlock
+                    FontSize="12"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="Tanya stok, penjualan, piutang/hutang, atau tanggal" />
+            </StackPanel>
+        </StackPanel>
+
+        <!-- Read-only Guarantee Box -->
+        <Border
+            Padding="12,10"
+            Background="{ThemeResource CardSubtleBrush}"
+            BorderBrush="{ThemeResource CardBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="10">
+            <TextBlock
+                FontSize="12.5"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Text="Halo! Saya siap membantu menganalisis data toko Anda secara aman (baca saja) — mulai dari cek stok kritis &amp; saran draf PO, selisih opname, margin penjualan, hingga pantau piutang &amp; hutang."
+                TextWrapping="Wrap" />
+        </Border>
+
+        <!-- Quick Prompt Chips (tanpa Bilyet Giro) -->
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button
+                Padding="11,6"
+                Click="Chip_Click"
+                CornerRadius="16"
+                Tag="Cek barang yang stoknya menipis dan buatkan saran belanja PO">
+                <TextBlock FontSize="12" FontWeight="Medium" Text="Stok kritis &amp; draf PO" />
+            </Button>
+            <Button
+                Padding="11,6"
+                Click="Chip_Click"
+                CornerRadius="16"
+                Tag="Analisis omzet, margin penjualan, dan produk terlaris periode ini">
+                <TextBlock FontSize="12" FontWeight="Medium" Text="Margin &amp; omzet" />
+            </Button>
+            <Button
+                Padding="11,6"
+                Click="Chip_Click"
+                CornerRadius="16"
+                Tag="Ringkas piutang pelanggan dan hutang pemasok yang jatuh tempo">
+                <TextBlock FontSize="12" FontWeight="Medium" Text="Piutang &amp; hutang" />
+            </Button>
+        </StackPanel>
+
+        <!-- Question Input -->
+        <TextBox
+            x:Name="QuestionBox"
+            MinHeight="72"
+            AcceptsReturn="True"
+            CornerRadius="10"
+            PlaceholderText="Tulis pertanyaan untuk Asisten AI..."
+            PreviewKeyDown="QuestionBox_PreviewKeyDown"
+            TextWrapping="Wrap" />
+    </StackPanel>
+</ContentDialog>
+

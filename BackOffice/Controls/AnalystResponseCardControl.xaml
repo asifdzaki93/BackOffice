@@ -1,0 +1,245 @@
+<UserControl
+    x:Class="BackOffice.Controls.AnalystResponseCardControl"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <!-- Gaya editorial terbuka ala Microsoft Copilot / Google Gemini -->
+    <Grid Padding="0,2" ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Avatar Sparkle Kiri -->
+        <Border
+            Grid.Column="0"
+            Width="28"
+            Height="28"
+            Margin="0,2,0,0"
+            VerticalAlignment="Top"
+            Background="{ThemeResource StatusInfoBgBrush}"
+            CornerRadius="14">
+            <FontIcon
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                FontSize="14"
+                Foreground="{ThemeResource BrandAccentBrush}"
+                Glyph="&#xE99A;" />
+        </Border>
+
+        <!-- Konten Jawaban -->
+        <StackPanel Grid.Column="1" Spacing="10">
+            <!-- Baris Header Ringkas -->
+            <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel VerticalAlignment="Center" Orientation="Horizontal" Spacing="6">
+                    <TextBlock FontSize="13" FontWeight="SemiBold" Text="Asisten Toko" />
+                    <TextBlock
+                        x:Name="CardTitleText"
+                        VerticalAlignment="Center"
+                        FontSize="12.5"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+
+                <Border
+                    x:Name="ModeBadge"
+                    Grid.Column="1"
+                    Padding="8,2"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource StatusNeutralBgBrush}"
+                    CornerRadius="10"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        x:Name="ModeBadgeText"
+                        FontSize="10.5"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource StatusNeutralFgBrush}" />
+                </Border>
+
+                <TextBlock
+                    x:Name="TimestampText"
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Opacity="0.7" />
+            </Grid>
+
+            <!-- Peringatan / Penolakan Read-Only -->
+            <InfoBar
+                x:Name="AlertsInfoBar"
+                IsClosable="False"
+                IsOpen="False"
+                Visibility="Collapsed" />
+
+            <!-- Jawaban Utama (Full Markdown: paragraph, heading, list, pipe table, code block, link) -->
+            <StackPanel
+                x:Name="BodyMarkdownHost"
+                Spacing="8"
+                Visibility="Collapsed" />
+
+            <!-- KPI Strip (kartu halus di dalam jawaban) -->
+            <Border
+                x:Name="KpiContainer"
+                Padding="10,12"
+                Background="{ThemeResource CardSurfaceBrush}"
+                BorderBrush="{ThemeResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Visibility="Collapsed">
+                <Grid x:Name="KpiGrid" />
+            </Border>
+
+            <!-- Tabel Ringkas Terstruktur -->
+            <Border
+                x:Name="TableContainer"
+                Background="{ThemeResource CardSurfaceBrush}"
+                BorderBrush="{ThemeResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="12"
+                Visibility="Collapsed">
+                <ScrollViewer
+                    x:Name="TableScrollViewer"
+                    HorizontalScrollBarVisibility="Auto"
+                    VerticalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="TableStack" />
+                </ScrollViewer>
+            </Border>
+
+            <!-- Kotak Perkiraan -->
+            <Border
+                x:Name="EstimatesContainer"
+                Padding="12,10"
+                Background="{ThemeResource CardSubtleBrush}"
+                CornerRadius="10"
+                Visibility="Collapsed">
+                <StackPanel Spacing="4">
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource BrandAccentBrush}"
+                        Text="Perkiraan" />
+                    <StackPanel x:Name="EstimatesMarkdownHost" Spacing="6" />
+                </StackPanel>
+            </Border>
+
+            <!-- Rekomendasi -->
+            <StackPanel
+                x:Name="RecommendationMarkdownHost"
+                Spacing="6"
+                Visibility="Collapsed" />
+
+            <!-- Tautan Aksi / Navigasi Fitur (Action Chips) -->
+            <StackPanel
+                x:Name="ActionLinksHost"
+                Margin="0,2,0,0"
+                Spacing="5"
+                Visibility="Collapsed" />
+
+            <!-- Action Bar Ringan ala Copilot/Gemini -->
+            <StackPanel Margin="0,2,0,0" Orientation="Horizontal" Spacing="6">
+                <Button
+                    x:Name="OpenPoButton"
+                    Padding="12,5"
+                    Background="{ThemeResource StatusInfoBgBrush}"
+                    BorderBrush="{ThemeResource BrandAccentBrush}"
+                    BorderThickness="1"
+                    Click="OpenPoButton_Click"
+                    CornerRadius="16"
+                    Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="12.5"
+                            Foreground="{ThemeResource BrandAccentBrush}"
+                            Glyph="&#xE7BF;" />
+                        <TextBlock
+                            FontSize="12"
+                            FontWeight="SemiBold"
+                            Foreground="{ThemeResource BrandAccentBrush}"
+                            Text="Buat Draf Belanja" />
+                    </StackPanel>
+                </Button>
+
+                <Button
+                    x:Name="OpenOpnameButton"
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="OpenOpnameButton_Click"
+                    CornerRadius="14"
+                    ToolTipService.ToolTip="Buka halaman Stok Opname"
+                    Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="12.5"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE8FD;" />
+                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Cek Stok Opname" />
+                    </StackPanel>
+                </Button>
+
+                <Button
+                    x:Name="ExportCsvButton"
+                    Padding="10,5"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="ExportCsvButton_Click"
+                    CornerRadius="14"
+                    ToolTipService.ToolTip="Simpan tabel hasil analisis ke CSV"
+                    Visibility="Collapsed">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="12.5"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE896;" />
+                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Simpan CSV" />
+                    </StackPanel>
+                </Button>
+
+                <Button
+                    x:Name="CopyButton"
+                    Padding="9,5"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Click="CopyButton_Click"
+                    CornerRadius="14"
+                    ToolTipService.ToolTip="Salin jawaban">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <FontIcon
+                            x:Name="CopyIcon"
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Glyph="&#xE8C8;" />
+                        <TextBlock
+                            x:Name="CopyText"
+                            FontSize="12"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="Salin" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <!-- Meta Sumber Halus -->
+            <TextBlock
+                x:Name="MetaFooterText"
+                FontSize="10.5"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Opacity="0.65"
+                Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -18,6 +18,9 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
     private readonly List<GroupFilterRecord> _allGroups = [];
     private bool _isInitializing;
     private PdfReportNavigationRequest? _pendingNavigationRequest;
+    private string _sortBy = string.Empty;
+    private bool _sortDescending;
+    private string _subMode = string.Empty;
 
     public void CancelPendingOperations()
     {
@@ -60,7 +63,8 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
         new("service-orders", "Laporan Jasa / Service"),
         new("expiring", "Barang Akan Expired"),
         new("forecast", "Forecast & Reorder"),
-        new("consignment-sales", "Penjualan & Settlement Konsinyasi")
+        new("consignment-sales", "Penjualan & Settlement Konsinyasi"),
+        new("purchasing-summary", "Pembelian & Belanja Pemasok")
     ];
 
     public IReadOnlyList<FilterOption> PeriodOptions { get; } =
@@ -143,7 +147,8 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
         "sales-detail" or "profit-loss" or "sales-by-hour" or
         "sales-by-division" or "sales-by-payment" or "sales-by-card" or
         "sales-by-product" or "top-items" or "top-revenue" or
-        "sales-by-group" or "salesman-commission" or "loyalty-redemptions" or "service-orders";
+        "sales-by-group" or "salesman-commission" or "loyalty-redemptions" or
+        "service-orders" or "consignment-sales" or "purchasing-summary";
 
     public bool IsDivisionFilterVisible => SelectedReportKey is
         "sales-detail" or "profit-loss" or "posisi-stok" or "sales-by-product" or
@@ -153,8 +158,9 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
     public bool IsGroupFilterVisible => IsDivisionFilterVisible;
     public bool IsSearchFilterVisible => SelectedReportKey is
         "sales-detail" or "sales-by-product" or "loyalty-redemptions" or
-        "item-history" or "service-orders" or "expiring" or "forecast";
-    public bool IsDeadStockDaysVisible => SelectedReportKey is "dead-stock" or "expiring";
+        "item-history" or "service-orders" or "expiring" or "forecast" or
+        "consignment-sales" or "purchasing-summary";
+    public bool IsDeadStockDaysVisible => SelectedReportKey is "dead-stock" or "expiring" or "forecast";
     public bool ShowSecondaryFilterRow => IsDivisionFilterVisible || IsSearchFilterVisible || IsDeadStockDaysVisible;
 
     public bool CanExportOrPrint => HasPdf && !IsBusy && CurrentPdfBytes is { Length: > 0 };
@@ -182,15 +188,65 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
     public void OnNavigatedTo(object parameter)
     {
         if (parameter is PdfReportNavigationRequest request)
+        {
             _pendingNavigationRequest = request;
+            ApplyImmediateNavigationFields(request);
+        }
     }
 
     public void OnNavigatedFrom()
     {
     }
 
+    private void ApplyImmediateNavigationFields(PdfReportNavigationRequest req)
+    {
+        _isInitializing = true;
+        try
+        {
+            var mappedKey = MapAnalyticsKeyToPdfKey(req.ReportKey, req.SubMode, out var resolvedSubMode);
+            _sortBy = req.SortBy ?? string.Empty;
+            _sortDescending = req.SortDescending;
+            _subMode = resolvedSubMode;
+
+            SelectedReportOption = ReportOptions.FirstOrDefault(r => string.Equals(r.Kode, mappedKey, StringComparison.OrdinalIgnoreCase)) ?? ReportOptions[0];
+            SelectedPeriodOption = PeriodOptions.FirstOrDefault(p => string.Equals(p.Kode, req.PeriodKey, StringComparison.OrdinalIgnoreCase)) ?? PeriodOptions[0];
+            FromDate = req.FromDate;
+            ToDate = req.ToDate;
+            SelectedDeadStockDaysOption = DeadStockDayOptions.FirstOrDefault(d => string.Equals(d.Kode, req.DeadStockDaysKey, StringComparison.OrdinalIgnoreCase)) ?? DeadStockDayOptions[0];
+            SearchQuery = IsSearchFilterVisible ? (req.SearchQuery ?? string.Empty) : string.Empty;
+            IncludeZeroSales = IsProductSalesReport && req.IncludeZeroSales;
+            SubtitleText = $"{SelectedReportOption.Nama} · A4 Portrait siap cetak";
+        }
+        finally
+        {
+            _isInitializing = false;
+        }
+    }
+
+    private static string MapAnalyticsKeyToPdfKey(string reportKey, string? subMode, out string resolvedSubMode)
+    {
+        resolvedSubMode = subMode ?? string.Empty;
+        var k = (reportKey ?? string.Empty).Trim().ToLowerInvariant();
+        if (k == "profit-loss-monthly")
+        {
+            resolvedSubMode = "monthly";
+            return "profit-loss";
+        }
+        if (k == "purchasing-by-supplier")
+        {
+            resolvedSubMode = "by-supplier";
+            return "purchasing-summary";
+        }
+        if (k == "purchasing-returns")
+        {
+            resolvedSubMode = "returns";
+            return "purchasing-summary";
+        }
+        return k;
+    }
+
     /// <summary>
-    /// Menerapkan filter yang dikirim dari halaman Analitik (ReportsPage) setelah daftar divisi/kelompok siap.
+    /// Menerapkan filter divisi/kelompok yang dikirim dari halaman Analitik (ReportsPage) setelah daftar divisi/kelompok siap.
     /// </summary>
     public bool ConsumeAndApplyPendingNavigationRequest()
     {
@@ -198,22 +254,13 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
         if (req is null) return false;
         _pendingNavigationRequest = null;
 
+        ApplyImmediateNavigationFields(req);
         _isInitializing = true;
         try
         {
-            SelectedReportOption = ReportOptions.FirstOrDefault(r => string.Equals(r.Kode, req.ReportKey, StringComparison.OrdinalIgnoreCase)) ?? ReportOptions[0];
-            SelectedPeriodOption = PeriodOptions.FirstOrDefault(p => string.Equals(p.Kode, req.PeriodKey, StringComparison.OrdinalIgnoreCase)) ?? PeriodOptions[0];
-            FromDate = req.FromDate;
-            ToDate = req.ToDate;
-
             SelectedDivisionOption = Divisions.FirstOrDefault(d => string.Equals(d.Kode, req.DivisionKey, StringComparison.OrdinalIgnoreCase)) ?? Divisions[0];
             RefreshCascadingGroups();
             SelectedGroupOption = Groups.FirstOrDefault(g => string.Equals(g.Kode, req.GroupKey, StringComparison.OrdinalIgnoreCase)) ?? Groups[0];
-
-            SelectedDeadStockDaysOption = DeadStockDayOptions.FirstOrDefault(d => string.Equals(d.Kode, req.DeadStockDaysKey, StringComparison.OrdinalIgnoreCase)) ?? DeadStockDayOptions[0];
-            SearchQuery = IsSearchFilterVisible ? req.SearchQuery : string.Empty;
-            IncludeZeroSales = IsProductSalesReport && req.IncludeZeroSales;
-            SubtitleText = $"{SelectedReportOption.Nama} · A4 Portrait siap cetak";
         }
         finally
         {
@@ -246,7 +293,10 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
     partial void OnSelectedReportOptionChanged(FilterOption? value)
     {
         if (_isInitializing || value is null) return;
-        if (!IsSearchFilterVisible) SearchQuery = string.Empty;
+        _sortBy = string.Empty;
+        _sortDescending = false;
+        _subMode = string.Empty;
+        if (!IsSearchFilterVisible && value.Kode != "purchasing-summary") SearchQuery = string.Empty;
         if (!IsProductSalesReport) IncludeZeroSales = false;
         SubtitleText = $"{value.Nama} · A4 Portrait siap cetak";
     }
@@ -328,12 +378,12 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
         finally { _isInitializing = false; }
     }
 
-    private string BuildPdfEndpoint()
+    public string BuildPdfEndpoint()
     {
         var key = SelectedReportKey;
         var parts = new List<string>();
 
-        if (IsDateFilterVisible)
+        if (IsDateFilterVisible || key == "purchasing-summary")
         {
             parts.Add($"from={FromDate:yyyy-MM-dd}");
             parts.Add($"to={ToDate:yyyy-MM-dd}");
@@ -342,12 +392,16 @@ public partial class PdfReportsPageViewModel : ObservableRecipient, INavigationA
             parts.Add($"divisi={Uri.EscapeDataString(SelectedDivisionOption.Kode)}");
         if (IsGroupFilterVisible && !string.IsNullOrWhiteSpace(SelectedGroupOption?.Kode))
             parts.Add($"kelompok={Uri.EscapeDataString(SelectedGroupOption.Kode)}");
-        if (IsSearchFilterVisible && !string.IsNullOrWhiteSpace(SearchQuery))
+        if ((IsSearchFilterVisible || key == "purchasing-summary") && !string.IsNullOrWhiteSpace(SearchQuery))
             parts.Add($"q={Uri.EscapeDataString(SearchQuery.Trim())}");
         if (IsProductSalesReport && IncludeZeroSales)
             parts.Add("includeZeroSales=true");
-        if (IsDeadStockDaysVisible)
+        if (IsDeadStockDaysVisible || key == "forecast")
             parts.Add($"days={SelectedDeadStockDaysOption?.Kode ?? "30"}");
+        if (!string.IsNullOrWhiteSpace(_subMode))
+            parts.Add($"subMode={Uri.EscapeDataString(_subMode)}");
+        if (!string.IsNullOrWhiteSpace(_sortBy))
+            parts.Add($"sortBy={Uri.EscapeDataString(_sortBy)}&sortDir={(_sortDescending ? "desc" : "asc")}");
 
         parts.Add("refresh=true");
 

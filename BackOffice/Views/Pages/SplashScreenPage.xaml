@@ -5,54 +5,106 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:BackOffice.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    ActualThemeChanged="Page_ActualThemeChanged"
     d:DataContext="{d:DesignInstance Type=local:SplashScreenPage}"
-    mc:Ignorable="d">
+    Loaded="Page_Loaded"
+    mc:Ignorable="d"
+    Background="Transparent">
 
-    <Grid x:Name="ContentArea">
-        <!--  Splash Screen Image  -->
-        <Viewbox
-            x:Name="SplashScreenImageViewbox"
-            Width="620"
-            Height="300"
+    <Grid x:Name="ContentArea" Background="Transparent">
+        <!-- Latar Hero Fluent 2 Halus Full-Bleed -->
+        <Image
+            x:Name="SplashHeroBg"
+            Opacity="0.45"
+            Source="ms-appx:///Assets/Visuals/hero_beranda_dark.png"
+            Stretch="UniformToFill" />
+
+        <!-- Scrim lembut agar kartu tengah selalu fokus & kontras tinggi -->
+        <Rectangle Fill="{ThemeResource HeroOverlayGradientBrush}" Opacity="0.72" />
+
+        <!-- Kartu Splash Frosted Glass (In-App Acrylic di atas Window Mica) -->
+        <Border
+            MaxWidth="420"
+            Margin="24"
+            Padding="36,32"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Stretch="None">
-            <Image
-                x:Name="SplashScreenImage"
-                ImageFailed="Image_ImageFailed"
-                ImageOpened="Image_ImageOpened"
-                Source="ms-appx:///Assets/Logos/SplashScreen.png" />
-        </Viewbox>
+            Background="{ThemeResource GlassCardSurfaceBrush}"
+            BorderBrush="{ThemeResource GlassCardBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="18">
+            <StackPanel HorizontalAlignment="Center" Spacing="12">
+                <!-- Elevated Logo Badge -->
+                <Border
+                    Width="76"
+                    Height="76"
+                    Margin="0,0,0,4"
+                    HorizontalAlignment="Center"
+                    BorderBrush="#40FFFFFF"
+                    BorderThickness="1"
+                    CornerRadius="18">
+                    <Border.Background>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                            <GradientStop Offset="0.0" Color="#0B3B78" />
+                            <GradientStop Offset="0.6" Color="#0F6CBD" />
+                            <GradientStop Offset="1.0" Color="#0E7490" />
+                        </LinearGradientBrush>
+                    </Border.Background>
+                    <Image
+                        x:Name="SplashScreenImage"
+                        Width="50"
+                        Height="50"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        ImageFailed="Image_ImageFailed"
+                        ImageOpened="Image_ImageOpened"
+                        Source="ms-appx:///Assets/Logos/SplashScreen.png"
+                        Stretch="Uniform" />
+                </Border>
 
-        <!--  Branch Label  -->
-        <TextBlock
-            x:Name="SplashScreenBranchLabel"
-            Margin="0 164 0 0"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            FontSize="20"
-            FontWeight="SemiBold"
-            LineHeight="32"
-            Text="{x:Bind AppDisplayName, Mode=OneTime}" />
+                <!-- Judul & Subjudul -->
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Text="{x:Bind AppDisplayName, Mode=OneTime}" />
 
-        <!--  Loading Indicator  -->
-        <ProgressRing
-            x:Name="SplashScreenLoadingProgressRing"
-            Margin="0 0 0 48"
-            VerticalAlignment="Bottom"
-            IsIndeterminate="True" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    FontSize="12.5"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="Pusat Kendali, Inventori &amp; Analitik Toko"
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
 
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="SizeChangesState">
-                <VisualState>
-                    <VisualState.StateTriggers>
-                        <AdaptiveTrigger MinWindowHeight="500" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="SplashScreenLoadingProgressRing.Margin" Value="0,0,0,88" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
+                <!-- Badge Versi Aplikasi -->
+                <Border
+                    Padding="10,3"
+                    HorizontalAlignment="Center"
+                    Background="{ThemeResource AccentBlueBgBrush}"
+                    CornerRadius="10">
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource AccentBlueFgBrush}"
+                        Text="{x:Bind AppVersionLabel, Mode=OneTime}" />
+                </Border>
+
+                <!-- Indikator Muat Ramping Modern -->
+                <ProgressBar
+                    Width="240"
+                    Height="4"
+                    Margin="0,12,0,0"
+                    HorizontalAlignment="Center"
+                    CornerRadius="2"
+                    IsIndeterminate="True" />
+
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    FontSize="11.5"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="Menyiapkan ruang kerja &amp; layanan..." />
+            </StackPanel>
+        </Border>
     </Grid>
 </Page>

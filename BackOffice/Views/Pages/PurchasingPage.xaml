@@ -7,17 +7,46 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:BackOffice.ViewModels.Pages"
     Loaded="Page_Loaded"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    Background="Transparent">
 
-    <Grid RowSpacing="10">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="PurchasingWide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1050" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PurchasingDetailPane.Width" Value="340" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="PurchasingCompact">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="PurchasingDetailPane.Width" Value="285" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+        <!-- Layer 0: Full-Bleed Hero Background (Deep Cyan/Amber – Pembelian) -->
+        <controls:PageHeroBackdrop
+            DarkSource="ms-appx:///Assets/Visuals/hero_purchasing_dark.png"
+            HeroHeight="195"
+            LightSource="ms-appx:///Assets/Visuals/hero_purchasing_light.png" />
+
+        <!-- Layer 1: Konten Halaman Pembelian -->
+        <Grid RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
         <controls:PageHeaderBar
             SearchPlaceholder="Cari PO, supplier, atau nomor..."
@@ -43,6 +72,12 @@
             </SelectorBar>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <Button Click="ConsignmentHistory_Click" ToolTipService.ToolTip="Riwayat &amp; cetak ulang bukti terima (KN) / retur (KR) konsinyasi" Visibility="{x:Bind ViewModel.IsConsignmentTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE81C;" />
+                        <TextBlock FontSize="12" Text="Riwayat Bukti" />
+                    </StackPanel>
+                </Button>
                 <Button Click="PrintConsignmentPdf_Click" ToolTipService.ToolTip="Cetak PDF Laporan Penjualan &amp; Settlement Konsinyasi" Visibility="{x:Bind ViewModel.IsConsignmentTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE749;" />
@@ -157,7 +192,6 @@
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
@@ -182,7 +216,9 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Padding="10,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                    <controls:ResponsiveTableHost Grid.Row="1" MinTableWidth="720">
+                        <controls:ResponsiveTableHost.HeaderContent>
+                            <Border Padding="10,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="32" />
@@ -202,8 +238,10 @@
                             <controls:SortableColumnHeader Grid.Column="6" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignCenter="True" ColumnKey="col6" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Status" />
                         </Grid>
                     </Border>
+                        </controls:ResponsiveTableHost.HeaderContent>
 
-                    <ListView x:Name="RowsList" Grid.Row="2" IncrementalLoadingThreshold="2" IsItemClickEnabled="True" ItemClick="RowsList_ItemClick" ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=TwoWay}" SelectionMode="Single">
+                        <controls:ResponsiveTableHost.BodyContent>
+                            <ListView x:Name="RowsList" IncrementalLoadingThreshold="2" IsItemClickEnabled="True" ItemClick="RowsList_ItemClick" ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}" SelectedItem="{x:Bind ViewModel.SelectedRow, Mode=TwoWay}" SelectionMode="Single">
                         <ListView.ItemTemplate>
                             <DataTemplate x:DataType="vm:PurchasingRowModel">
                                 <Grid Padding="6,8" ColumnSpacing="8">
@@ -227,11 +265,13 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
+                        </controls:ResponsiveTableHost.BodyContent>
+                    </controls:ResponsiveTableHost>
                 </Grid>
             </Border>
 
             <!-- Kanan: Panel Detail Purchase Order / Hutang / Retur / Giro -->
-            <Border Grid.Column="1" Width="340" Padding="16" Style="{StaticResource CardContainerStyle}" Visibility="{x:Bind ViewModel.IsDetailOpen, Mode=OneWay}">
+            <Border x:Name="PurchasingDetailPane" Grid.Column="1" Width="340" Padding="16" Style="{StaticResource CardContainerStyle}" Visibility="{x:Bind ViewModel.IsDetailOpen, Mode=OneWay}">
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -322,6 +362,7 @@
                         <Button HorizontalAlignment="Stretch" Click="ReceivePoDetail_Click" Content="Terima Barang (GRN)" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanReceive, Mode=OneWay}" />
                         <Button HorizontalAlignment="Stretch" Click="DeletePoDetail_Click" Content="Hapus PO Menunggu" Visibility="{x:Bind ViewModel.DetailCanDeletePo, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <Button HorizontalAlignment="Stretch" Click="PayDebtDetail_Click" Content="Bayar Cicilan Hutang" Style="{StaticResource AccentButtonStyle}" Visibility="{x:Bind ViewModel.DetailCanPay, Mode=OneWay}" />
+                        <Button HorizontalAlignment="Stretch" Click="PrintPayableReceiptPdf_Click" Content="Cetak Kartu / Bukti Hutang (PDF)" Visibility="{x:Bind ViewModel.HasDetailInstallments, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <Button HorizontalAlignment="Stretch" Click="EditGiroDetail_Click" Content="Edit Bilyet Giro" Visibility="{x:Bind ViewModel.DetailCanDeleteGiro, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <Button HorizontalAlignment="Stretch" Click="DeleteGiroDetail_Click" Content="Hapus Bilyet Giro" Visibility="{x:Bind ViewModel.DetailCanDeleteGiro, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         <Button HorizontalAlignment="Stretch" Click="ReturnConsignmentDetail_Click" Content="Retur / Ambil Sisa" Visibility="{x:Bind ViewModel.DetailCanSettleConsignment, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
@@ -329,6 +370,7 @@
                     </StackPanel>
                 </Grid>
             </Border>
+        </Grid>
         </Grid>
     </Grid>
 </Page>

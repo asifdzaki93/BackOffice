@@ -23,6 +23,12 @@ public partial class App : Application
 
     public static MainWindow MainWindow { get; set; } = null!;
 
+    public static LoginWindow? LoginWindow { get; set; }
+
+    public static Microsoft.UI.Dispatching.DispatcherQueue UiDispatcher { get; private set; } = null!;
+
+    private static LaunchActivatedEventArgs? _launchArgs;
+
 #if !DISABLE_XAML_GENERATED_MAIN && SINGLE_INSTANCE
     private static bool IsExistWindow { get; set; } = false;
 #endif
@@ -63,6 +69,8 @@ public partial class App : Application
 
         // Initialize the component
         InitializeComponent();
+
+        UiDispatcher = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
 
 #if !DISABLE_XAML_GENERATED_MAIN
         // Initialize core helpers
@@ -121,11 +129,11 @@ public partial class App : Application
 
                 // Main window: Allow access to the main window
                 // from anywhere in the application.
-                services.AddSingleton(_ => (Window)MainWindow);
+                services.AddTransient<Window>(_ => (Window?)MainWindow ?? LoginWindow!);
 
                 // DispatcherQueue: Allow access to the DispatcherQueue for
                 // the main window for general purpose UI thread access.
-                services.AddSingleton(_ => MainWindow.DispatcherQueue);
+                services.AddSingleton(_ => UiDispatcher);
 
                 #endregion
 
@@ -169,7 +177,11 @@ public partial class App : Application
                     return new KasirApiClient(factory.CreateClient("KasirApi"));
                 });
                 services.AddSingleton<ISessionService, SessionService>();
+                services.AddSingleton<BackOffice.Services.AiChatHistoryStore>();
+                services.AddSingleton<BackOffice.Services.AiCopilotCoordinatorService>();
+                services.AddTransient<BackOffice.ViewModels.Controls.AiCopilotDrawerViewModel>();
                 services.AddSingleton<AppUpdateService>();
+                services.AddSingleton<IPdfViewerService, PdfViewerService>();
 
                 #endregion
 
@@ -192,6 +204,8 @@ public partial class App : Application
                 services.AddTransient<PurchasingPage>();
                 services.AddTransient<PurchaseEntryPageViewModel>();
                 services.AddTransient<PurchaseEntryPage>();
+                services.AddTransient<ConsignmentEntryPageViewModel>();
+                services.AddTransient<ConsignmentEntryPage>();
                 services.AddTransient<PurchaseReturnEntryPageViewModel>();
                 services.AddTransient<PurchaseReturnEntryPage>();
                 services.AddTransient<StockAdjustmentEntryPageViewModel>();
@@ -258,54 +272,73 @@ public partial class App : Application
 #endif
 
         // Ensure the current window is active
-        if (MainWindow != null)
+        if (LoginWindow != null || MainWindow != null)
         {
             return;
         }
+
+        _launchArgs = args;
 
         _ = ActivateAsync();
 
         async Task ActivateAsync()
         {
-            // Get AppActivationArguments
-            var appActivationArguments = AppInstance.GetCurrent().GetActivatedEventArgs();
-
-            // Initialize the window
-            MainWindow = new MainWindow();
-
-#if SPLASH_SCREEN
-            // Show the splash screen
-            SplashScreenLoadingTCS = new TaskCompletionSource();
-            await Ioc.Default.GetRequiredService<IActivationService>().LaunchMainWindowAsync(appActivationArguments);
-
-            // Activate the window
-            MainWindow.Activate();
-#endif
-
+            Ioc.Default.GetRequiredService<ISessionService>().Initialize();
             _log.Information($"App launched. Launch args type: {args.GetType().Name}.");
 
             Ioc.Default.GetRequiredService<AppUpdateService>().StartBackgroundLoop();
 
-#if SPLASH_SCREEN
-            static async Task WithTimeoutAsync(Task task, TimeSpan timeout)
-            {
-                if (task == await Task.WhenAny(task, Task.Delay(timeout)))
-                {
-                    await task;
-                }
-            }
-
-            // Wait for the UI to update
-            await WithTimeoutAsync(SplashScreenLoadingTCS!.Task, TimeSpan.FromMilliseconds(500));
-            SplashScreenLoadingTCS = null;
-#endif
-
             // Check startup
             _ = StartupHelper.CheckStartup();
 
-            // TODO: Initialize others things
+            await OpenLoginWindowAsync();
+        }
+    }
 
-            await Ioc.Default.GetRequiredService<IActivationService>().ActivateMainWindowAsync(args);
+    public static async Task OpenLoginWindowAsync()
+    {
+        if (LoginWindow is not null)
+        {
+            LoginWindow.AppWindow.MoveInZOrderAtTop();
+            LoginWindow.Activate();
+            return;
+        }
+
+        var loginWin = new LoginWindow();
+        LoginWindow = loginWin;
+
+        await Ioc.Default.GetRequiredService<IThemeSelectorService>().SetRequestedThemeAsync(loginWin);
+        loginWin.ConfigureAndCenter();
+        loginWin.Activate();
+    }
+
+    public static async Task CompleteLoginAsync()
+    {
+        if (MainWindow is null)
+        {
+            MainWindow = new MainWindow();
+        }
+
+        await Ioc.Default.GetRequiredService<IActivationService>()
+            .ActivateMainWindowAsync(_launchArgs ?? (object)string.Empty);
+
+        if (LoginWindow is { } lw)
+        {
+            lw.SuppressExitOnClose = true;
+            LoginWindow = null;
+            lw.Close();
+        }
+    }
+
+    public static async Task ReturnToLoginWindowAsync()
+    {
+        await OpenLoginWindowAsync();
+
+        if (MainWindow is { } mw)
+        {
+            mw.SuppressExitOnClose = true;
+            MainWindow = null!;
+            mw.Close();
         }
     }
 
@@ -338,7 +371,21 @@ public partial class App : Application
     {
         _log.Information($"App is activated. Activation type: {activatedEventArgs.Data.GetType().Name}");
 
-        await MainWindow.EnqueueOrInvokeAsync(async (_) => await Ioc.Default.GetRequiredService<IActivationService>().ActivateMainWindowAsync(activatedEventArgs));
+        if (MainWindow is not null)
+        {
+            await MainWindow.EnqueueOrInvokeAsync(async (_) => await Ioc.Default.GetRequiredService<IActivationService>().ActivateMainWindowAsync(activatedEventArgs));
+        }
+        else if (LoginWindow is not null)
+        {
+            UiDispatcher.TryEnqueue(() =>
+            {
+                if (LoginWindow is { } lw)
+                {
+                    lw.AppWindow.MoveInZOrderAtTop();
+                    lw.Activate();
+                }
+            });
+        }
     }
 #endif
 

@@ -85,8 +85,13 @@ public sealed partial class SalesPage : Page
         try
         {
             if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
-            var path = await ViewModel.DownloadReceiptPdfAsync(ViewModel.DetailNotrans);
-            if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
+            var no = ViewModel.DetailNotrans;
+            var path = await ViewModel.DownloadReceiptPdfAsync(no);
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                await Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                    .OpenPdfFileAsync(path, $"Struk · {no}", BackOffice.Contracts.Services.PdfPrintProfile.ThermalReceipt, $"struk:{no}");
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -101,16 +106,16 @@ public sealed partial class SalesPage : Page
         try
         {
             if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
+            var no = ViewModel.DetailNotrans;
             var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
-            var res = await api.DownloadSaleInvoicePdfAsync(ViewModel.DetailNotrans, "a4");
+            var res = await api.DownloadSaleInvoicePdfAsync(no, "a4");
             if (!res.Success || res.Data is not { Length: > 0 })
             {
                 ViewModel.ErrorMessage = res.Error ?? "Gagal mengunduh Faktur A4 PDF.";
                 return;
             }
-            var p = Path.Combine(Path.GetTempPath(), $"Faktur_{ViewModel.DetailNotrans}.pdf");
-            await File.WriteAllBytesAsync(p, res.Data);
-            PrinterPrintHelper.OpenPdf(p);
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                .OpenPdfBytes(res.Data, $"Faktur A4 · {no}", $"Faktur_{no}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4, $"faktur:{no}");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -125,21 +130,45 @@ public sealed partial class SalesPage : Page
         try
         {
             if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
+            var no = ViewModel.DetailNotrans;
             var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
-            var res = await api.DownloadSaleDeliveryNotePdfAsync(ViewModel.DetailNotrans, "a4");
+            var res = await api.DownloadSaleDeliveryNotePdfAsync(no, "a4");
             if (!res.Success || res.Data is not { Length: > 0 })
             {
                 ViewModel.ErrorMessage = res.Error ?? "Gagal mengunduh Surat Jalan PDF.";
                 return;
             }
-            var p = Path.Combine(Path.GetTempPath(), $"SuratJalan_{ViewModel.DetailNotrans}.pdf");
-            await File.WriteAllBytesAsync(p, res.Data);
-            PrinterPrintHelper.OpenPdf(p);
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                .OpenPdfBytes(res.Data, $"Surat Jalan · {no}", $"SuratJalan_{no}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4, $"sj:{no}");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "SalesPage.PrintDeliveryNotePdf_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private async void PrintReturnPdf_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.DetailNotrans)) return;
+            var no = ViewModel.DetailNotrans;
+            var api = Ioc.Default.GetRequiredService<BackOffice.Infrastructure.Api.IKasirApiClient>();
+            var res = await api.DownloadSaleReturnPdfAsync(no, "a4");
+            if (!res.Success || res.Data is not { Length: > 0 })
+            {
+                ViewModel.ErrorMessage = res.Error ?? "Gagal mengunduh Bukti Retur Penjualan PDF.";
+                return;
+            }
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                .OpenPdfBytes(res.Data, $"Retur Jual · {no}", $"ReturJual_{no}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4, $"rj:{no}");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "SalesPage.PrintReturnPdf_Click failed");
             ViewModel.ErrorMessage = ex.Message;
         }
     }

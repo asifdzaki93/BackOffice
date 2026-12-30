@@ -16,6 +16,7 @@ public sealed partial class ReportsPage : Page
     public ReportsPage()
     {
         ViewModel = Ioc.Default.GetRequiredService<ReportsPageViewModel>();
+        DataContext = ViewModel;
         InitializeComponent();
     }
 
@@ -71,14 +72,32 @@ public sealed partial class ReportsPage : Page
     {
         try
         {
-            if (ViewModel.IsProductSalesReport && e.ClickedItem is ReportTableRow row)
-                await ViewModel.OpenProductDetailAsync(row);
-    
+            if (e.ClickedItem is ReportTableRow row)
+            {
+                if (row.IsExpandable)
+                    await ViewModel.ToggleRowExpandCommand.ExecuteAsync(row);
+                else if (ViewModel.IsProductSalesReport)
+                    await ViewModel.OpenProductDetailAsync(row);
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "ReportsPage.ReportList_ItemClick failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private async void ExpandRow_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (sender is Button { Tag: ReportTableRow row })
+                await ViewModel.ToggleRowExpandCommand.ExecuteAsync(row);
+        }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "ReportsPage.ExpandRow_Click failed");
             ViewModel.ErrorMessage = ex.Message;
         }
     }

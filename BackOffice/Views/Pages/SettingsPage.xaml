@@ -11,14 +11,15 @@
     xmlns:viewmodels="using:BackOffice.ViewModels.Pages"
     d:DataContext="{d:DesignInstance Type=viewmodels:SettingsPageViewModel}"
     NavigationCacheMode="Required"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    Background="Transparent">
 
     <Grid x:Name="ContentArea" RowSpacing="8">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <appcontrols:PageHeaderBar Subtitle="Tampilan, tema &amp; preferensi aplikasi" Title="Pengaturan" />
+        <appcontrols:PageHeaderBar Subtitle="Tampilan, printer lokal, koneksi server &amp; preferensi perangkat ini" Title="Pengaturan" />
         <ScrollViewer
             Grid.Row="1"
             IsTabStop="False"
@@ -109,6 +110,7 @@
                         <ComboBoxItem x:Uid="Settings_Backdrop_Acrylic" />
                         <ComboBoxItem x:Uid="Settings_Backdrop_Blur" />
                         <ComboBoxItem x:Uid="Settings_Backdrop_Transparent" />
+                        <ComboBoxItem Content="Mica Alt" />
                     </ComboBox>
                 </controls:SettingsCard>
 
@@ -265,77 +267,22 @@
                     </controls:SettingsExpander.Items>
                 </controls:SettingsExpander>
 
-                <!--  Program Loyalitas, Poin & Voucher (SETING)  -->
-                <TextBlock Style="{ThemeResource SettingsSectionHeaderTextBlockStyle}" Text="Program Loyalitas, Poin &amp; Voucher" />
+                <!--  Aturan Bisnis Toko (Dipusatkan di Utility → Pengaturan Toko)  -->
+                <TextBlock Style="{ThemeResource SettingsSectionHeaderTextBlockStyle}" Text="Aturan Bisnis &amp; Toko" />
 
-                <InfoBar
-                    IsClosable="True"
-                    IsOpen="{x:Bind ViewModel.LoyaltyStatusMessage, Mode=OneWay, Converter={StaticResource StringToBoolConverter}}"
-                    Message="{x:Bind ViewModel.LoyaltyStatusMessage, Mode=OneWay}"
-                    Severity="Success" />
-
-                <controls:SettingsExpander Description="Tersinkron langsung dengan tabel SETING database kasir (sama dengan aplikasi KASIR.exe)" Header="Aturan Poin Belanja &amp; Nilai Tukar">
-                    <controls:SettingsExpander.HeaderIcon>
-                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE8C7;" />
-                    </controls:SettingsExpander.HeaderIcon>
-                    <Button
-                        Command="{x:Bind ViewModel.SaveLoyaltySettingsCommand}"
-                        Content="Simpan Aturan"
-                        Style="{StaticResource AccentButtonStyle}" />
-                    <controls:SettingsExpander.Items>
-                        <controls:SettingsCard Description="Jika aktif, member mendapat poin otomatis berdasarkan total belanja nota" Header="Poin dari Total Belanja">
-                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyPoinDariTotalJual, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Contoh: jika total belanja &gt;= Rp 20.000 maka member mendapat poin" Header="Syarat Minimum Belanja Dapat Poin">
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <ComboBox Width="76" ItemsSource="{x:Bind ViewModel.PointOperatorOptions, Mode=OneTime}" SelectedItem="{x:Bind ViewModel.LoyaltyOperatorPoin, Mode=TwoWay}" />
-                                <NumberBox MinWidth="140" Minimum="0" Value="{x:Bind ViewModel.LoyaltyNominalPoin, Mode=TwoWay}" />
-                            </StackPanel>
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Jumlah poin yang diberikan saat syarat minimum belanja terpenuhi" Header="Jumlah Poin yang Didapat">
-                            <NumberBox MinWidth="140" Minimum="0" Value="{x:Bind ViewModel.LoyaltyPoinBonus, Mode=TwoWay}" />
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Konversi rupiah saat member menukar 1 poin di kasir (misal 1 poin = Rp 750)" Header="Nilai Tukar 1 Poin (Rp)">
-                            <NumberBox MinWidth="140" Minimum="0" Value="{x:Bind ViewModel.LoyaltyNilaiPoin, Mode=TwoWay}" />
-                        </controls:SettingsCard>
-                    </controls:SettingsExpander.Items>
-                </controls:SettingsExpander>
-
-                <controls:SettingsExpander Description="Pengaturan promo voucher otomatis, hadiah ulang tahun, level harga &amp; izin diskon kasir" Header="Voucher, Member &amp; Diskon Kasir">
-                    <controls:SettingsExpander.HeaderIcon>
-                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE734;" />
-                    </controls:SettingsExpander.HeaderIcon>
-                    <controls:SettingsExpander.Items>
-                        <controls:SettingsCard Description="Minimum transaksi untuk menggunakan voucher saat pembayaran di kasir" Header="Minimum Belanja Pakai Voucher (Rp)">
-                            <NumberBox MinWidth="150" Minimum="0" Value="{x:Bind ViewModel.LoyaltyMinBeliVoucher, Mode=TwoWay}" />
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Terbitkan voucher otomatis saat pelanggan mencapai minimum belanja" Header="Promo Voucher Otomatis">
-                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyPromoVcrAktif, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Syarat belanja, nominal voucher yang terbit, dan masa berlaku (hari)" Header="Rincian Promo Voucher Otomatis">
-                            <StackPanel Orientation="Horizontal" Spacing="10">
-                                <NumberBox Width="130" Header="Min. Belanja (Rp)" Minimum="0" Value="{x:Bind ViewModel.LoyaltyPromoVcrMinTrans, Mode=TwoWay}" />
-                                <NumberBox Width="125" Header="Nominal (Rp)" Minimum="0" Value="{x:Bind ViewModel.LoyaltyPromoVcrNominal, Mode=TwoWay}" />
-                                <NumberBox Width="105" Header="Berlaku (Hari)" Minimum="1" Value="{x:Bind ViewModel.LoyaltyPromoVcrMasa, Mode=TwoWay}" />
-                            </StackPanel>
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Aktifkan pemberian hadiah khusus saat member berulang tahun" Header="Hadiah Member Ulang Tahun">
-                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyHadiahMember, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Gunakan skema harga bertingkat (Level 1–5) sesuai level pelanggan" Header="Aktifkan Level Harga Member">
-                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyAktifLevel, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Jika aktif, harga level dihitung sebagai persentase dari harga jual normal" Header="Harga Level Menggunakan Persen (%)">
-                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyHrgLevelDgnPersen, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Aktifkan promo diskon jumlah / periode di transaksi penjualan" Header="Aktifkan Promo Penjualan">
-                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyAktifPromo, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
-                        </controls:SettingsCard>
-                        <controls:SettingsCard Description="Izinkan kasir mengubah diskon manual secara langsung di layar transaksi" Header="Izin Kasir Ubah Diskon">
-                            <ToggleSwitch IsOn="{x:Bind ViewModel.LoyaltyIjinUserUpdateDiskon, Mode=TwoWay}" OffContent="Nonaktif" OnContent="Aktif" />
-                        </controls:SettingsCard>
-                    </controls:SettingsExpander.Items>
-                </controls:SettingsExpander>
+                <controls:SettingsCard
+                    Description="Kelola identitas toko, struk, gudang, penomoran, pajak, pembulatan, stok, serta program poin, promo &amp; voucher (sinkron dengan database SETING &amp; KASIR.exe)"
+                    Header="Pengaturan Toko, Poin, Voucher &amp; Aturan Kasir">
+                    <controls:SettingsCard.HeaderIcon>
+                        <FontIcon Style="{StaticResource FontIconMdStyle}" Glyph="&#xE90F;" />
+                    </controls:SettingsCard.HeaderIcon>
+                    <Button Click="OpenStoreSettings_Click" Style="{StaticResource AccentButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock Text="Buka Pengaturan Toko" />
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE76C;" />
+                        </StackPanel>
+                    </Button>
+                </controls:SettingsCard>
 
                 <!--  Server API & LAN Discovery + Konfigurasi AI Terpusat  -->
                 <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="Server API &amp; AI Terpusat" />

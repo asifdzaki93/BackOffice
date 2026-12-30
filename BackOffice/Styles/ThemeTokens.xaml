@@ -8,6 +8,32 @@
             <SolidColorBrush x:Key="CardBorderBrush" Color="#1F0F172A" />
             <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
 
+            <!--  WinUI Gallery In-App Acrylic Glass & Hero Overlay  -->
+            <AcrylicBrush
+                x:Key="GlassCardSurfaceBrush"
+                FallbackColor="#F5F5F5"
+                TintColor="#FFFFFF"
+                TintLuminosityOpacity="0.85"
+                TintOpacity="0.65" />
+            <SolidColorBrush x:Key="GlassCardBorderBrush" Color="#2E0F172A" />
+            <LinearGradientBrush x:Key="HeroOverlayGradientBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0.0" Color="#26EEF4FC" />
+                <GradientStop Offset="0.55" Color="#88EEF4FC" />
+                <GradientStop Offset="1.0" Color="#F0F3F5F9" />
+            </LinearGradientBrush>
+
+            <!--  Semantic Multi-Accent Icon Badges  -->
+            <SolidColorBrush x:Key="AccentBlueBgBrush" Color="#1F0F6CBD" />
+            <SolidColorBrush x:Key="AccentBlueFgBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="AccentEmeraldBgBrush" Color="#1F107C41" />
+            <SolidColorBrush x:Key="AccentEmeraldFgBrush" Color="#107C41" />
+            <SolidColorBrush x:Key="AccentAmberBgBrush" Color="#1FD97706" />
+            <SolidColorBrush x:Key="AccentAmberFgBrush" Color="#B45309" />
+            <SolidColorBrush x:Key="AccentPurpleBgBrush" Color="#1F7A4FD1" />
+            <SolidColorBrush x:Key="AccentPurpleFgBrush" Color="#6D28D9" />
+            <SolidColorBrush x:Key="AccentCyanBgBrush" Color="#1F0891B2" />
+            <SolidColorBrush x:Key="AccentCyanFgBrush" Color="#0E7490" />
+
             <!--  Backdrop Tint Overlay (Blur & Transparent)  -->
             <SolidColorBrush x:Key="BlurTintBrush" Color="#59F4F7FC" />
             <SolidColorBrush x:Key="TransparentTintBrush" Color="#2EFFFFFF" />
@@ -17,6 +43,10 @@
             <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#475569" />
             <SolidColorBrush x:Key="ChartGridBrush" Color="#240F172A" />
             <SolidColorBrush x:Key="BrandAccentBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="HeroCardBgBrush" Color="#0B5CAB" />
+            <SolidColorBrush x:Key="WarningHeroCardBgBrush" Color="#B45309" />
+            <SolidColorBrush x:Key="HeroCardFgBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="HeroCardMutedFgBrush" Color="#E6F2FF" />
             <SolidColorBrush x:Key="ChartSecondaryBrush" Color="#D97706" />
 
             <!--  Palet Kategorikal Grafik (Pie / Donut)  -->
@@ -60,6 +90,32 @@
             <SolidColorBrush x:Key="CardBorderBrush" Color="#1FFFFFFF" />
             <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
 
+            <!--  WinUI Gallery In-App Acrylic Glass & Hero Overlay  -->
+            <AcrylicBrush
+                x:Key="GlassCardSurfaceBrush"
+                FallbackColor="#272B33"
+                TintColor="#141923"
+                TintLuminosityOpacity="0.74"
+                TintOpacity="0.58" />
+            <SolidColorBrush x:Key="GlassCardBorderBrush" Color="#2CFFFFFF" />
+            <LinearGradientBrush x:Key="HeroOverlayGradientBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0.0" Color="#220B1324" />
+                <GradientStop Offset="0.58" Color="#78131A29" />
+                <GradientStop Offset="1.0" Color="#E61C1F26" />
+            </LinearGradientBrush>
+
+            <!--  Semantic Multi-Accent Icon Badges  -->
+            <SolidColorBrush x:Key="AccentBlueBgBrush" Color="#294CC2FF" />
+            <SolidColorBrush x:Key="AccentBlueFgBrush" Color="#60CDFF" />
+            <SolidColorBrush x:Key="AccentEmeraldBgBrush" Color="#2934D399" />
+            <SolidColorBrush x:Key="AccentEmeraldFgBrush" Color="#6DD58C" />
+            <SolidColorBrush x:Key="AccentAmberBgBrush" Color="#29FBBF24" />
+            <SolidColorBrush x:Key="AccentAmberFgBrush" Color="#FCD34D" />
+            <SolidColorBrush x:Key="AccentPurpleBgBrush" Color="#29B494FF" />
+            <SolidColorBrush x:Key="AccentPurpleFgBrush" Color="#C4B5FD" />
+            <SolidColorBrush x:Key="AccentCyanBgBrush" Color="#2922D3EE" />
+            <SolidColorBrush x:Key="AccentCyanFgBrush" Color="#4FD1C5" />
+
             <!--  Backdrop Tint Overlay (Blur & Transparent)  -->
             <SolidColorBrush x:Key="BlurTintBrush" Color="#59181B22" />
             <SolidColorBrush x:Key="TransparentTintBrush" Color="#2E14171D" />
@@ -69,6 +125,10 @@
             <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#CBD5E1" />
             <SolidColorBrush x:Key="ChartGridBrush" Color="#2E94A3B8" />
             <SolidColorBrush x:Key="BrandAccentBrush" Color="#4CC2FF" />
+            <SolidColorBrush x:Key="HeroCardBgBrush" Color="#0E5699" />
+            <SolidColorBrush x:Key="WarningHeroCardBgBrush" Color="#9A4407" />
+            <SolidColorBrush x:Key="HeroCardFgBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="HeroCardMutedFgBrush" Color="#DCEEFF" />
             <SolidColorBrush x:Key="ChartSecondaryBrush" Color="#F59E42" />
 
             <!--  Palet Kategorikal Grafik (Pie / Donut)  -->
@@ -112,6 +172,32 @@
             <SolidColorBrush x:Key="CardBorderBrush" Color="#1F0F172A" />
             <SolidColorBrush x:Key="PaperSurfaceBrush" Color="#FFFFFF" />
 
+            <!--  WinUI Gallery In-App Acrylic Glass & Hero Overlay  -->
+            <AcrylicBrush
+                x:Key="GlassCardSurfaceBrush"
+                FallbackColor="#F5F5F5"
+                TintColor="#FFFFFF"
+                TintLuminosityOpacity="0.85"
+                TintOpacity="0.65" />
+            <SolidColorBrush x:Key="GlassCardBorderBrush" Color="#2E0F172A" />
+            <LinearGradientBrush x:Key="HeroOverlayGradientBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0.0" Color="#26EEF4FC" />
+                <GradientStop Offset="0.55" Color="#88EEF4FC" />
+                <GradientStop Offset="1.0" Color="#F0F3F5F9" />
+            </LinearGradientBrush>
+
+            <!--  Semantic Multi-Accent Icon Badges  -->
+            <SolidColorBrush x:Key="AccentBlueBgBrush" Color="#1F0F6CBD" />
+            <SolidColorBrush x:Key="AccentBlueFgBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="AccentEmeraldBgBrush" Color="#1F107C41" />
+            <SolidColorBrush x:Key="AccentEmeraldFgBrush" Color="#107C41" />
+            <SolidColorBrush x:Key="AccentAmberBgBrush" Color="#1FD97706" />
+            <SolidColorBrush x:Key="AccentAmberFgBrush" Color="#B45309" />
+            <SolidColorBrush x:Key="AccentPurpleBgBrush" Color="#1F7A4FD1" />
+            <SolidColorBrush x:Key="AccentPurpleFgBrush" Color="#6D28D9" />
+            <SolidColorBrush x:Key="AccentCyanBgBrush" Color="#1F0891B2" />
+            <SolidColorBrush x:Key="AccentCyanFgBrush" Color="#0E7490" />
+
             <!--  Backdrop Tint Overlay  -->
             <SolidColorBrush x:Key="BlurTintBrush" Color="#59F4F7FC" />
             <SolidColorBrush x:Key="TransparentTintBrush" Color="#2EFFFFFF" />
@@ -121,6 +207,10 @@
             <SolidColorBrush x:Key="ChartAxisTextBrush" Color="#475569" />
             <SolidColorBrush x:Key="ChartGridBrush" Color="#240F172A" />
             <SolidColorBrush x:Key="BrandAccentBrush" Color="#0F6CBD" />
+            <SolidColorBrush x:Key="HeroCardBgBrush" Color="#0B5CAB" />
+            <SolidColorBrush x:Key="WarningHeroCardBgBrush" Color="#B45309" />
+            <SolidColorBrush x:Key="HeroCardFgBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="HeroCardMutedFgBrush" Color="#E6F2FF" />
             <SolidColorBrush x:Key="ChartSecondaryBrush" Color="#D97706" />
 
             <!--  Palet Kategorikal Grafik  -->
@@ -154,6 +244,81 @@
             <SolidColorBrush x:Key="DangerButtonHoverBgBrush" Color="#B02619" />
             <SolidColorBrush x:Key="DangerButtonPressedBgBrush" Color="#931F14" />
             <SolidColorBrush x:Key="DangerButtonFgBrush" Color="#FFFFFF" />
+        </ResourceDictionary>
+
+        <ResourceDictionary x:Key="HighContrast">
+            <!--  Permukaan & Depth (Windows High Contrast Accessibility)  -->
+            <SolidColorBrush x:Key="PageCanvasBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="CardSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="CardSubtleBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="CardBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="PaperSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+
+            <SolidColorBrush x:Key="GlassCardSurfaceBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="GlassCardBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <LinearGradientBrush x:Key="HeroOverlayGradientBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Offset="0.0" Color="{ThemeResource SystemColorWindowColor}" />
+                <GradientStop Offset="1.0" Color="{ThemeResource SystemColorWindowColor}" />
+            </LinearGradientBrush>
+
+            <!--  Semantic Multi-Accent Icon Badges  -->
+            <SolidColorBrush x:Key="AccentBlueBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="AccentBlueFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="AccentEmeraldBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="AccentEmeraldFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="AccentAmberBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="AccentAmberFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="AccentPurpleBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="AccentPurpleFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="AccentCyanBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="AccentCyanFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+
+            <!--  Backdrop Tint Overlay  -->
+            <SolidColorBrush x:Key="BlurTintBrush" Color="{ThemeResource SystemColorWindowColor}" />
+            <SolidColorBrush x:Key="TransparentTintBrush" Color="{ThemeResource SystemColorWindowColor}" />
+
+            <!--  Tipografi & Brand  -->
+            <SolidColorBrush x:Key="TableHeaderTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ChartAxisTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ChartGridBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+            <SolidColorBrush x:Key="BrandAccentBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="HeroCardBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="WarningHeroCardBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="HeroCardFgBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="HeroCardMutedFgBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="ChartSecondaryBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+            <!--  Palet Grafik High Contrast  -->
+            <SolidColorBrush x:Key="ChartSeries1Brush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ChartSeries2Brush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ChartSeries3Brush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ChartSeries4Brush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ChartSeries5Brush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ChartSeries6Brush" Color="{ThemeResource SystemColorWindowTextColor}" />
+            <SolidColorBrush x:Key="ChartSeries7Brush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="ChartSeriesOtherBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+
+            <!--  Semantic Status Badges  -->
+            <SolidColorBrush x:Key="StatusSuccessBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="StatusSuccessFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="StatusWarningBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="StatusWarningFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="StatusDangerBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="StatusDangerFgBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="StatusInfoBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="StatusInfoFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+            <SolidColorBrush x:Key="StatusNeutralBgBrush" Color="{ThemeResource SystemColorButtonFaceColor}" />
+            <SolidColorBrush x:Key="StatusNeutralFgBrush" Color="{ThemeResource SystemColorButtonTextColor}" />
+
+            <!--  Semantic Button Brushes  -->
+            <SolidColorBrush x:Key="SuccessButtonBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SuccessButtonHoverBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SuccessButtonPressedBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="SuccessButtonFgBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+            <SolidColorBrush x:Key="DangerButtonBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DangerButtonHoverBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DangerButtonPressedBgBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="DangerButtonFgBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

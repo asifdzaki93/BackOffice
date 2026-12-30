@@ -494,7 +494,19 @@ public partial class MasterPageViewModel : ObservableRecipient, IDisposable
     private void ToggleAssets() => ShowAssets = !ShowAssets;
 
     [RelayCommand]
-    private void NavigateToPdfReports() => _navigationService.NavigateTo(typeof(PdfReportsPageViewModel).FullName!);
+    private void NavigateToPdfReports() =>
+        _navigationService.NavigateTo(
+            typeof(PdfReportsPageViewModel).FullName!,
+            new PdfReportNavigationRequest(
+                "posisi-stok",
+                "today",
+                DateTimeOffset.Now,
+                DateTimeOffset.Now,
+                SelectedDivisiOption?.Kode ?? "",
+                SelectedKelompokOption?.Kode ?? "",
+                "30",
+                SearchQuery ?? "",
+                false));
 
     public void NavigateToPurchasing(string supplierCode, string? noTrans = null) =>
         _navigationService.NavigateTo(typeof(PurchasingPageViewModel).FullName!, new PurchasingNavigationArgs(supplierCode, noTrans, true));

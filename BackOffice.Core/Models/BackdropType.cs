@@ -6,5 +6,6 @@ public enum BackdropType
     Mica,
     Acrylic,
     Blur,
-    Transparent
+    Transparent,
+    MicaAlt
 }

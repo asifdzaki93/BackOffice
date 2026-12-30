@@ -66,7 +66,10 @@ public sealed partial class StockAdjustmentEntryPage : Page
     {
         var path = await ViewModel.DownloadStockPdfAsync();
         if (!string.IsNullOrWhiteSpace(path))
-            PrinterPrintHelper.OpenPdf(path);
+        {
+            await Ioc.Default.GetRequiredService<IPdfViewerService>()
+                .OpenPdfFileAsync(path, "Lembar Stock Opname", PdfPrintProfile.DocumentA4, "so:lembar");
+        }
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e) => await ViewModel.SaveAsync();

@@ -266,8 +266,13 @@ public partial class BulkBarcodeDialogViewModel : ObservableObject
         {
             var file = await GenerateTempPdfAsync();
             if (file is null) return;
-            PrinterPrintHelper.OpenPdf(file);
-            StatusText = $"PDF dibuka: {Path.GetFileName(file)}";
+            var profile = ActiveTemplate.Contains("a4", StringComparison.OrdinalIgnoreCase)
+                ? BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4
+                : BackOffice.Contracts.Services.PdfPrintProfile.BarcodeLabel;
+            var viewer = CommunityToolkit.Mvvm.DependencyInjection.Ioc.Default.GetService<BackOffice.Contracts.Services.IPdfViewerService>();
+            if (viewer is not null)
+                await viewer.OpenPdfFileAsync(file, $"Label · {ActiveTemplate}", profile);
+            StatusText = $"Pratinjau PDF dibuka: {Path.GetFileName(file)}";
         }
         catch (Exception ex)
         {

@@ -14,7 +14,8 @@ internal class BackdropSelectorService(IAppSettingsService appSettingsService) :
     {
         await _appSettingsService.SetBackdropAsync(type);
 
-        await SetRequestedBackdropTypeAsync(App.MainWindow, type);
+        if (App.MainWindow is not null)
+            await SetRequestedBackdropTypeAsync(App.MainWindow, type);
 
         await WindowsExtensions.GetAllWindows().EnqueueOrInvokeAsync(
             async (window) => await SetRequestedBackdropTypeAsync(window, type),

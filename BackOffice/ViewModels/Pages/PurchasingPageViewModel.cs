@@ -424,6 +424,11 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
                 var no = r.GetString("NOTRANS");
                 var sup = r.GetString("NAMA_PEMASOK", r.GetString("KODE_PEMASOK"));
                 var statusBeli = r.GetInt("STATUS_BELI");
+                var caraBayar = r.GetString("CARA_BAYAR");
+                var statusTerbayar = r.Fields.ContainsKey("STATUS_TERBAYAR")
+                    ? r.GetInt("STATUS_TERBAYAR")
+                    : (string.Equals(caraBayar, "Kredit", StringComparison.OrdinalIgnoreCase) ? 0 : 1);
+                var canPay = statusBeli == 1 && statusTerbayar == 0 && _sessionService.HasMenuAccess("MN0028");
                 var tot = r.GetDecimal("TOTAL_TRANS");
                 if (tot == 0) tot = r.GetDecimal("JML_BAYAR");
 
@@ -431,11 +436,11 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
                     no,
                     r.GetString("TGL_TRANS").Split('T')[0],
                     sup,
-                    r.GetString("CARA_BAYAR"),
+                    caraBayar,
                     $"Rp {tot.ToString("N0", IdCulture)}",
-                    statusBeli == 0 ? "Order (PO)" : "Diterima",
+                    statusBeli == 0 ? "Order (PO)" : (statusTerbayar == 0 ? "Diterima · Hutang" : "Diterima"),
                     statusBeli == 0 && _sessionService.HasMenuAccess("MN0027"),
-                    false,
+                    canPay,
                     r));
             }
 
@@ -632,7 +637,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         DetailCanDeleteGiro = SelectedTabIndex == 3 && CanGiro;
         DetailCanSettleConsignment = SelectedTabIndex == 4 && CanConsignment;
         DetailCanPay = row.CanPayDebt;
-        DetailCanPrintPdf = SelectedTabIndex is 0 or 1 or 2 or 4;
+        DetailCanPrintPdf = SelectedTabIndex is 0 or 1 or 2;
         DetailItems.Clear();
         DetailInstallments.Clear();
         HasDetailInstallments = false;

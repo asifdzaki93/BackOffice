@@ -9,7 +9,10 @@ using BackOffice.Infrastructure.Helpers;
 
 namespace BackOffice.ViewModels.Pages;
 
-public sealed record FinanceRowModel(string Col1, string Col2, string Col3, string Col4, string Col5);
+public sealed record FinanceRowModel(string Col1, string Col2, string Col3, string Col4, string Col5, string? DepositNotrans = null)
+{
+    public bool HasDepositPdf => !string.IsNullOrWhiteSpace(DepositNotrans);
+}
 
 public partial class FinancePageViewModel : ObservableRecipient
 {
@@ -171,6 +174,8 @@ public partial class FinancePageViewModel : ObservableRecipient
 
         foreach (var r in res.Data)
         {
+            var no = r.GetString("NOTRANS", "");
+            if (string.IsNullOrWhiteSpace(no)) no = r.GetString("notrans", "");
             var tgl = r.GetString("TGL_KELUAR");
             if (string.IsNullOrWhiteSpace(tgl)) tgl = r.GetString("TGL_MASUK");
             if (string.IsNullOrWhiteSpace(tgl)) tgl = r.GetString("TGL_SETOR");
@@ -183,7 +188,8 @@ public partial class FinancePageViewModel : ObservableRecipient
                 kasir,
                 r.GetString("CATATAN"),
                 $"Rp {r.GetDecimal("JML_SETOR").ToString("N0", IdCulture)}",
-                status));
+                status,
+                string.IsNullOrWhiteSpace(no) ? null : no));
         }
         ApplySortInPlace();
     }

@@ -8,11 +8,17 @@
     CloseButtonText="Tutup"
     DefaultButton="Primary"
     PrimaryButtonText="Simpan Pembayaran"
-    SecondaryButtonText="Batal / Reset"
+    SecondaryButtonText="Reset"
     mc:Ignorable="d">
 
-    <Grid MinWidth="880" MaxWidth="1040" RowSpacing="10">
+    <ContentDialog.Resources>
+        <x:Double x:Key="ContentDialogMaxWidth">1140</x:Double>
+        <x:Double x:Key="ContentDialogMinWidth">980</x:Double>
+    </ContentDialog.Resources>
+
+    <Grid MinWidth="960" MaxWidth="1100" RowSpacing="8">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -20,80 +26,123 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <!-- Header -->
+        <!-- Row 0: Header Pemasok & Pembayaran -->
         <Border Grid.Row="0" Padding="10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
             <Grid ColumnSpacing="10">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.6*" />
+                    <ColumnDefinition Width="148" />
                     <ColumnDefinition Width="130" />
-                    <ColumnDefinition Width="150" />
-                    <ColumnDefinition Width="130" />
-                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="120" />
                 </Grid.ColumnDefinitions>
                 <ComboBox x:Name="SupplierCombo" Grid.Column="0" HorizontalAlignment="Stretch" Header="Pemasok" DisplayMemberPath="Nama" SelectionChanged="SupplierCombo_SelectionChanged" />
-                <TextBox x:Name="KasirBox" Grid.Column="1" Header="Kasir" IsReadOnly="True" />
-                <CalendarDatePicker x:Name="TglBayarPicker" Grid.Column="2" HorizontalAlignment="Stretch" Header="Tgl. Bayar" />
-                <ComboBox x:Name="CaraBayarCombo" Grid.Column="3" HorizontalAlignment="Stretch" Header="Cara Bayar" SelectedIndex="0">
+                <CalendarDatePicker x:Name="TglBayarPicker" Grid.Column="1" HorizontalAlignment="Stretch" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" Header="Tgl. Bayar" />
+                <ComboBox x:Name="CaraBayarCombo" Grid.Column="2" HorizontalAlignment="Stretch" Header="Cara Bayar" SelectedIndex="0" SelectionChanged="CaraBayarCombo_SelectionChanged">
                     <ComboBoxItem Content="Tunai" />
                     <ComboBoxItem Content="Transfer" />
+                    <ComboBoxItem Content="Giro" />
                 </ComboBox>
-                <Button Grid.Column="4" VerticalAlignment="Bottom" Click="PayAll_Click" Padding="12,6" Content="Bayar Semua" />
+                <TextBox x:Name="KasirBox" Grid.Column="3" Header="Petugas" IsReadOnly="True" />
             </Grid>
         </Border>
 
-        <InfoBar x:Name="ErrorBar" Grid.Row="1" IsClosable="True" Severity="Error" />
+        <!-- Row 1: Sub-bar Kontekstual Transfer/Giro + Alokasi Otomatis FIFO -->
+        <Border Grid.Row="1" Padding="10,8" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-        <!-- Column Headers -->
-        <Border Grid.Row="2" Padding="8,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                <!-- Kiri: Info Transfer / Giro -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Bottom">
+                    <TextBlock x:Name="CashHintText" VerticalAlignment="Center" FontSize="11.5" Opacity="0.75" Text="Pembayaran tunai langsung memotong saldo hutang &amp; mendukung bayar sebagian (parsial)." />
+
+                    <StackPanel x:Name="NonCashPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                        <ComboBox x:Name="BankCombo" MinWidth="150" DisplayMemberPath="Nama" Header="Bank / Kanal" />
+                        <TextBox x:Name="NoRefBox" MinWidth="185" Header="No. Referensi / Bukti Transfer" PlaceholderText="Opsional..." />
+                    </StackPanel>
+
+                    <StackPanel x:Name="GiroPanel" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
+                        <ComboBox x:Name="GiroBankCombo" MinWidth="135" DisplayMemberPath="Nama" Header="Bank BG" />
+                        <TextBox x:Name="NoBgBox" MinWidth="150" Header="No. Bilyet Giro *" PlaceholderText="Mis: BG-00123" />
+                        <CalendarDatePicker x:Name="TglBgPicker" MinWidth="135" DateFormat="{}{day.integer(2)}/{month.integer(2)}/{year.full}" Header="Tgl. Cair BG" />
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- Kanan: Alokasi FIFO & Bayar Semua -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Bottom">
+                    <NumberBox x:Name="FifoAmountBox" Width="135" Header="Nominal FIFO (Rp)" Minimum="0" SpinButtonPlacementMode="Hidden" />
+                    <Button VerticalAlignment="Bottom" Click="AllocateFifo_Click" Padding="10,6" ToolTipService.ToolTip="Bagi nominal otomatis dari cicilan jatuh tempo tertua (FIFO)">
+                        <TextBlock FontSize="11.5" FontWeight="SemiBold" Text="Alokasi FIFO" />
+                    </Button>
+                    <Button VerticalAlignment="Bottom" Click="PayAll_Click" Padding="10,6" Style="{StaticResource AccentButtonStyle}">
+                        <TextBlock FontSize="11.5" FontWeight="SemiBold" Text="Bayar Semua" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <InfoBar x:Name="ErrorBar" Grid.Row="2" IsClosable="True" Severity="Error" />
+
+        <!-- Row 3: Column Headers -->
+        <Border Grid.Row="3" Padding="8,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
             <Grid ColumnSpacing="6">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="28" />
-                    <ColumnDefinition Width="128" />
-                    <ColumnDefinition Width="82" />
-                    <ColumnDefinition Width="46" />
-                    <ColumnDefinition Width="92" />
-                    <ColumnDefinition Width="82" />
-                    <ColumnDefinition Width="86" />
-                    <ColumnDefinition Width="92" />
+                    <ColumnDefinition Width="26" />
+                    <ColumnDefinition Width="156" />
+                    <ColumnDefinition Width="38" />
+                    <ColumnDefinition Width="112" />
+                    <ColumnDefinition Width="98" />
+                    <ColumnDefinition Width="96" />
+                    <ColumnDefinition Width="96" />
                     <ColumnDefinition Width="116" />
-                    <ColumnDefinition Width="58" />
+                    <ColumnDefinition Width="62" />
                 </Grid.ColumnDefinitions>
-                <TextBlock FontSize="11" FontWeight="SemiBold" Text="No" />
-                <TextBlock Grid.Column="1" FontSize="11" FontWeight="SemiBold" Text="No. Transaksi" />
-                <TextBlock Grid.Column="2" FontSize="11" FontWeight="SemiBold" Text="Tgl. Trx" />
-                <TextBlock Grid.Column="3" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="Ke" />
-                <TextBlock Grid.Column="4" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="Jml Hutang" />
-                <TextBlock Grid.Column="5" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="Jth Tempo" />
-                <TextBlock Grid.Column="6" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="Terbayar" />
-                <TextBlock Grid.Column="7" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="Kekurangan" />
-                <TextBlock Grid.Column="8" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="Pembayaran" />
+                <TextBlock FontSize="11" FontWeight="SemiBold" Text="#" />
+                <TextBlock Grid.Column="1" FontSize="11" FontWeight="SemiBold" Text="No. Trx / Faktur" />
+                <TextBlock Grid.Column="2" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="Ke" />
+                <TextBlock Grid.Column="3" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="Jth Tempo" />
+                <TextBlock Grid.Column="4" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="Sisa Tagihan" />
+                <TextBlock Grid.Column="5" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="Potongan" />
+                <TextBlock Grid.Column="6" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="Denda" />
+                <TextBlock Grid.Column="7" HorizontalAlignment="Right" FontSize="11" FontWeight="SemiBold" Text="Bayar (Rp)" />
+                <TextBlock Grid.Column="8" HorizontalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="Aksi" />
             </Grid>
         </Border>
 
-        <ScrollViewer Grid.Row="3" Height="280" VerticalScrollBarVisibility="Auto">
+        <!-- Row 4: Scrollable Installments -->
+        <ScrollViewer Grid.Row="4" Height="270" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="RowsPanel" Spacing="4" />
         </ScrollViewer>
 
-        <!-- Footer Summary -->
-        <Border Grid.Row="4" Padding="12,10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
-            <Grid ColumnSpacing="24">
+        <!-- Row 5: Footer Summary & Catatan -->
+        <Border Grid.Row="5" Padding="12,10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
+            <Grid ColumnSpacing="16">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.4*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock FontSize="11" Opacity="0.7" Text="Total Hutang" />
-                    <TextBlock x:Name="TotalHutangText" FontSize="16" FontWeight="Bold" Text="Rp 0" />
+                    <TextBlock FontSize="10.5" Opacity="0.7" Text="Total Sisa Hutang" />
+                    <TextBlock x:Name="TotalHutangText" FontSize="15" FontWeight="Bold" Text="Rp 0" />
                 </StackPanel>
                 <StackPanel Grid.Column="1">
-                    <TextBlock FontSize="11" Opacity="0.7" Text="Jml. Pembayaran" />
-                    <TextBlock x:Name="TotalBayarText" FontSize="16" FontWeight="Bold" Foreground="{ThemeResource BrandAccentBrush}" Text="Rp 0" />
+                    <TextBlock FontSize="10.5" Opacity="0.7" Text="Potongan / Denda" />
+                    <TextBlock x:Name="TotalAdjText" FontSize="13.5" FontWeight="SemiBold" Text="Rp 0 / Rp 0" />
                 </StackPanel>
                 <StackPanel Grid.Column="2">
-                    <TextBlock FontSize="11" Opacity="0.7" Text="Sisa / Kekurangan" />
-                    <TextBlock x:Name="SisaHutangText" FontSize="16" FontWeight="Bold" Foreground="#FFFFA726" Text="Rp 0" />
+                    <TextBlock FontSize="10.5" Opacity="0.7" Text="Total Dibayarkan" />
+                    <TextBlock x:Name="TotalBayarText" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource BrandAccentBrush}" Text="Rp 0" />
                 </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock FontSize="10.5" Opacity="0.7" Text="Sisa Akhir Hutang" />
+                    <TextBlock x:Name="SisaHutangText" FontSize="15" FontWeight="Bold" Foreground="#FFFFA726" Text="Rp 0" />
+                </StackPanel>
+                <TextBox x:Name="CatatanBox" Grid.Column="4" Header="Catatan Pembayaran" PlaceholderText="Opsional..." />
             </Grid>
         </Border>
     </Grid>

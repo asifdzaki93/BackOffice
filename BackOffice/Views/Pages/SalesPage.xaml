@@ -7,17 +7,46 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:BackOffice.ViewModels.Pages"
     Loaded="Page_Loaded"
-    mc:Ignorable="d">
+    mc:Ignorable="d"
+    Background="Transparent">
 
-    <Grid RowSpacing="10">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="SalesWide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1050" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="SalesDetailPane.Width" Value="380" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="SalesCompact">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="SalesDetailPane.Width" Value="295" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+        <!-- Layer 0: Full-Bleed Hero Background (Emerald – Penjualan) -->
+        <controls:PageHeroBackdrop
+            DarkSource="ms-appx:///Assets/Visuals/hero_sales_dark.png"
+            HeroHeight="195"
+            LightSource="ms-appx:///Assets/Visuals/hero_sales_light.png" />
+
+        <!-- Layer 1: Konten Halaman Penjualan -->
+        <Grid RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
         <controls:PageHeaderBar
             SearchPlaceholder="Cari no. struk atau pelanggan..."
@@ -131,7 +160,6 @@
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
@@ -153,7 +181,9 @@
                         </Grid>
                     </Border>
 
-                    <Border Grid.Row="1" Padding="10,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                    <controls:ResponsiveTableHost Grid.Row="1" MinTableWidth="720">
+                        <controls:ResponsiveTableHost.HeaderContent>
+                            <Border Padding="10,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="32" />
@@ -173,11 +203,12 @@
                             <controls:SortableColumnHeader Grid.Column="6" ActiveColumn="{x:Bind ViewModel.SortColumn, Mode=OneWay}" AlignRight="True" ColumnKey="col6" Command="{x:Bind ViewModel.SortByCommand}" IsDescending="{x:Bind ViewModel.SortDescending, Mode=OneWay}" Text="Saldo" />
                         </Grid>
                     </Border>
+                        </controls:ResponsiveTableHost.HeaderContent>
 
-                    <ListView
-                        x:Name="RowsList"
-                        Grid.Row="2"
-                        IncrementalLoadingThreshold="2"
+                        <controls:ResponsiveTableHost.BodyContent>
+                            <ListView
+                                x:Name="RowsList"
+                                IncrementalLoadingThreshold="2"
                         IsItemClickEnabled="True"
                         ItemClick="RowsList_ItemClick"
                         ItemsSource="{x:Bind ViewModel.Rows, Mode=OneWay}"
@@ -208,11 +239,13 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
+                        </controls:ResponsiveTableHost.BodyContent>
+                    </controls:ResponsiveTableHost>
                 </Grid>
             </Border>
 
             <!-- Kanan: Panel Detail Transaksi -->
-            <Border Grid.Column="1" Width="380" Padding="16" Style="{StaticResource CardContainerStyle}" Visibility="{x:Bind ViewModel.IsDetailOpen, Mode=OneWay}">
+            <Border x:Name="SalesDetailPane" Grid.Column="1" Width="380" Padding="16" Style="{StaticResource CardContainerStyle}" Visibility="{x:Bind ViewModel.IsDetailOpen, Mode=OneWay}">
                 <Grid RowSpacing="8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -359,22 +392,34 @@
                         <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Dibayar" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailDibayar, Mode=OneWay}" /></Grid>
                         <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Kembalian" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailKembali, Mode=OneWay}" /></Grid>
 
-                        <Grid Margin="0,4,0,0" ColumnSpacing="4">
+                        <Grid Margin="0,4,0,0" ColumnSpacing="4" Visibility="{x:Bind ViewModel.IsHistoryFilterTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-                            <Button Click="PrintReceiptPdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Cetak ulang struk thermal 80mm PDF">
+                            <Button Click="PrintReceiptPdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Buka &amp; cetak ulang struk thermal 80mm PDF">
                                 <TextBlock FontSize="11" Text="Struk PDF" />
                             </Button>
-                            <Button Grid.Column="1" Click="PrintInvoicePdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Cetak / buka Faktur Penjualan A4 PDF">
+                            <Button Grid.Column="1" Click="PrintInvoicePdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Buka &amp; cetak Faktur Penjualan A4 PDF">
                                 <TextBlock FontSize="11" Text="Faktur A4" />
                             </Button>
-                            <Button Grid.Column="2" Click="PrintDeliveryNotePdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Cetak / buka Surat Jalan PDF (tanpa harga)">
+                            <Button Grid.Column="2" Click="PrintDeliveryNotePdf_Click" HorizontalAlignment="Stretch" Padding="6,5" ToolTipService.ToolTip="Buka &amp; cetak Surat Jalan PDF (tanpa harga)">
                                 <TextBlock FontSize="11" Text="Surat Jalan" />
                             </Button>
                         </Grid>
+                        <Button
+                            Margin="0,4,0,0"
+                            HorizontalAlignment="Stretch"
+                            Click="PrintReturnPdf_Click"
+                            Padding="8,6"
+                            ToolTipService.ToolTip="Buka &amp; cetak Bukti Retur Penjualan PDF"
+                            Visibility="{x:Bind ViewModel.IsSalesReturnsTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE749;" />
+                                <TextBlock FontSize="11.5" FontWeight="SemiBold" Text="Bukti Retur PDF" />
+                            </StackPanel>
+                        </Button>
                         <Grid ColumnSpacing="6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -389,6 +434,7 @@
                     </StackPanel>
                 </Grid>
             </Border>
+        </Grid>
         </Grid>
     </Grid>
 </Page>

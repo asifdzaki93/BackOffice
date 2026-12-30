@@ -12,7 +12,8 @@ internal class ThemeSelectorService(IAppSettingsService appSettingsService) : IT
 
     public async Task SetThemeAsync(ElementTheme theme)
     {
-        await SetRequestedThemeAsync(App.MainWindow, theme);
+        if (App.MainWindow is not null)
+            await SetRequestedThemeAsync(App.MainWindow, theme);
 
         await WindowsExtensions.GetAllWindows().EnqueueOrInvokeAsync(
             async (window) => await SetRequestedThemeAsync(window, theme),

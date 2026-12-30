@@ -87,16 +87,14 @@ public sealed partial class PurchasingPage : Page
     {
         try
         {
-            if (ViewModel.SelectedTabIndex == 4)
-            {
-                var cPath = await ViewModel.DownloadConsignmentPdfAsync();
-                if (!string.IsNullOrWhiteSpace(cPath)) PrinterPrintHelper.OpenPdf(cPath);
-                return;
-            }
             if (string.IsNullOrWhiteSpace(ViewModel.DetailNomor)) return;
-            var path = await ViewModel.DownloadPurchasePdfAsync(ViewModel.DetailNomor);
-            if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
-    
+            var no = ViewModel.DetailNomor;
+            var path = await ViewModel.DownloadPurchasePdfAsync(no);
+            if (!string.IsNullOrWhiteSpace(path))
+            {
+                await Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                    .OpenPdfFileAsync(path, $"Pembelian · {no}", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4, $"beli:{no}");
+            }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -106,14 +104,24 @@ public sealed partial class PurchasingPage : Page
         }
     }
 
-    private async void PrintConsignmentPdf_Click(object sender, RoutedEventArgs e)
+    private void PrintConsignmentPdf_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var path = await ViewModel.DownloadConsignmentPdfAsync();
-            if (!string.IsNullOrWhiteSpace(path)) PrinterPrintHelper.OpenPdf(path);
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+                .NavigateTo(
+                    typeof(PdfReportsPageViewModel).FullName!,
+                    new PdfReportNavigationRequest(
+                        "consignment-sales",
+                        "custom",
+                        ViewModel.FromDate,
+                        ViewModel.ToDate,
+                        "",
+                        "",
+                        "30",
+                        "",
+                        false));
         }
-        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "PurchasingPage.PrintConsignmentPdf_Click failed");
@@ -121,59 +129,180 @@ public sealed partial class PurchasingPage : Page
         }
     }
 
-    private async void ReceiveConsignment_Click(object sender, RoutedEventArgs e)
+    private async void ConsignmentHistory_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            await ViewModel.EnsureSuppliersLoadedAsync();
-            var dlg = new ConsignmentEntryDialog(ViewModel.ApiClient, ViewModel.Suppliers, ViewModel.Warehouses, startInReturnMode: false) { XamlRoot = XamlRoot };
-            await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 900);
-            if (dlg.SavedSuccessfully)
+            var from = ViewModel.FromDate.ToString("yyyy-MM-dd");
+            var to = ViewModel.ToDate.ToString("yyyy-MM-dd");
+            var sup = ViewModel.SelectedSupplierOption?.Kode ?? string.Empty;
+            var qs = $"/api/purchasing/consignments/documents?from={Uri.EscapeDataString(from)}&to={Uri.EscapeDataString(to)}";
+            if (!string.IsNullOrWhiteSpace(sup))
+                qs += $"&supplier={Uri.EscapeDataString(sup)}";
+
+            var res = await ViewModel.ApiClient.GetRowsAsync(qs);
+            if (!res.Success)
             {
-                ViewModel.StatusMessage = dlg.ResultMessage;
-                await ViewModel.LoadAsync();
+                ViewModel.ErrorMessage = res.Error ?? "Gagal memuat riwayat bukti konsinyasi.";
+                return;
             }
+
+            var rows = res.Data ?? [];
+            UIElement body;
+            if (rows.Count == 0)
+            {
+                body = new TextBlock
+                {
+                    Text = "Belum ada dokumen penerimaan (KN) atau retur (KR) konsinyasi pada periode ini.",
+                    Opacity = 0.75,
+                    Margin = new Thickness(0, 12, 0, 12)
+                };
+            }
+            else
+            {
+                var panel = new StackPanel { Spacing = 6 };
+                var idCulture = System.Globalization.CultureInfo.GetCultureInfo("id-ID");
+                foreach (var r in rows)
+                {
+                    var no = r.GetString("NOTRANS", "");
+                    if (string.IsNullOrWhiteSpace(no)) continue;
+                    var jenis = r.GetString("JENIS", "Penerimaan");
+                    var isRet = string.Equals(r.GetString("KODE", ""), "KR", StringComparison.OrdinalIgnoreCase) || no.StartsWith("KR", StringComparison.OrdinalIgnoreCase);
+                    var tgl = r.GetString("TGL_TRANS", "").Split('T')[0];
+                    var ket = r.GetString("KETERANGAN", "-");
+                    var itemCnt = r.GetInt("ITEM_COUNT");
+                    var totalNilai = r.GetDecimal("TOTAL_NILAI");
+
+                    var card = new Border
+                    {
+                        Padding = new Thickness(12, 8, 12, 8),
+                        CornerRadius = new CornerRadius(8),
+                        Background = Application.Current.Resources["CardSubtleBrush"] as Microsoft.UI.Xaml.Media.Brush,
+                        BorderBrush = Application.Current.Resources["CardBorderBrush"] as Microsoft.UI.Xaml.Media.Brush,
+                        BorderThickness = new Thickness(1)
+                    };
+                    var grid = new Grid { ColumnSpacing = 12 };
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+                    var info = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+                    var titleRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                    titleRow.Children.Add(new TextBlock { Text = no, FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = 13 });
+                    var badge = new Border
+                    {
+                        Padding = new Thickness(6, 1, 6, 1),
+                        CornerRadius = new CornerRadius(4),
+                        Background = Application.Current.Resources[isRet ? "StatusWarningBgBrush" : "StatusInfoBgBrush"] as Microsoft.UI.Xaml.Media.Brush
+                    };
+                    badge.Child = new TextBlock
+                    {
+                        Text = jenis,
+                        FontSize = 10.5,
+                        FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                        Foreground = Application.Current.Resources[isRet ? "StatusWarningFgBrush" : "StatusInfoFgBrush"] as Microsoft.UI.Xaml.Media.Brush
+                    };
+                    titleRow.Children.Add(badge);
+                    info.Children.Add(titleRow);
+                    info.Children.Add(new TextBlock
+                    {
+                        Text = $"{tgl} · {itemCnt} item · {ket}",
+                        FontSize = 11.5,
+                        Opacity = 0.78,
+                        TextTrimming = TextTrimming.CharacterEllipsis
+                    });
+
+                    var amt = new TextBlock
+                    {
+                        Text = $"Rp {totalNilai.ToString("N0", idCulture)}",
+                        FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                        FontSize = 13,
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+
+                    var btn = new Button
+                    {
+                        Content = "Lihat / Cetak PDF",
+                        Padding = new Thickness(10, 5, 10, 5),
+                        Tag = (no, isRet)
+                    };
+                    btn.Click += async (s, _) =>
+                    {
+                        if ((s as FrameworkElement)?.Tag is not ValueTuple<string, bool> tagVal) return;
+                        var pdfRes = await ViewModel.ApiClient.DownloadBytesAsync($"/api/purchasing/consignments/documents/{Uri.EscapeDataString(tagVal.Item1)}/pdf");
+                        if (!pdfRes.Success || pdfRes.Data is null)
+                        {
+                            ViewModel.ErrorMessage = pdfRes.Error ?? "Gagal mengunduh PDF bukti konsinyasi.";
+                            return;
+                        }
+                        var prefix = tagVal.Item2 ? "retur_konsinyasi" : "terima_konsinyasi";
+                        var tabTitle = $"{(tagVal.Item2 ? "Retur Konsinyasi" : "Terima Konsinyasi")} · {tagVal.Item1}";
+                        Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                            .OpenPdfBytes(pdfRes.Data, tabTitle, $"{prefix}_{tagVal.Item1}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4, $"konsi:{tagVal.Item1}");
+                    };
+
+                    grid.Children.Add(info);
+                    Grid.SetColumn(amt, 1);
+                    grid.Children.Add(amt);
+                    Grid.SetColumn(btn, 2);
+                    grid.Children.Add(btn);
+                    card.Child = grid;
+                    panel.Children.Add(card);
+                }
+
+                body = new ScrollViewer
+                {
+                    MaxHeight = 420,
+                    HorizontalScrollMode = ScrollMode.Disabled,
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                    Content = panel
+                };
+            }
+
+            var dlg = new ContentDialog
+            {
+                XamlRoot = XamlRoot,
+                Title = $"Riwayat Bukti Konsinyasi ({from} s/d {to})",
+                Content = body,
+                CloseButtonText = "Tutup"
+            };
+            await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 780);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            Serilog.Log.Error(ex, "PurchasingPage.ReceiveConsignment_Click failed");
+            Serilog.Log.Error(ex, "PurchasingPage.ConsignmentHistory_Click failed");
             ViewModel.ErrorMessage = ex.Message;
         }
     }
 
-    private async void ReturnConsignment_Click(object sender, RoutedEventArgs e)
+    private void ReceiveConsignment_Click(object sender, RoutedEventArgs e)
     {
-        await ShowReturnConsignmentDialogAsync(ViewModel.GetSelectedRow());
+        Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+            .NavigateTo(typeof(ConsignmentEntryPageViewModel).FullName!, new ConsignmentEntryNavArgs(StartInReturnMode: false));
     }
 
-    private async void ReturnConsignmentDetail_Click(object sender, RoutedEventArgs e)
+    private void ReturnConsignment_Click(object sender, RoutedEventArgs e)
     {
-        await ShowReturnConsignmentDialogAsync(ViewModel.GetSelectedRow());
+        ShowReturnConsignmentDialogAsync(ViewModel.GetSelectedRow());
     }
 
-    private async Task ShowReturnConsignmentDialogAsync(PurchasingRowModel? row)
+    private void ReturnConsignmentDetail_Click(object sender, RoutedEventArgs e)
     {
-        try
-        {
-            await ViewModel.EnsureSuppliersLoadedAsync();
-            var presetSup = row?.Raw.GetString("KODE_PEMASOK", "");
-            var presetItem = row?.Nomor;
-            var dlg = new ConsignmentEntryDialog(ViewModel.ApiClient, ViewModel.Suppliers, ViewModel.Warehouses, startInReturnMode: true, presetSupplierCode: presetSup, presetItemCode: presetItem) { XamlRoot = XamlRoot };
-            await Ioc.Default.GetRequiredService<BackOffice.Core.Contracts.Services.IDialogService>().ShowDialogAsync(App.MainWindow, dlg, 900);
-            if (dlg.SavedSuccessfully)
-            {
-                ViewModel.StatusMessage = dlg.ResultMessage;
-                ViewModel.IsDetailOpen = false;
-                await ViewModel.LoadAsync();
-            }
-        }
-        catch (OperationCanceledException) { }
-        catch (Exception ex)
-        {
-            Serilog.Log.Error(ex, "PurchasingPage.ShowReturnConsignmentDialogAsync failed");
-            ViewModel.ErrorMessage = ex.Message;
-        }
+        ShowReturnConsignmentDialogAsync(ViewModel.GetSelectedRow());
+    }
+
+    private void ShowReturnConsignmentDialogAsync(PurchasingRowModel? row)
+    {
+        var presetSup = row?.Raw.GetString("KODE_PEMASOK", "");
+        var presetItem = row?.Nomor;
+        Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.INavigationService>()
+            .NavigateTo(typeof(ConsignmentEntryPageViewModel).FullName!,
+                new ConsignmentEntryNavArgs(
+                    StartInReturnMode: true,
+                    PresetSupplierCode: string.IsNullOrWhiteSpace(presetSup) ? null : presetSup,
+                    PresetItemCode: string.IsNullOrWhiteSpace(presetItem) ? null : presetItem));
     }
 
     private async void Add_Click(object sender, RoutedEventArgs e)
@@ -341,6 +470,29 @@ public sealed partial class PurchasingPage : Page
         catch (Exception ex)
         {
             Serilog.Log.Error(ex, "PurchasingPage.ReturnPurchase_Click failed");
+            ViewModel.ErrorMessage = ex.Message;
+        }
+    }
+
+    private async void PrintPayableReceiptPdf_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(ViewModel.DetailNomor)) return;
+            var no = ViewModel.DetailNomor;
+            var res = await ViewModel.ApiClient.DownloadBytesAsync($"/api/purchasing/payables/{Uri.EscapeDataString(no)}/receipt-pdf");
+            if (!res.Success || res.Data is null || res.Data.Length < 4)
+            {
+                ViewModel.ErrorMessage = res.Error ?? "Gagal membuat PDF Kartu Hutang.";
+                return;
+            }
+            Ioc.Default.GetRequiredService<BackOffice.Contracts.Services.IPdfViewerService>()
+                .OpenPdfBytes(res.Data, $"Kartu Hutang · {no}", $"kartu_hutang_{no}.pdf", BackOffice.Contracts.Services.PdfPrintProfile.DocumentA4, $"hutang:{no}");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex)
+        {
+            Serilog.Log.Error(ex, "PurchasingPage.PrintPayableReceiptPdf_Click failed");
             ViewModel.ErrorMessage = ex.Message;
         }
     }

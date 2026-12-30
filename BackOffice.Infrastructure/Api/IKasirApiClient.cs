@@ -150,6 +150,13 @@ public interface IKasirApiClient
     Task<ApiResponse<byte[]>> DownloadExcelTemplateAsync(string sheets = "all", string format = "xlsx", CancellationToken ct = default);
     Task<ApiResponse<ExcelImportResultDto>> ImportExcelAsync(string filePath, bool dryRun = true, string sheets = "all", bool updateExisting = true, bool updateStock = false, CancellationToken ct = default);
 
+    // Database Backup Download / Delete
+    Task<ApiResponse<byte[]>> DownloadBackupAsync(string fileName, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeleteBackupAsync(string fileName, CancellationToken ct = default);
+
+    // Generic Auto-Numbering (KASIR.exe parity)
+    Task<ApiResponse<NextCodeDto>> GetNextCodeAsync(string endpoint, CancellationToken ct = default);
+
     // Sync Parity (Android dff2190 & Backend v1.1+)
     Task<ApiResponse<VerifySupervisorResponse>> VerifySupervisorAsync(string usrId, string password, CancellationToken ct = default);
     Task<ApiResponse<MasterEnumsDto>> GetMasterEnumsAsync(bool refresh = false, CancellationToken ct = default);
