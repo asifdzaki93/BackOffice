@@ -2,6 +2,7 @@
     x:Class="BackOffice.Controls.SearchItemPanelControl"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BackOffice.Controls"
     xmlns:vm="using:BackOffice.ViewModels.Dialogs">
 
     <Grid RowSpacing="8">
@@ -110,17 +111,12 @@
                     Grid.Row="2"
                     Style="{StaticResource SubtleCardStyle}"
                     Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" MaxWidth="360">
-                        <FontIcon HorizontalAlignment="Center" FontSize="30" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Glyph="&#xE71D;" />
-                        <TextBlock HorizontalAlignment="Center" FontSize="15" FontWeight="SemiBold" Text="Barang Tidak Ditemukan" />
-                        <TextBlock
-                            HorizontalAlignment="Center"
-                            TextAlignment="Center"
-                            TextWrapping="Wrap"
-                            FontSize="12.5"
-                            Foreground="{ThemeResource ChartAxisTextBrush}"
-                            Text="{x:Bind ViewModel.EmptyStateSubtitle, Mode=OneWay}" />
-                    </StackPanel>
+                    <controls:EmptyStateView
+                        ImageSize="56"
+                        ImageSource="ms-appx:///Assets/Visuals/Fluent3D/magnifying_glass_3d.png"
+                        Subtitle="{x:Bind ViewModel.EmptyStateSubtitle, Mode=OneWay}"
+                        Title="Barang Tidak Ditemukan"
+                        TitleFontSize="15" />
                 </Border>
 
                 <!--  Clean Native WinUI 3 ListView  -->

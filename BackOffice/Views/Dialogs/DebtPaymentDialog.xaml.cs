@@ -100,6 +100,22 @@ public sealed partial class DebtPaymentDialog : ContentDialog
         CashHintText.Visibility = mode == "Tunai" ? Visibility.Visible : Visibility.Collapsed;
         NonCashPanel.Visibility = mode == "Transfer" ? Visibility.Visible : Visibility.Collapsed;
         GiroPanel.Visibility = mode == "Giro" ? Visibility.Visible : Visibility.Collapsed;
+
+        if (AutoCashCheck is not null && CashGroupCombo is not null)
+        {
+            if (mode == "Giro")
+            {
+                AutoCashCheck.IsChecked = false;
+                AutoCashCheck.IsEnabled = false;
+                CashGroupCombo.IsEnabled = false;
+            }
+            else
+            {
+                AutoCashCheck.IsEnabled = true;
+                CashGroupCombo.IsEnabled = true;
+                CashGroupCombo.SelectedIndex = mode == "Transfer" ? 1 : 0;
+            }
+        }
     }
 
     private async void SupplierCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -423,6 +439,9 @@ public sealed partial class DebtPaymentDialog : ContentDialog
             var tglBayar = (TglBayarPicker.Date?.DateTime ?? DateTime.Today).Date;
             var note = CatatanBox.Text?.Trim();
 
+            var autoCash = AutoCashCheck.IsChecked == true && cara != "Giro";
+            var cashGroup = (CashGroupCombo.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? (cara == "Transfer" ? "Bank" : "Kantor");
+
             var res = await _apiClient.PostAsync("/api/purchasing/payables/batch-pay", new
             {
                 caraBayar = cara,
@@ -432,6 +451,8 @@ public sealed partial class DebtPaymentDialog : ContentDialog
                 noBg,
                 tglBg,
                 keterangan = note,
+                autoPostToCashBook = autoCash,
+                cashBookGroup = cashGroup,
                 items = toPay.Select(r => new
                 {
                     notrans = r.Notrans,

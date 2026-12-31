@@ -14,76 +14,103 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <!--  Dedicated Deterministic Multi-Tab Bar (Tanpa Tombol + Buka File Lokal)  -->
+            <!--  Chrome-Style Multi-Tab Bar (mengikuti palet ThemeTokens app)  -->
             <Grid
                 Grid.Row="0"
-                Padding="16,10,16,8"
-                ColumnSpacing="8">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                Background="{ThemeResource CardSubtleBrush}"
+                CornerRadius="12,0,0,0">
+                <!--  Garis pemisah tipis di bawah tab bar (ditutupi mulus oleh tab aktif)  -->
+                <Rectangle
+                    Height="1"
+                    VerticalAlignment="Bottom"
+                    Canvas.ZIndex="0"
+                    Fill="{ThemeResource CardBorderBrush}" />
 
-                <!--  Header Label  -->
-                <StackPanel
-                    Grid.Column="0"
-                    Margin="4,0,6,0"
-                    VerticalAlignment="Center"
-                    Orientation="Horizontal"
-                    Spacing="7">
-                    <FontIcon
-                        FontFamily="{StaticResource SymbolThemeFontFamily}"
-                        FontSize="15"
-                        Foreground="{ThemeResource BrandAccentBrush}"
-                        Glyph="&#xEA90;" />
-                    <TextBlock
-                        VerticalAlignment="Center"
-                        FontSize="13"
-                        FontWeight="Bold"
-                        Text="Penampil PDF" />
-                </StackPanel>
+                <Grid Padding="14,6,10,0" ColumnSpacing="8" Canvas.ZIndex="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                <!--  Horizontal Scrollable Tabs  -->
-                <ScrollViewer
-                    Grid.Column="1"
-                    HorizontalScrollBarVisibility="Auto"
-                    VerticalScrollBarVisibility="Disabled"
-                    VerticalScrollMode="Disabled">
+                    <!--  Header Label  -->
                     <StackPanel
-                        x:Name="TabStripPanel"
+                        Grid.Column="0"
+                        Margin="2,0,8,5"
                         VerticalAlignment="Center"
                         Orientation="Horizontal"
-                        Spacing="5" />
-                </ScrollViewer>
+                        Spacing="7">
+                        <FontIcon
+                            FontFamily="{StaticResource SymbolThemeFontFamily}"
+                            FontSize="14"
+                            Foreground="{ThemeResource BrandAccentBrush}"
+                            Glyph="&#xEA90;" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="12.5"
+                            FontWeight="SemiBold"
+                            Text="Penampil PDF" />
+                    </StackPanel>
 
-                <!--  Actions: Minimalkan & Tutup Semua  -->
-                <StackPanel
-                    Grid.Column="2"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Orientation="Horizontal"
-                    Spacing="6">
-                    <Button
-                        Click="Minimize_Click"
-                        Padding="10,5"
-                        ToolTipService.ToolTip="Minimalkan sementara untuk memilih dokumen lain ke tab baru (Esc)">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE921;" />
-                            <TextBlock FontSize="12" FontWeight="SemiBold" Text="Minimalkan" />
-                        </StackPanel>
-                    </Button>
-                    <Button
-                        Click="CloseAll_Click"
-                        Padding="10,5"
-                        Style="{StaticResource DangerButtonStyle}"
-                        ToolTipService.ToolTip="Tutup seluruh tab dokumen PDF">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="11" Glyph="&#xE711;" />
-                            <TextBlock FontSize="12" FontWeight="SemiBold" Text="Tutup Semua" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                    <!--  Horizontal Scrollable Chrome Tabs (Flush Bottom Into Toolbar)  -->
+                    <ScrollViewer
+                        Grid.Column="1"
+                        VerticalAlignment="Bottom"
+                        HorizontalScrollBarVisibility="Auto"
+                        VerticalScrollBarVisibility="Disabled"
+                        VerticalScrollMode="Disabled">
+                        <StackPanel
+                            x:Name="TabStripPanel"
+                            VerticalAlignment="Bottom"
+                            Orientation="Horizontal"
+                            Spacing="2" />
+                    </ScrollViewer>
+
+                    <!--  Icon-Only Minimize & Close Buttons  -->
+                    <StackPanel
+                        Grid.Column="2"
+                        Margin="4,0,2,5"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal"
+                        Spacing="2">
+                        <Button
+                            x:Name="MinimizeBtn"
+                            Width="34"
+                            Height="28"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="6"
+                            Click="Minimize_Click"
+                            PointerEntered="MinimizeBtn_PointerEntered"
+                            PointerExited="MinimizeBtn_PointerExited"
+                            ToolTipService.ToolTip="Minimalkan Penampil PDF (Esc)">
+                            <FontIcon
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="11"
+                                Glyph="&#xE921;" />
+                        </Button>
+                        <Button
+                            x:Name="CloseAllBtn"
+                            Width="34"
+                            Height="28"
+                            Padding="0"
+                            Background="Transparent"
+                            BorderThickness="0"
+                            CornerRadius="6"
+                            Click="CloseAll_Click"
+                            PointerEntered="CloseAllBtn_PointerEntered"
+                            PointerExited="CloseAllBtn_PointerExited"
+                            ToolTipService.ToolTip="Tutup semua tab PDF">
+                            <FontIcon
+                                x:Name="CloseAllIcon"
+                                FontFamily="{StaticResource SymbolThemeFontFamily}"
+                                FontSize="11"
+                                Glyph="&#xE8BB;" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
             </Grid>
 
             <!--  Shared High-Clarity Multi-Page PDF Canvas  -->

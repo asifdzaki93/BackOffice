@@ -163,7 +163,11 @@ public interface IKasirApiClient
     Task<ApiResponse<DataRowItem>> GetRawAppSettingsAsync(CancellationToken ct = default);
     Task<ApiResponse<object>> UpdateAppSettingsMapAsync(Dictionary<string, string?> settings, CancellationToken ct = default);
 
-    // Cash Deposits / Shifts
+    // Cash, Petty Cash & Deposits / Shifts
+    Task<ApiResponse<DataRowItem>> GetPettyCashSummaryAsync(CancellationToken ct = default);
+    Task<ApiResponse<object>> UpdatePettyCashAsync(long tid, PettyCashUpdateRequestDto req, CancellationToken ct = default);
+    Task<ApiResponse<object>> DeletePettyCashAsync(long tid, string alasan, CancellationToken ct = default);
+    Task<ApiResponse<object>> TransferCashAsync(CashTransferRequestDto req, CancellationToken ct = default);
     Task<ApiResponse<DataRowItem>> GetActiveDepositAsync(CancellationToken ct = default);
     Task<ApiResponse<DataRowItem>> OpenDepositAsync(OpenShiftRequestDto req, CancellationToken ct = default);
     Task<ApiResponse<DataRowItem>> GetDepositSummaryAsync(string notrans, CancellationToken ct = default);
@@ -176,7 +180,10 @@ public interface IKasirApiClient
     Task<ApiResponse<byte[]>> DownloadSaleReturnPdfAsync(string notrans, string paper = "a4", CancellationToken ct = default);
     Task<ApiResponse<DataRowItem>> GetSaleReceiptPayloadAsync(string notrans, CancellationToken ct = default);
     Task<ApiResponse<List<DataRowItem>>> GetSaleReturnableAsync(string notrans, CancellationToken ct = default);
-    Task<ApiResponse<object>> BatchPayReceivablesAsync(BatchPayRequestDto req, CancellationToken ct = default);
+    Task<ApiResponse<List<DataRowItem>>> GetReceivablesByCustomerAsync(string kodePelanggan, CancellationToken ct = default);
+    Task<ApiResponse<byte[]>> DownloadReceivableReceiptPdfAsync(string notrans, CancellationToken ct = default);
+    Task<ApiResponse<object>> BatchPayReceivablesAsync(BatchReceivablePayRequestDto req, CancellationToken ct = default);
+    Task<ApiResponse<object>> ClearGiroAsync(string noBg, GiroClearRequestDto req, CancellationToken ct = default);
 
     // Purchasing Last Prices & Receive
     Task<ApiResponse<List<DataRowItem>>> GetLastPurchasePricesAsync(string? codes = null, string? supplier = null, CancellationToken ct = default);

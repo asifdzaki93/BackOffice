@@ -222,11 +222,12 @@
                             </ListView.ItemTemplate>
                         </ListView>
 
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0.55" Spacing="8" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="40" Glyph="&#xE7BF;" />
-                            <TextBlock HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="Belum ada barang dalam daftar pembelian" />
-                            <TextBlock HorizontalAlignment="Center" FontSize="12" Text="Scan barcode, tekan F10 untuk cari barang, atau tekan F6 untuk memuat PO menunggu." />
-                        </StackPanel>
+                        <controls:EmptyStateView
+                            ImageSize="64"
+                            ImageSource="ms-appx:///Assets/Visuals/Fluent3D/shopping_cart_3d.png"
+                            Subtitle="Scan barcode, tekan F10 untuk cari barang, atau tekan F6 untuk memuat PO menunggu."
+                            Title="Belum ada barang dalam daftar pembelian"
+                            Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                     </Grid>
                     </controls:ResponsiveTableHost.BodyContent>
                 </controls:ResponsiveTableHost>

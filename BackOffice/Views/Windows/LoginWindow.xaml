@@ -41,17 +41,15 @@
                 <!-- Brand Badge -->
                 <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
                     <Border
-                        Width="34"
-                        Height="34"
-                        Background="#29FFFFFF"
-                        BorderBrush="#40FFFFFF"
+                        Width="38"
+                        Height="38"
+                        Background="#24FFFFFF"
+                        BorderBrush="#4DFFFFFF"
                         BorderThickness="1"
-                        CornerRadius="9">
-                        <FontIcon
-                            FontFamily="{StaticResource SymbolThemeFontFamily}"
-                            FontSize="16"
-                            Foreground="#FFFFFF"
-                            Glyph="&#xE8F1;" />
+                        CornerRadius="10">
+                        <Image
+                            Source="ms-appx:///Assets/Logos/PackageIcon.png"
+                            Stretch="UniformToFill" />
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock

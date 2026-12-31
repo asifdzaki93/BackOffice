@@ -216,17 +216,12 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Spacing="12">
-                    <Border
-                        Width="108"
-                        Height="108"
+                    <Image
+                        Width="72"
+                        Height="72"
                         HorizontalAlignment="Center"
-                        BorderBrush="{ThemeResource CardBorderBrush}"
-                        BorderThickness="1"
-                        CornerRadius="22">
-                        <Image
-                            Source="ms-appx:///Assets/Visuals/empty_state_pdf.png"
-                            Stretch="UniformToFill" />
-                    </Border>
+                        Source="ms-appx:///Assets/Visuals/Fluent3D/page_facing_up_3d.png"
+                        Stretch="Uniform" />
                     <TextBlock
                         x:Name="EmptyTitleText"
                         HorizontalAlignment="Center"

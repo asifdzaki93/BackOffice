@@ -555,7 +555,12 @@
 
                                 <!-- Daftar Riwayat Kartu Stok -->
                                 <Grid Grid.Row="3">
-                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Tidak ada mutasi stok pada periode ini." Visibility="{x:Bind ViewModel.IsKartuStokEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <controls:EmptyStateView
+                                        ImageSize="44"
+                                        ImageSource="ms-appx:///Assets/Visuals/Fluent3D/package_3d.png"
+                                        Title="Tidak ada mutasi stok pada periode ini."
+                                        TitleFontSize="12"
+                                        Visibility="{x:Bind ViewModel.IsKartuStokEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                     <ListView ItemsSource="{x:Bind ViewModel.KartuStokLines, Mode=OneWay}" SelectionMode="None">
                                         <ListView.ItemContainerStyle>
                                             <Style TargetType="ListViewItem">
@@ -638,7 +643,12 @@
                                 <CheckBox Grid.Row="1" Content="Hanya tampilkan yang berselisih" FontSize="11.5" IsChecked="{x:Bind ViewModel.OnlyChangedOpnameItems, Mode=TwoWay}" Visibility="{x:Bind ViewModel.IsOpnameDetailMode, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
 
                                 <Grid Grid.Row="2">
-                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Tidak ada rincian barang pada filter ini." Visibility="{x:Bind ViewModel.IsDocDetailEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                    <controls:EmptyStateView
+                                        ImageSize="44"
+                                        ImageSource="ms-appx:///Assets/Visuals/Fluent3D/package_3d.png"
+                                        Title="Tidak ada rincian barang pada filter ini."
+                                        TitleFontSize="12"
+                                        Visibility="{x:Bind ViewModel.IsDocDetailEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                     <ListView ItemsSource="{x:Bind ViewModel.DetailDocLines, Mode=OneWay}" SelectionMode="None">
                                         <ListView.ItemContainerStyle>
                                             <Style TargetType="ListViewItem">

@@ -70,6 +70,18 @@ public sealed class KasirApiClient : IKasirApiClient
     public Task<ApiResponse<object>> UpdateAppSettingsMapAsync(Dictionary<string, string?> settings, CancellationToken ct = default) =>
         PutAsync("/api/admin/settings", settings, ct);
 
+    public Task<ApiResponse<DataRowItem>> GetPettyCashSummaryAsync(CancellationToken ct = default) =>
+        GetRowAsync("/api/cash/petty-cash/summary", ct);
+
+    public Task<ApiResponse<object>> UpdatePettyCashAsync(long tid, PettyCashUpdateRequestDto req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Put, $"/api/cash/petty-cash/{tid}", req, ct);
+
+    public Task<ApiResponse<object>> DeletePettyCashAsync(long tid, string alasan, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Delete, $"/api/cash/petty-cash/{tid}?alasan={Uri.EscapeDataString(alasan)}", null, ct);
+
+    public Task<ApiResponse<object>> TransferCashAsync(CashTransferRequestDto req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, "/api/cash/transfers", req, ct);
+
     public Task<ApiResponse<DataRowItem>> GetActiveDepositAsync(CancellationToken ct = default) =>
         GetRowAsync("/api/cash/deposits/active", ct);
 
@@ -100,8 +112,17 @@ public sealed class KasirApiClient : IKasirApiClient
     public Task<ApiResponse<List<DataRowItem>>> GetSaleReturnableAsync(string notrans, CancellationToken ct = default) =>
         GetRowsAsync($"/api/pos/sales/{Uri.EscapeDataString(notrans)}/returnable", ct);
 
-    public Task<ApiResponse<object>> BatchPayReceivablesAsync(BatchPayRequestDto req, CancellationToken ct = default) =>
+    public Task<ApiResponse<List<DataRowItem>>> GetReceivablesByCustomerAsync(string kodePelanggan, CancellationToken ct = default) =>
+        GetRowsAsync($"/api/pos/receivables/by-customer/{Uri.EscapeDataString(kodePelanggan)}", ct);
+
+    public Task<ApiResponse<byte[]>> DownloadReceivableReceiptPdfAsync(string notrans, CancellationToken ct = default) =>
+        DownloadBytesAsync($"/api/pos/receivables/{Uri.EscapeDataString(notrans)}/receipt-pdf", ct);
+
+    public Task<ApiResponse<object>> BatchPayReceivablesAsync(BatchReceivablePayRequestDto req, CancellationToken ct = default) =>
         SendAsync<object>(HttpMethod.Post, "/api/pos/receivables/batch-pay", req, ct);
+
+    public Task<ApiResponse<object>> ClearGiroAsync(string noBg, GiroClearRequestDto req, CancellationToken ct = default) =>
+        SendAsync<object>(HttpMethod.Post, $"/api/purchasing/giro/{Uri.EscapeDataString(noBg)}/clear", req, ct);
 
     public Task<ApiResponse<List<DataRowItem>>> GetLastPurchasePricesAsync(string? codes = null, string? supplier = null, CancellationToken ct = default)
     {

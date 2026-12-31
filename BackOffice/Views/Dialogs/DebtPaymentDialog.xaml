@@ -116,34 +116,44 @@
             <StackPanel x:Name="RowsPanel" Spacing="4" />
         </ScrollViewer>
 
-        <!-- Row 5: Footer Summary & Catatan -->
+        <!-- Row 5: Footer Summary, Auto-Post Kas & Catatan -->
         <Border Grid.Row="5" Padding="12,10" Background="{ThemeResource CardSubtleBrush}" CornerRadius="8">
-            <Grid ColumnSpacing="16">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="1.4*" />
-                </Grid.ColumnDefinitions>
-                <StackPanel>
-                    <TextBlock FontSize="10.5" Opacity="0.7" Text="Total Sisa Hutang" />
-                    <TextBlock x:Name="TotalHutangText" FontSize="15" FontWeight="Bold" Text="Rp 0" />
+            <StackPanel Spacing="8">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="1.4*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock FontSize="10.5" Opacity="0.7" Text="Total Sisa Hutang" />
+                        <TextBlock x:Name="TotalHutangText" FontSize="15" FontWeight="Bold" Text="Rp 0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock FontSize="10.5" Opacity="0.7" Text="Potongan / Denda" />
+                        <TextBlock x:Name="TotalAdjText" FontSize="13.5" FontWeight="SemiBold" Text="Rp 0 / Rp 0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock FontSize="10.5" Opacity="0.7" Text="Total Dibayarkan" />
+                        <TextBlock x:Name="TotalBayarText" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource BrandAccentBrush}" Text="Rp 0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="3">
+                        <TextBlock FontSize="10.5" Opacity="0.7" Text="Sisa Akhir Hutang" />
+                        <TextBlock x:Name="SisaHutangText" FontSize="15" FontWeight="Bold" Foreground="#FFFFA726" Text="Rp 0" />
+                    </StackPanel>
+                    <TextBox x:Name="CatatanBox" Grid.Column="4" Header="Catatan Pembayaran" PlaceholderText="Opsional..." />
+                </Grid>
+
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+                    <CheckBox x:Name="AutoCashCheck" Content="Catat otomatis sebagai Kas Keluar di Buku Kas" IsChecked="True" />
+                    <ComboBox x:Name="CashGroupCombo" Width="135" SelectedIndex="0" ToolTipService.ToolTip="Kelompok Buku Kas">
+                        <ComboBoxItem Tag="Kantor" Content="Kas Kantor" />
+                        <ComboBoxItem Tag="Bank" Content="Kas Bank" />
+                    </ComboBox>
                 </StackPanel>
-                <StackPanel Grid.Column="1">
-                    <TextBlock FontSize="10.5" Opacity="0.7" Text="Potongan / Denda" />
-                    <TextBlock x:Name="TotalAdjText" FontSize="13.5" FontWeight="SemiBold" Text="Rp 0 / Rp 0" />
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock FontSize="10.5" Opacity="0.7" Text="Total Dibayarkan" />
-                    <TextBlock x:Name="TotalBayarText" FontSize="15" FontWeight="Bold" Foreground="{ThemeResource BrandAccentBrush}" Text="Rp 0" />
-                </StackPanel>
-                <StackPanel Grid.Column="3">
-                    <TextBlock FontSize="10.5" Opacity="0.7" Text="Sisa Akhir Hutang" />
-                    <TextBlock x:Name="SisaHutangText" FontSize="15" FontWeight="Bold" Foreground="#FFFFA726" Text="Rp 0" />
-                </StackPanel>
-                <TextBox x:Name="CatatanBox" Grid.Column="4" Header="Catatan Pembayaran" PlaceholderText="Opsional..." />
-            </Grid>
+            </StackPanel>
         </Border>
     </Grid>
 </ContentDialog>

@@ -184,10 +184,18 @@ public sealed partial class AiCopilotDrawerViewModel : ObservableObject
 
         var activeCtx = Coordinator.UsePageContext ? Coordinator.ActivePageContext?.Context : null;
 
+        bool isContextualQuery = activeCtx is not null &&
+            (q.Contains("ini", StringComparison.OrdinalIgnoreCase) ||
+             q.Contains("halaman", StringComparison.OrdinalIgnoreCase) ||
+             q.Contains("laporan", StringComparison.OrdinalIgnoreCase) ||
+             q.Contains("pdf", StringComparison.OrdinalIgnoreCase) ||
+             q.Contains("yang dipilih", StringComparison.OrdinalIgnoreCase));
+
         DateTime reqFrom = DateTime.Today.AddDays(-29);
         DateTime reqTo = DateTime.Today;
         int reqPeriodDays = 30;
         if (activeCtx is not null &&
+            (isContextualQuery || !string.IsNullOrWhiteSpace(activeCtx.ReportKey) || !string.IsNullOrWhiteSpace(activeCtx.DocumentRef)) &&
             DateTime.TryParse(activeCtx.DateFrom, out var ctxFrom) &&
             DateTime.TryParse(activeCtx.DateTo, out var ctxTo) &&
             ctxTo.Date >= ctxFrom.Date)
@@ -211,7 +219,7 @@ public sealed partial class AiCopilotDrawerViewModel : ObservableObject
                 Role = m.IsUser ? "user" : "assistant",
                 Content = m.IsUser
                     ? m.Text
-                    : (m.Card?.VerifiedFacts is { Length: > 0 } vf ? vf : m.Text)
+                    : BuildAssistantHistorySummary(m)
             })
             .ToList();
 
@@ -300,6 +308,33 @@ public sealed partial class AiCopilotDrawerViewModel : ObservableObject
             all.Insert(0, _activeSession);
         _historyStore.SaveSessions(all);
         Coordinator.NotifySessionsChanged();
+    }
+
+    internal static string BuildAssistantHistorySummary(AiChatMessageRecord m)
+    {
+        if (m.Card is null)
+            return m.Text;
+
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(m.Card.Title))
+            parts.Add($"[{m.Card.Title}]");
+        if (m.Card.Kpis is { Count: > 0 })
+            parts.Add("KPI: " + string.Join(" | ", m.Card.Kpis.Take(3).Select(k => $"{k.Label}: {k.Value}")));
+        if (!string.IsNullOrWhiteSpace(m.Card.VerifiedFacts))
+            parts.Add(m.Card.VerifiedFacts);
+        if (!string.IsNullOrWhiteSpace(m.Card.EstimatesAndProjections))
+            parts.Add("Analisis: " + m.Card.EstimatesAndProjections);
+        if (m.Card.TableRows is { Count: > 0 })
+        {
+            var rowLines = m.Card.TableRows.Take(8)
+                .Select((r, idx) => $"{idx + 1}) {string.Join(" | ", r.Cells)}");
+            parts.Add("Data tabel:\n" + string.Join("\n", rowLines));
+        }
+        if (!string.IsNullOrWhiteSpace(m.Card.Recommendation))
+            parts.Add("Saran: " + m.Card.Recommendation);
+
+        var joined = string.Join("\n", parts);
+        return joined.Length > 1300 ? joined[..1300] : joined;
     }
 
     private static AiChatSessionRecord CreateSession() => new()

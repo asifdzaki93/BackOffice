@@ -527,6 +527,8 @@ public sealed partial class PurchasingPage : Page
         }
     }
 
+    private void PayApInstallment_Click(object sender, RoutedEventArgs e) => PayDebtDetail_Click(sender, e);
+
     private async void BatchPaySupplier_Click(object sender, RoutedEventArgs e)
     {
         try

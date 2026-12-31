@@ -526,6 +526,8 @@ public sealed class InstallmentPayRequest
     public string? KodeBank { get; set; }
     public string? NoRef { get; set; }
     public string? Keterangan { get; set; }
+    public bool AutoPostToCashBook { get; set; } = true;
+    public string? CashBookGroup { get; set; }
 }
 
 // ==================== PURCHASING & GIRO ====================
@@ -614,23 +616,33 @@ public sealed class ReceiveOrderRequest
     public List<PurchaseItemRequest>? Items { get; set; }
 }
 
-public sealed class BatchPayItemDto
+public sealed class BatchReceivablePayItemDto
 {
     public string Notrans { get; set; } = string.Empty;
-    public int? SetoranKe { get; set; }
-    public decimal Nominal { get; set; }
+    public int SetoranKe { get; set; } = 1;
+    public decimal JmlBayar { get; set; }
     public decimal Potongan { get; set; }
     public decimal Denda { get; set; }
-}
-
-public sealed class BatchPayRequestDto
-{
-    public string CaraBayar { get; set; } = "Tunai";
+    public string? CaraBayar { get; set; }
     public DateTime? TglBayar { get; set; }
     public string? KodeBank { get; set; }
     public string? NoRef { get; set; }
     public string? Keterangan { get; set; }
-    public List<BatchPayItemDto> Items { get; set; } = [];
+}
+
+public sealed class BatchReceivablePayRequestDto
+{
+    public List<BatchReceivablePayItemDto> Items { get; set; } = [];
+    public bool AutoPostToCashBook { get; set; } = true;
+    public string? CashBookGroup { get; set; }
+}
+
+public sealed class GiroClearRequestDto
+{
+    public DateTime? TglCair { get; set; }
+    public bool AutoPostToCashBook { get; set; } = true;
+    public string CashBookGroup { get; set; } = "Bank";
+    public string? Catatan { get; set; }
 }
 
 public sealed class GiroRequest
@@ -710,8 +722,34 @@ public sealed class PettyCashRequest
     public string Jenis { get; set; } = "Masuk";
     public string Keterangan { get; set; } = string.Empty;
     public decimal Nominal { get; set; }
+    public DateTime? Tgl { get; set; }
     public string? NoInvoice { get; set; }
     public string? JenisBiaya { get; set; }
+    public string? JenisNeraca { get; set; }
+    public string? KodePemasok { get; set; }
+}
+
+public sealed class PettyCashUpdateRequestDto
+{
+    public string Kelompok { get; set; } = "Kantor";
+    public string Jenis { get; set; } = "Masuk";
+    public string Keterangan { get; set; } = string.Empty;
+    public decimal Nominal { get; set; }
+    public DateTime? Tgl { get; set; }
+    public string? NoInvoice { get; set; }
+    public string? JenisBiaya { get; set; }
+    public string? JenisNeraca { get; set; }
+    public string? KodePemasok { get; set; }
+    public string Alasan { get; set; } = string.Empty;
+}
+
+public sealed class CashTransferRequestDto
+{
+    public string FromKelompok { get; set; } = "Kantor";
+    public string ToKelompok { get; set; } = "Bank";
+    public decimal Nominal { get; set; }
+    public string? Keterangan { get; set; }
+    public DateTime? Tgl { get; set; }
 }
 
 public sealed class OpenShiftRequestDto

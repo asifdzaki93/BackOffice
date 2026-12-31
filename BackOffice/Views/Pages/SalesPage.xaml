@@ -330,8 +330,16 @@
                                         <TextBlock FontSize="12" FontWeight="SemiBold" Text="Total Kredit" />
                                         <TextBlock HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Text="{x:Bind ViewModel.DetailTotalKredit, Mode=OneWay}" />
                                     </Grid>
+                                    <Grid Visibility="{x:Bind ViewModel.HasPotonganCicilan, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Potongan Cicilan" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Text="{x:Bind ViewModel.DetailPotonganCicilan, Mode=OneWay}" />
+                                    </Grid>
+                                    <Grid Visibility="{x:Bind ViewModel.HasDendaCicilan, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Denda Cicilan" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind ViewModel.DetailDendaCicilan, Mode=OneWay}" />
+                                    </Grid>
                                     <Grid>
-                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Sudah Dibayar" />
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Cicilan Terbayar" />
                                         <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Text="{x:Bind ViewModel.DetailSudahDibayarKredit, Mode=OneWay}" />
                                     </Grid>
                                     <Grid>
@@ -389,8 +397,8 @@
                         <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Diskon / Potongan" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailDiskon, Mode=OneWay}" /></Grid>
                         <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Biaya Lain" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailBiayaLain, Mode=OneWay}" /></Grid>
                         <Grid Padding="0,2,0,0"><TextBlock FontSize="14" FontWeight="SemiBold" Text="Total Belanja" /><TextBlock HorizontalAlignment="Right" FontSize="15" FontWeight="Bold" Text="{x:Bind ViewModel.DetailTotal, Mode=OneWay}" /></Grid>
-                        <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Dibayar" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailDibayar, Mode=OneWay}" /></Grid>
-                        <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Kembalian" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailKembali, Mode=OneWay}" /></Grid>
+                        <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind ViewModel.DetailDibayarLabel, Mode=OneWay}" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailDibayar, Mode=OneWay}" /></Grid>
+                        <Grid Visibility="{x:Bind ViewModel.ShowDetailKembalian, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Kembalian" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailKembali, Mode=OneWay}" /></Grid>
 
                         <Grid Margin="0,4,0,0" ColumnSpacing="4" Visibility="{x:Bind ViewModel.IsHistoryFilterTab, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                             <Grid.ColumnDefinitions>

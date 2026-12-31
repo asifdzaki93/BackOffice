@@ -100,13 +100,17 @@ public sealed partial class FinanceDepositDialog : ContentDialog
         decimal keluar = double.IsNaN(TotalKeluarBox.Value) ? 0m : (decimal)TotalKeluarBox.Value;
         decimal extraTunai = double.IsNaN(ExtraTunaiBox.Value) ? 0m : (decimal)ExtraTunaiBox.Value;
 
-        decimal netSetor = Math.Max(0m, (denomTotal + extraTunai) - keluar);
-        decimal expected = Math.Max(0m, saldoAwal + transTunai - keluar);
-        decimal selisih = netSetor - expected;
+        // Rumus Tunggal Setoran Kasir:
+        // Target Kas Laci = Saldo Awal + Penjualan Tunai Sistem - Pengeluaran Kasir
+        // Uang Fisik Disetor (JML_SETOR) = Total Pecahan + Tambahan Tunai Lain
+        // Selisih = Uang Fisik Disetor - Target Kas Laci
+        decimal fisikTotal = denomTotal + extraTunai;
+        decimal expected = saldoAwal + transTunai - keluar;
+        decimal selisih = fisikTotal - expected;
 
         DenomTotalText.Text = $"Rp {denomTotal.ToString("N0", IdCulture)}";
         ExpectedText.Text = $"Rp {expected.ToString("N0", IdCulture)}";
-        NetSetorText.Text = $"Rp {netSetor.ToString("N0", IdCulture)}";
+        NetSetorText.Text = $"Rp {fisikTotal.ToString("N0", IdCulture)}";
         SelisihText.Text = selisih == 0m
             ? "Pas (Rp 0)"
             : selisih > 0m
@@ -144,7 +148,7 @@ public sealed partial class FinanceDepositDialog : ContentDialog
             Notrans = _activeNotrans,
             SaldoAwal = double.IsNaN(SaldoAwalBox.Value) ? 0m : (decimal)SaldoAwalBox.Value,
             JmlTransTunai = double.IsNaN(TransTunaiBox.Value) ? 0m : (decimal)TransTunaiBox.Value,
-            JmlSetor = Math.Max(0m, (denomTotal + extraTunai) - keluar),
+            JmlSetor = denomTotal + extraTunai,
             Catatan = catatan,
             Keterangan = catatan,
             Denominations = denoms

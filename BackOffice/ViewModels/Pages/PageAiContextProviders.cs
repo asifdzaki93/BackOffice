@@ -329,11 +329,36 @@ public partial class FinancePageViewModel : IAiPageContextProvider
     {
         var tab = SelectedTabIndex switch
         {
-            0 => $"Petty Cash ({PettyGroup})",
-            1 => "Mutasi Kas",
-            2 => "Setoran Shift",
+            0 => $"Buku Kas ({PettyGroup})",
+            1 => "Setoran & Shift",
+            2 => "Hutang (AP)",
+            3 => "Piutang (AR)",
+            4 => "Bilyet Giro",
             _ => "Keuangan"
         };
+
+        var filters = new List<string>();
+        if (StartDate is not null && EndDate is not null)
+            filters.Add($"{StartDate.Value:yyyy-MM-dd} s/d {EndDate.Value:yyyy-MM-dd}");
+        if (!string.IsNullOrWhiteSpace(SearchQuery))
+            filters.Add($"Cari: {SearchQuery.Trim()}");
+
+        var kpis = new List<string>
+        {
+            $"Posisi Kas Bersih: {KpiCashValue} ({KpiCashSub})",
+            $"Hutang Pemasok (AP): {KpiPayableValue} ({KpiPayableSub})",
+            $"Piutang Pelanggan (AR): {KpiReceivableValue} ({KpiReceivableSub})",
+            $"Giro Aktif & Shift: {KpiGiroShiftValue} ({KpiGiroShiftSub})"
+        };
+
+        string? selectedSummary = null;
+        string chip = $"Keuangan · {tab}";
+        if (SelectedRow is not null)
+        {
+            selectedSummary = $"{SelectedRow.Col1} · {SelectedRow.Col2} · {SelectedRow.Col3} · {SelectedRow.Col4} · {SelectedRow.Col5}".Trim(' ', '·');
+            if (!string.IsNullOrWhiteSpace(SelectedRow.RefCode))
+                chip = $"Keuangan · {SelectedRow.RefCode}";
+        }
 
         var rows = Rows.Take(12)
             .Select(r => string.Join(" · ", new[] { r.Col1, r.Col2, r.Col3, r.Col4, r.Col5 }
@@ -346,14 +371,20 @@ public partial class FinancePageViewModel : IAiPageContextProvider
                 PageKey = "finance",
                 PageTitle = "Keuangan",
                 ActiveTab = tab,
+                DateFrom = StartDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                DateTo = EndDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                DocumentRef = SelectedRow?.RefCode,
+                ActiveFilters = string.Join(" · ", filters),
+                KpiSummary = kpis,
+                SelectedEntitySummary = selectedSummary,
                 VisibleRowsSample = rows
             },
-            ChipLabel: $"Keuangan · {tab}",
+            ChipLabel: chip,
             SuggestedPrompts:
             [
-                "Ringkas arus kas pada data ini",
-                "Cek piutang pelanggan & hutang pemasok jatuh tempo",
-                "Bagaimana omzet dan laba kotor hari ini?"
+                "Evaluasi kondisi arus kas, piutang, hutang & giro toko saat ini",
+                "Mana piutang pelanggan & giro yang perlu diprioritaskan penagihannya?",
+                "Diskusikan strategi menjaga likuiditas kas sebelum belanja PO baru"
             ]);
     }
 }
@@ -568,27 +599,27 @@ public partial class AdminPageViewModel : IAiPageContextProvider
         {
             0 => "User & Hak Akses",
             1 => "Pengaturan Toko & Logo",
-            2 => "Log Aktivitas",
-            3 => "Maintenance & Backup",
-            4 => "Impor / Ekspor Excel",
+            2 => "Audit Log",
+            3 => "Periode & Backup",
+            4 => "Ekspor & Impor Excel",
             5 => "Referensi Master",
-            _ => "Admin"
+            _ => "Utility"
         };
 
         return new AiPageContextSnapshot(
             Context: new AnalystPageContextDto
             {
-                PageKey = "admin",
-                PageTitle = "Admin & Pengaturan Toko",
+                PageKey = "utility",
+                PageTitle = "Utility & Pengaturan Toko",
                 ActiveTab = tab,
                 ActiveFilters = string.IsNullOrWhiteSpace(NamaPerusahaan) ? null : $"Toko: {NamaPerusahaan}"
             },
-            ChipLabel: $"Admin · {tab}",
+            ChipLabel: $"Utility · {tab}",
             SuggestedPrompts:
             [
                 "Bagaimana cara upload logo perusahaan untuk header PDF?",
                 "Bagaimana cara mengatur user & hak akses karyawan?",
-                "Bagaimana cara backup database dan aktifkan auto-start server?"
+                "Bagaimana cara backup database atau ekspor/impor Excel?"
             ]);
     }
 }

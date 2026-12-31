@@ -197,11 +197,11 @@
 
                         <!-- Empty Search State -->
                         <Border Padding="24" Style="{StaticResource CardContainerStyle}" Visibility="{x:Bind ViewModel.HasNoSettingsSearchMatches, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <StackPanel HorizontalAlignment="Center" Spacing="6">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="28" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Glyph="&#xE721;" />
-                                <TextBlock FontSize="14" FontWeight="SemiBold" Text="Pengaturan tidak ditemukan" HorizontalAlignment="Center" />
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Coba kata kunci seperti: ppn, struk, gudang, stok, poin, prefik, log, atau dual display." />
-                            </StackPanel>
+                            <controls:EmptyStateView
+                                ImageSize="48"
+                                ImageSource="ms-appx:///Assets/Visuals/Fluent3D/magnifying_glass_3d.png"
+                                Subtitle="Coba kata kunci seperti: ppn, struk, gudang, stok, poin, prefik, log, atau dual display."
+                                Title="Pengaturan tidak ditemukan" />
                         </Border>
 
                         <!-- KATEGORI 0: Profil & Logo Toko -->
@@ -762,10 +762,12 @@
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
                             </ListView>
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" IsHitTestVisible="False" Visibility="{x:Bind ViewModel.HasNoUsers, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="28" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Glyph="&#xE77B;" />
-                                <TextBlock FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Tidak ada user yang cocok dengan filter." />
-                            </StackPanel>
+                            <controls:EmptyStateView
+                                ImageSize="48"
+                                ImageSource="ms-appx:///Assets/Visuals/Fluent3D/magnifying_glass_3d.png"
+                                Title="Tidak ada user yang cocok dengan filter."
+                                TitleFontSize="13"
+                                Visibility="{x:Bind ViewModel.HasNoUsers, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </Grid>
                     </controls:ResponsiveTableHost.BodyContent>
                 </controls:ResponsiveTableHost>
@@ -1015,10 +1017,13 @@
                                             </DataTemplate>
                                         </ItemsRepeater.ItemTemplate>
                                     </ItemsRepeater>
-                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" IsHitTestVisible="False" Visibility="{x:Bind ViewModel.HasNoBackups, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                                        <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="24" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Glyph="&#xE74E;" />
-                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Belum ada file backup (.fdk). Klik 'Buat Backup Sekarang'." />
-                                    </StackPanel>
+                                    <controls:EmptyStateView
+                                        ImageSize="48"
+                                        ImageSource="ms-appx:///Assets/Visuals/Fluent3D/floppy_disk_3d.png"
+                                        Subtitle="Klik 'Buat Backup Sekarang' untuk membuat cadangan database."
+                                        Title="Belum ada file backup (.fdk)"
+                                        TitleFontSize="13"
+                                        Visibility="{x:Bind ViewModel.HasNoBackups, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                                 </Grid>
                             </controls:ResponsiveTableHost.BodyContent>
                         </controls:ResponsiveTableHost>
@@ -1322,10 +1327,12 @@
                                     </DataTemplate>
                                 </ListView.ItemTemplate>
                             </ListView>
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6" IsHitTestVisible="False" Visibility="{x:Bind ViewModel.HasNoRefs, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                                <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="24" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Glyph="&#xE8FD;" />
-                                <TextBlock FontSize="12.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Belum ada data referensi pada kategori ini." />
-                            </StackPanel>
+                            <controls:EmptyStateView
+                                ImageSize="48"
+                                ImageSource="ms-appx:///Assets/Visuals/Fluent3D/card_index_dividers_3d.png"
+                                Title="Belum ada data referensi pada kategori ini."
+                                TitleFontSize="13"
+                                Visibility="{x:Bind ViewModel.HasNoRefs, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
                         </Grid>
                     </controls:ResponsiveTableHost.BodyContent>
                 </controls:ResponsiveTableHost>

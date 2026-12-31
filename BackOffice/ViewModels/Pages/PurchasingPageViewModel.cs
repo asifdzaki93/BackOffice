@@ -127,7 +127,24 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
     [ObservableProperty] private string _detailPihak = string.Empty;
     [ObservableProperty] private string _detailMetadata = string.Empty;
     [ObservableProperty] private string _detailStatus = string.Empty;
+    [ObservableProperty] private string _detailSubtotal = "Rp 0";
+    [ObservableProperty] private string _detailDiskon = "Rp 0";
+    [ObservableProperty] private string _detailBiayaLain = "Rp 0";
     [ObservableProperty] private string _detailTotal = "Rp 0";
+    [ObservableProperty] private bool _hasDebtBreakdown;
+    [ObservableProperty] private bool _hasJenisJatuhTempo;
+    [ObservableProperty] private string _detailJenisJatuhTempo = string.Empty;
+    [ObservableProperty] private bool _hasJatuhTempoInduk;
+    [ObservableProperty] private string _detailJatuhTempoInduk = string.Empty;
+    [ObservableProperty] private bool _hasBiayaAdminHutang;
+    [ObservableProperty] private string _detailBiayaAdminHutang = "Rp 0";
+    [ObservableProperty] private string _detailTotalHutang = "Rp 0";
+    [ObservableProperty] private bool _hasPotonganCicilan;
+    [ObservableProperty] private string _detailPotonganCicilan = "Rp 0";
+    [ObservableProperty] private bool _hasDendaCicilan;
+    [ObservableProperty] private string _detailDendaCicilan = "Rp 0";
+    [ObservableProperty] private string _detailSudahDibayarHutang = "Rp 0";
+    [ObservableProperty] private string _detailSisaHutang = "Rp 0";
     [ObservableProperty] private string _detailRefNo = string.Empty;
     [ObservableProperty] private bool _hasDetailRefNo;
     [ObservableProperty] private bool _hasDetailInstallments;
@@ -145,7 +162,7 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
     [ObservableProperty]
     private IncrementalLoadingCollection<PurchasingRowModel>? _rows;
     public ObservableCollection<DetailLineItem> DetailItems { get; } = [];
-    public ObservableCollection<DetailLineItem> DetailInstallments { get; } = [];
+    public ObservableCollection<InstallmentScheduleItem> DetailInstallments { get; } = [];
     public List<PurchaseReturnableItem> CurrentReturnableItems { get; } = [];
 
     // Multi-Select State
@@ -628,7 +645,16 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
         DetailPihak = row.Pihak;
         DetailMetadata = row.Info;
         DetailStatus = row.StatusText;
+        DetailSubtotal = row.TotalText;
+        DetailDiskon = "Rp 0";
+        DetailBiayaLain = "Rp 0";
         DetailTotal = row.TotalText;
+        HasDebtBreakdown = false;
+        HasJenisJatuhTempo = false;
+        HasJatuhTempoInduk = false;
+        HasBiayaAdminHutang = false;
+        HasPotonganCicilan = false;
+        HasDendaCicilan = false;
         DetailRefNo = row.Raw.GetString("NOREF", "");
         HasDetailRefNo = !string.IsNullOrWhiteSpace(DetailRefNo) && SelectedTabIndex == 2;
         DetailCanReceive = row.CanReceivePo;
@@ -667,22 +693,64 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
             var res = await _apiClient.GetRowAsync($"/api/purchasing/receipts/{Uri.EscapeDataString(row.Nomor)}");
             if (!res.Success || res.Data is null) return;
 
+            decimal hdrSubtotalApi = 0m, hdrPot = 0m, hdrBiaya = 0m, hdrAdmin = 0m, hdrTotal = 0m;
             if (res.Data.Fields.TryGetValue("header", out var hdrEl) && hdrEl.ValueKind == JsonValueKind.Object)
             {
                 var faktur = GetJsonStr(hdrEl, "NOFAKTUR");
                 var cb = GetJsonStr(hdrEl, "CARA_BAYAR");
-                var pot = GetJsonDec(hdrEl, "POTONGAN");
-                var biaya = GetJsonDec(hdrEl, "BIAYA_LAIN");
+                hdrPot = GetJsonDec(hdrEl, "POTONGAN");
+                hdrBiaya = GetJsonDec(hdrEl, "BIAYA_LAIN");
+                hdrAdmin = GetJsonDec(hdrEl, "biayaAdminNilai");
+                if (hdrAdmin == 0) hdrAdmin = GetJsonDec(hdrEl, "BIAYA_ADMIN");
+                decimal adminPct = GetJsonDec(hdrEl, "biayaAdminPersen");
+                if (adminPct == 0) adminPct = GetJsonDec(hdrEl, "BIAYA_ADMIN_PERSEN");
+                hdrSubtotalApi = GetJsonDec(hdrEl, "subtotalItems");
+                hdrTotal = GetJsonDec(hdrEl, "totalBeli");
+                if (hdrTotal == 0) hdrTotal = GetJsonDec(hdrEl, "TOTAL_BELI");
+                if (hdrTotal == 0) hdrTotal = GetJsonDec(hdrEl, "TOTAL_TRANS");
+
                 var parts = new List<string>();
                 if (!string.IsNullOrWhiteSpace(faktur)) parts.Add($"Faktur: {faktur}");
                 if (!string.IsNullOrWhiteSpace(cb)) parts.Add(cb);
-                if (pot > 0) parts.Add($"Pot: Rp {pot:N0}");
-                if (biaya > 0) parts.Add($"Biaya: Rp {biaya:N0}");
+                if (hdrPot > 0) parts.Add($"Pot: Rp {hdrPot:N0}");
+                if (hdrBiaya > 0) parts.Add($"Biaya: Rp {hdrBiaya:N0}");
                 if (parts.Count > 0) DetailMetadata = string.Join(" · ", parts);
                 var nr = GetJsonStr(hdrEl, "NOREF");
                 if (!string.IsNullOrWhiteSpace(nr)) { DetailRefNo = nr; HasDetailRefNo = true; }
+
+                decimal totalHutang = GetJsonDec(hdrEl, "totalHutang");
+                decimal potCicil = GetJsonDec(hdrEl, "totalPotonganCicilan");
+                decimal dendaCicil = GetJsonDec(hdrEl, "totalDendaCicilan");
+                decimal sudahBayar = GetJsonDec(hdrEl, "sudahDibayar");
+                decimal sisaHutang = GetJsonDec(hdrEl, "sisaHutang");
+                string jnsJth = GetJsonStr(hdrEl, "jenisJatuhTempo");
+                if (string.IsNullOrWhiteSpace(jnsJth)) jnsJth = GetJsonStr(hdrEl, "JNS_CICILAN");
+                string tglJth = GetJsonStr(hdrEl, "tglJatuhTempo").Split('T')[0];
+                if (string.IsNullOrWhiteSpace(tglJth)) tglJth = GetJsonStr(hdrEl, "TGL_JTH_TEMPO").Split('T')[0];
+                bool isCreditDebt = cb.Equals("Kredit", StringComparison.OrdinalIgnoreCase) || SelectedTabIndex == 1 || totalHutang > 0 && GetJsonDec(hdrEl, "jmlCicilan") > 0;
+
+                if (isCreditDebt && totalHutang > 0)
+                {
+                    HasDebtBreakdown = true;
+                    HasJenisJatuhTempo = !string.IsNullOrWhiteSpace(jnsJth);
+                    DetailJenisJatuhTempo = jnsJth;
+                    HasJatuhTempoInduk = !string.IsNullOrWhiteSpace(tglJth);
+                    DetailJatuhTempoInduk = tglJth;
+                    HasBiayaAdminHutang = adminPct > 0 || hdrAdmin > 0;
+                    DetailBiayaAdminHutang = adminPct > 0 ? $"{adminPct:0.##}% · Rp {hdrAdmin.ToString("N0", IdCulture)}" : $"Rp {hdrAdmin.ToString("N0", IdCulture)}";
+                    DetailTotalHutang = $"Rp {totalHutang.ToString("N0", IdCulture)}";
+                    HasPotonganCicilan = potCicil > 0;
+                    DetailPotonganCicilan = $"-Rp {potCicil.ToString("N0", IdCulture)}";
+                    HasDendaCicilan = dendaCicil > 0;
+                    DetailDendaCicilan = $"+Rp {dendaCicil.ToString("N0", IdCulture)}";
+                    DetailSudahDibayarHutang = $"Rp {sudahBayar.ToString("N0", IdCulture)}";
+                    DetailSisaHutang = $"Rp {sisaHutang.ToString("N0", IdCulture)}";
+                    DetailStatus = sisaHutang > 0 ? "Belum Lunas" : "Lunas";
+                    DetailCanPay = sisaHutang > 0 && _sessionService.HasMenuAccess("MN0028");
+                }
             }
 
+            decimal itemsSubSum = 0m;
             if (res.Data.Fields.TryGetValue("items", out var itemsEl) && itemsEl.ValueKind == JsonValueKind.Array)
             {
                 foreach (var it in itemsEl.EnumerateArray())
@@ -697,23 +765,77 @@ public partial class PurchasingPageViewModel : ObservableRecipient, INavigationA
                     var hrg = GetJsonDec(it, "HRG_BELI");
                     var sub = GetJsonDec(it, "SUBTOTAL");
                     if (sub == 0) sub = qty * hrg;
+                    itemsSubSum += sub;
                     DetailItems.Add(new DetailLineItem(string.IsNullOrWhiteSpace(nm) ? "-" : nm, $"{qty:N0} {sat} x Rp {hrg.ToString("N0", IdCulture)}", $"Rp {sub.ToString("N0", IdCulture)}"));
                     if (qty > 0 && !string.IsNullOrWhiteSpace(kd))
                         CurrentReturnableItems.Add(new PurchaseReturnableItem(kd, nm, sat, qty, hrg));
                 }
             }
 
+            decimal subFinal = hdrSubtotalApi > 0 ? hdrSubtotalApi : itemsSubSum;
+            decimal totFinal = hdrTotal > 0 ? hdrTotal : Math.Max(0m, subFinal - hdrPot + hdrBiaya + hdrAdmin);
+            DetailSubtotal = $"Rp {subFinal.ToString("N0", IdCulture)}";
+            DetailDiskon = hdrPot > 0 ? $"-Rp {hdrPot.ToString("N0", IdCulture)}" : "Rp 0";
+            DetailBiayaLain = $"Rp {(hdrBiaya + hdrAdmin).ToString("N0", IdCulture)}";
+            DetailTotal = $"Rp {totFinal.ToString("N0", IdCulture)}";
+
             if (res.Data.Fields.TryGetValue("installments", out var instEl) && instEl.ValueKind == JsonValueKind.Array)
             {
+                bool canPayPerm = _sessionService.HasMenuAccess("MN0028");
                 foreach (var ci in instEl.EnumerateArray())
                 {
-                    int ke = (int)GetJsonDec(ci, "SETORANKE");
-                    var jth = GetJsonStr(ci, "TGLSETOR").Split('T')[0];
-                    var jml = GetJsonDec(ci, "JMLBAYAR");
-                    bool lunas = GetJsonDec(ci, "TERBAYAR") == 1;
-                    DetailInstallments.Add(new DetailLineItem($"Cicilan Ke-{ke}", $"Jth Tempo: {jth} · {(lunas ? "Lunas" : "Belum")}", $"Rp {jml.ToString("N0", IdCulture)}"));
+                    int ke = (int)GetJsonDec(ci, "setoranKe");
+                    if (ke == 0) ke = (int)GetJsonDec(ci, "SETORANKE");
+                    var jth = GetJsonStr(ci, "tglJatuhTempo").Split('T')[0];
+                    if (string.IsNullOrWhiteSpace(jth)) jth = GetJsonStr(ci, "TGLSETOR").Split('T')[0];
+                    var tglByr = GetJsonStr(ci, "tglBayar").Split('T')[0];
+                    if (string.IsNullOrWhiteSpace(tglByr)) tglByr = GetJsonStr(ci, "TGLBAYAR").Split('T')[0];
+
+                    decimal tagihan = GetJsonDec(ci, "jmlTagihan");
+                    if (tagihan == 0) tagihan = GetJsonDec(ci, "JMLBAYAR");
+                    decimal pot = GetJsonDec(ci, "potongan");
+                    if (pot == 0) pot = GetJsonDec(ci, "POTONGAN");
+                    decimal denda = GetJsonDec(ci, "denda");
+                    if (denda == 0) denda = GetJsonDec(ci, "DENDA");
+                    decimal terbayar = GetJsonDec(ci, "jmlBayar");
+                    if (terbayar == 0) terbayar = GetJsonDec(ci, "JMLTERBAYAR");
+                    bool isPaid = GetJsonDec(ci, "TERBAYAR") == 1;
+                    decimal kewajiban = tagihan + denda;
+                    decimal maxCash = Math.Max(0m, kewajiban - pot);
+                    decimal effPaid = isPaid ? maxCash : Math.Min(terbayar, maxCash);
+                    decimal sisa = isPaid ? 0m : Math.Max(0m, kewajiban - effPaid - pot);
+
+                    var status = GetJsonStr(ci, "status");
+                    if (string.IsNullOrWhiteSpace(status))
+                        status = isPaid || sisa <= 0m ? "Lunas" : effPaid > 0 ? "Sebagian" : "Belum Bayar";
+
+                    var cara = GetJsonStr(ci, "caraBayar");
+                    var subText = status == "Lunas" && !string.IsNullOrWhiteSpace(tglByr)
+                        ? $"Lunas {tglByr}{(string.IsNullOrWhiteSpace(cara) ? "" : $" · {cara}")}"
+                        : $"Jth Tempo: {(string.IsNullOrWhiteSpace(jth) ? "-" : jth)}";
+
+                    bool hasPartial = status == "Sebagian" && effPaid > 0;
+                    var paidInfo = hasPartial
+                        ? $"Dibayar Rp {effPaid.ToString("N0", IdCulture)} · Sisa Rp {sisa.ToString("N0", IdCulture)}"
+                        : string.Empty;
+
+                    DetailInstallments.Add(new InstallmentScheduleItem(
+                        SetoranKe: ke,
+                        Title: $"Cicilan #{ke}",
+                        SubText: subText,
+                        AmountText: $"Rp {tagihan.ToString("N0", IdCulture)}",
+                        PaidInfoText: paidInfo,
+                        HasPaidInfo: hasPartial,
+                        Status: status,
+                        Tagihan: tagihan,
+                        Terbayar: effPaid,
+                        Sisa: sisa,
+                        TglJatuhTempo: jth,
+                        CanPay: status != "Lunas" && sisa > 0 && canPayPerm));
                 }
                 HasDetailInstallments = DetailInstallments.Count > 0;
+                if (DetailInstallments.Any(x => x.CanPay))
+                    DetailCanPay = true;
             }
         }
     }

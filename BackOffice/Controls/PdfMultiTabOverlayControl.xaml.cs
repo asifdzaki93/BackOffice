@@ -51,22 +51,27 @@ public sealed partial class PdfMultiTabOverlayControl : UserControl
     {
         TabStripPanel.Children.Clear();
         var theme = ThemeBrushHelper.GetEffectiveTheme(this);
-        var activeBg = ThemeBrushHelper.ResolveBrush("CardSurfaceBrush", theme);
-        var inactiveBg = ThemeBrushHelper.ResolveBrush("CardSubtleBrush", theme);
+        var activeBg = ThemeBrushHelper.ResolveBrush("PageCanvasBrush", theme);
+        var hoverBg = ThemeBrushHelper.ResolveBrush("SubtleFillColorSecondaryBrush", theme);
+        var activeBorder = ThemeBrushHelper.ResolveBrush("CardBorderBrush", theme);
+        var dividerBrush = ThemeBrushHelper.ResolveBrush("CardBorderBrush", theme);
         var accentBrush = ThemeBrushHelper.ResolveBrush("BrandAccentBrush", theme);
-        var borderBrush = ThemeBrushHelper.ResolveBrush("CardBorderBrush", theme);
         var primaryFg = ThemeBrushHelper.ResolveBrush("TextFillColorPrimaryBrush", theme);
         var secondaryFg = ThemeBrushHelper.ResolveBrush("TextFillColorSecondaryBrush", theme);
+        var transparentBrush = new SolidColorBrush(Colors.Transparent);
         var symbolFont = Application.Current.Resources["SymbolThemeFontFamily"] as FontFamily;
 
-        foreach (var tab in ViewerService.Tabs)
+        int total = ViewerService.Tabs.Count;
+        for (int i = 0; i < total; i++)
         {
+            var tab = ViewerService.Tabs[i];
             bool isActive = ReferenceEquals(tab, ViewerService.ActiveTab);
+            bool nextIsActive = i + 1 < total && ReferenceEquals(ViewerService.Tabs[i + 1], ViewerService.ActiveTab);
 
             var selectContent = new StackPanel
             {
                 Orientation = Orientation.Horizontal,
-                Spacing = 6,
+                Spacing = 7,
                 VerticalAlignment = VerticalAlignment.Center
             };
             selectContent.Children.Add(new FontIcon
@@ -83,14 +88,16 @@ public sealed partial class PdfMultiTabOverlayControl : UserControl
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 12,
-                FontWeight = isActive ? FontWeights.Bold : FontWeights.SemiBold,
+                FontWeight = isActive ? FontWeights.SemiBold : FontWeights.Normal,
                 Foreground = isActive ? primaryFg : secondaryFg
             });
 
             var selectBtn = new Button
             {
-                Padding = new Thickness(9, 5, 6, 5),
-                Background = new SolidColorBrush(Colors.Transparent),
+                Padding = new Thickness(11, 7, 4, 7),
+                MinWidth = 0,
+                MinHeight = 32,
+                Background = transparentBrush,
                 BorderThickness = new Thickness(0),
                 Content = selectContent
             };
@@ -104,37 +111,82 @@ public sealed partial class PdfMultiTabOverlayControl : UserControl
                     await RefreshActiveTabAsync();
             };
 
+            var closeIcon = new FontIcon
+            {
+                FontFamily = symbolFont,
+                Glyph = "\uE8BB",
+                FontSize = 9,
+                Foreground = isActive ? primaryFg : secondaryFg
+            };
             var closeBtn = new Button
             {
-                Padding = new Thickness(6, 5, 8, 5),
-                Background = new SolidColorBrush(Colors.Transparent),
+                Width = 20,
+                Height = 20,
+                MinWidth = 20,
+                MinHeight = 20,
+                Margin = new Thickness(2, 0, 7, 0),
+                Padding = new Thickness(0),
+                CornerRadius = new CornerRadius(10),
+                Background = transparentBrush,
                 BorderThickness = new Thickness(0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Content = new FontIcon
-                {
-                    FontFamily = symbolFont,
-                    Glyph = "\uE711",
-                    FontSize = 10,
-                    Foreground = secondaryFg
-                }
+                Content = closeIcon
             };
             ToolTipService.SetToolTip(closeBtn, $"Tutup tab {tab.Title} (Ctrl+W)");
+            closeBtn.PointerEntered += (_, _) => closeBtn.Background = hoverBg;
+            closeBtn.PointerExited += (_, _) => closeBtn.Background = transparentBrush;
             closeBtn.Click += (_, _) => ViewerService.CloseTab(capturedTab);
 
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0 };
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(selectBtn, 0);
+            Grid.SetColumn(closeBtn, 1);
             row.Children.Add(selectBtn);
             row.Children.Add(closeBtn);
 
-            var pill = new Border
+            var chromeTab = new Border
             {
-                CornerRadius = new CornerRadius(6),
-                Background = isActive ? activeBg : inactiveBg,
-                BorderBrush = isActive ? accentBrush : borderBrush,
-                BorderThickness = isActive ? new Thickness(1.5) : new Thickness(1),
+                CornerRadius = new CornerRadius(10, 10, 0, 0),
+                Background = isActive ? activeBg : transparentBrush,
+                BorderBrush = isActive ? activeBorder : transparentBrush,
+                BorderThickness = isActive ? new Thickness(1, 1, 1, 0) : new Thickness(0),
+                Margin = isActive ? new Thickness(0) : new Thickness(0, 2, 0, 1),
                 Child = row
             };
+            Canvas.SetZIndex(chromeTab, isActive ? 2 : 0);
 
-            TabStripPanel.Children.Add(pill);
+            if (!isActive)
+            {
+                chromeTab.PointerEntered += (_, _) => chromeTab.Background = hoverBg;
+                chromeTab.PointerExited += (_, _) => chromeTab.Background = transparentBrush;
+            }
+
+            // Middle-click pada tab menutup tab (perilaku khas Chrome)
+            chromeTab.PointerPressed += (_, e) =>
+            {
+                var pt = e.GetCurrentPoint(chromeTab);
+                if (pt.Properties.IsMiddleButtonPressed)
+                {
+                    e.Handled = true;
+                    ViewerService.CloseTab(capturedTab);
+                }
+            };
+
+            TabStripPanel.Children.Add(chromeTab);
+
+            // Pemisah vertikal halus antar-tab non-aktif seperti di Chrome
+            if (!isActive && !nextIsActive && i < total - 1)
+            {
+                TabStripPanel.Children.Add(new Border
+                {
+                    Width = 1,
+                    Height = 16,
+                    Margin = new Thickness(1, 0, 1, 6),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Background = dividerBrush
+                });
+            }
         }
     }
 
@@ -196,6 +248,31 @@ public sealed partial class PdfMultiTabOverlayControl : UserControl
     {
         if (e.PropertyName == nameof(IPdfViewerService.ActiveTab))
             await RefreshActiveTabAsync();
+    }
+
+    private void MinimizeBtn_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        var theme = ThemeBrushHelper.GetEffectiveTheme(this);
+        MinimizeBtn.Background = ThemeBrushHelper.ResolveBrush("SubtleFillColorSecondaryBrush", theme);
+    }
+
+    private void MinimizeBtn_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        MinimizeBtn.Background = new SolidColorBrush(Colors.Transparent);
+    }
+
+    private void CloseAllBtn_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        var theme = ThemeBrushHelper.GetEffectiveTheme(this);
+        CloseAllBtn.Background = ThemeBrushHelper.ResolveBrush("DangerButtonHoverBgBrush", theme);
+        CloseAllIcon.Foreground = ThemeBrushHelper.ResolveBrush("DangerButtonFgBrush", theme);
+    }
+
+    private void CloseAllBtn_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        var theme = ThemeBrushHelper.GetEffectiveTheme(this);
+        CloseAllBtn.Background = new SolidColorBrush(Colors.Transparent);
+        CloseAllIcon.Foreground = ThemeBrushHelper.ResolveBrush("TextFillColorPrimaryBrush", theme);
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e)

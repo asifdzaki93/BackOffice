@@ -320,16 +320,83 @@
                                 </ItemsRepeater.ItemTemplate>
                             </ItemsRepeater>
 
+                            <!-- Blok Rincian Hutang & Biaya (identik Rincian Kredit di Penjualan) -->
+                            <Border
+                                Padding="10"
+                                Background="{ThemeResource CardSubtleBrush}"
+                                CornerRadius="8"
+                                Visibility="{x:Bind ViewModel.HasDebtBreakdown, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource BrandAccentBrush}" Text="Rincian Hutang &amp; Biaya" />
+                                    <Grid Visibility="{x:Bind ViewModel.HasJenisJatuhTempo, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Jenis Jatuh Tempo" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="11" Text="{x:Bind ViewModel.DetailJenisJatuhTempo, Mode=OneWay}" />
+                                    </Grid>
+                                    <Grid Visibility="{x:Bind ViewModel.HasJatuhTempoInduk, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Jatuh Tempo Induk" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="11" Text="{x:Bind ViewModel.DetailJatuhTempoInduk, Mode=OneWay}" />
+                                    </Grid>
+                                    <Grid Visibility="{x:Bind ViewModel.HasBiayaAdminHutang, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Biaya Admin" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="11" Text="{x:Bind ViewModel.DetailBiayaAdminHutang, Mode=OneWay}" />
+                                    </Grid>
+                                    <Grid Padding="0,2,0,0">
+                                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="Total Hutang" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Text="{x:Bind ViewModel.DetailTotalHutang, Mode=OneWay}" />
+                                    </Grid>
+                                    <Grid Visibility="{x:Bind ViewModel.HasPotonganCicilan, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Potongan Cicilan" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Text="{x:Bind ViewModel.DetailPotonganCicilan, Mode=OneWay}" />
+                                    </Grid>
+                                    <Grid Visibility="{x:Bind ViewModel.HasDendaCicilan, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Denda Cicilan" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind ViewModel.DetailDendaCicilan, Mode=OneWay}" />
+                                    </Grid>
+                                    <Grid>
+                                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Cicilan Terbayar" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="11" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Text="{x:Bind ViewModel.DetailSudahDibayarHutang, Mode=OneWay}" />
+                                    </Grid>
+                                    <Grid>
+                                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="Sisa Hutang" />
+                                        <TextBlock HorizontalAlignment="Right" FontSize="12" FontWeight="Bold" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="{x:Bind ViewModel.DetailSisaHutang, Mode=OneWay}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
                             <StackPanel Spacing="4" Visibility="{x:Bind ViewModel.HasDetailInstallments, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <MenuFlyoutSeparator />
                                 <TextBlock FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Jadwal &amp; Riwayat Cicilan" />
                                 <ItemsRepeater ItemsSource="{x:Bind ViewModel.DetailInstallments}">
                                     <ItemsRepeater.ItemTemplate>
-                                        <DataTemplate x:DataType="vm:DetailLineItem">
-                                            <Grid Padding="4,4" ColumnSpacing="8">
-                                                <StackPanel><TextBlock FontSize="11" FontWeight="Medium" Text="{x:Bind Nama}" /><TextBlock FontSize="10" Opacity="0.75" Text="{x:Bind QtyHarga}" /></StackPanel>
-                                                <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" Text="{x:Bind Subtotal}" />
-                                            </Grid>
+                                        <DataTemplate x:DataType="vm:InstallmentScheduleItem">
+                                            <Border Margin="0,2" Padding="8,6" Background="{ThemeResource CardSubtleBrush}" CornerRadius="6">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Spacing="2">
+                                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                                            <TextBlock FontSize="12" FontWeight="SemiBold" Text="{x:Bind Title}" />
+                                                            <controls:StatusBadge Text="{x:Bind Status}" />
+                                                        </StackPanel>
+                                                        <TextBlock FontSize="10" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind SubText}" />
+                                                        <TextBlock FontSize="10" Foreground="{ThemeResource BrandAccentBrush}" Text="{x:Bind PaidInfoText}" Visibility="{x:Bind HasPaidInfo, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="4">
+                                                        <TextBlock HorizontalAlignment="Right" FontSize="12" FontWeight="SemiBold" Text="{x:Bind AmountText}" />
+                                                        <Button
+                                                            HorizontalAlignment="Right"
+                                                            Padding="10,3"
+                                                            Click="PayApInstallment_Click"
+                                                            Content="Bayar"
+                                                            FontSize="11"
+                                                            Style="{StaticResource SuccessButtonStyle}"
+                                                            Tag="{x:Bind}"
+                                                            Visibility="{x:Bind CanPay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
                                         </DataTemplate>
                                     </ItemsRepeater.ItemTemplate>
                                 </ItemsRepeater>
@@ -338,8 +405,12 @@
                     </ScrollViewer>
 
                     <StackPanel Grid.Row="3" Spacing="6">
-                        <Grid Padding="0,4,0,0">
-                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="Total" />
+                        <MenuFlyoutSeparator />
+                        <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Subtotal" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailSubtotal, Mode=OneWay}" /></Grid>
+                        <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Potongan" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailDiskon, Mode=OneWay}" /></Grid>
+                        <Grid><TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Biaya Lain" /><TextBlock HorizontalAlignment="Right" FontSize="12" Text="{x:Bind ViewModel.DetailBiayaLain, Mode=OneWay}" /></Grid>
+                        <Grid Padding="0,2,0,0">
+                            <TextBlock FontSize="14" FontWeight="SemiBold" Text="Total Pembelian" />
                             <TextBlock HorizontalAlignment="Right" FontSize="15" FontWeight="Bold" Text="{x:Bind ViewModel.DetailTotal, Mode=OneWay}" />
                         </Grid>
 

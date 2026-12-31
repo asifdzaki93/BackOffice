@@ -101,18 +101,10 @@
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE7B8;" />
                     </NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.FinancePageViewModel" ToolTipService.ToolTip="Petty cash, mutasi kas, shift &amp; setoran (Beta)" Visibility="{x:Bind ViewModel.CanViewFinance, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                <NavigationViewItem Content="Keuangan" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.FinancePageViewModel" ToolTipService.ToolTip="Buku kas, setoran shift, hutang, piutang &amp; bilyet giro" Visibility="{x:Bind ViewModel.CanViewFinance, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <NavigationViewItem.Icon>
                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE8C7;" />
                     </NavigationViewItem.Icon>
-                    <NavigationViewItem.Content>
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock VerticalAlignment="Center" Text="Keuangan" />
-                            <Border Padding="6,1" VerticalAlignment="Center" Background="{ThemeResource StatusWarningBgBrush}" CornerRadius="8">
-                                <TextBlock FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource StatusWarningFgBrush}" Text="Beta" />
-                            </Border>
-                        </StackPanel>
-                    </NavigationViewItem.Content>
                 </NavigationViewItem>
                 <NavigationViewItem Content="Laporan PDF" helpers:NavigationHelper.NavigateTo="BackOffice.ViewModels.Pages.PdfReportsPageViewModel" ToolTipService.ToolTip="Generator &amp; pratinjau laporan PDF siap cetak" Visibility="{x:Bind ViewModel.CanViewPdfReports, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                     <NavigationViewItem.Icon>

@@ -21,7 +21,7 @@ namespace BackOffice.Services;
 /// </summary>
 public sealed partial class AiCopilotCoordinatorService : ObservableObject
 {
-    private static readonly Regex DocRefRegex = new(@"\b(TS|TR|PO|PR|RB|KN|KR|SO|SK|ST)[A-Z0-9\-]{4,}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex DocRefRegex = new(@"\b(TS|TR|PO|PR|RB|KN|KR|SO|SK|ST)(?=[A-Z0-9\-]*\d)[A-Z0-9\-]{4,}\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly IPdfViewerService _pdfViewerService;
     private INavigationService? _navigationService;
@@ -189,9 +189,12 @@ public sealed partial class AiCopilotCoordinatorService : ObservableObject
                 {
                     fVm.SelectedTabIndex = sub switch
                     {
-                        "cash" or "petty" => 0,
-                        "mutation" or "mutasi" => 1,
-                        "shift" or "setoran" => 2,
+                        "cash" or "petty" or "buku-kas" => 0,
+                        "shift" or "setoran" or "deposit" => 1,
+                        "payables" or "payable" or "hutang" or "ap" => 2,
+                        "receivables" or "receivable" or "piutang" or "ar" => 3,
+                        "giro" or "bilyet-giro" => 4,
+                        "mutation" or "mutasi" => 0,
                         _ => fVm.SelectedTabIndex
                     };
                 }
@@ -218,6 +221,7 @@ public sealed partial class AiCopilotCoordinatorService : ObservableObject
                 }
                 break;
 
+            case "utility":
             case "admin":
                 _navigationService.NavigateTo(typeof(AdminPageViewModel).FullName!);
                 if (_navigationService.Frame?.GetPageViewModel() is AdminPageViewModel aVm && !string.IsNullOrEmpty(sub))
@@ -449,7 +453,7 @@ public sealed partial class AiCopilotCoordinatorService : ObservableObject
         nameof(InventoryPage) => "Inventori",
         nameof(FinancePage) => "Keuangan",
         nameof(PdfReportsPage) => "Laporan PDF",
-        nameof(AdminPage) => "Admin",
+        nameof(AdminPage) => "Utility & Pengaturan Toko",
         nameof(SettingsPage) => "Pengaturan",
         _ => "BackOffice"
     };

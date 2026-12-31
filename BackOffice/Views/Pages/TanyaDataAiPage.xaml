@@ -125,7 +125,7 @@
                                 </MenuFlyoutItem.Icon>
                             </MenuFlyoutItem>
                             <MenuFlyoutSeparator />
-                            <MenuFlyoutItem Click="OpenAiSettings_Click" Text="Pengaturan AI (Admin)">
+                            <MenuFlyoutItem Click="OpenAiSettings_Click" Text="Pengaturan AI (Utility)">
                                 <MenuFlyoutItem.Icon>
                                     <FontIcon Glyph="&#xE713;" />
                                 </MenuFlyoutItem.Icon>
@@ -162,17 +162,12 @@
                         Spacing="24"
                         Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel HorizontalAlignment="Center" Spacing="12">
-                            <Border
-                                Width="96"
-                                Height="96"
+                            <Image
+                                Width="68"
+                                Height="68"
                                 HorizontalAlignment="Center"
-                                BorderBrush="{ThemeResource AccentPurpleBgBrush}"
-                                BorderThickness="1.5"
-                                CornerRadius="24">
-                                <Image
-                                    Source="ms-appx:///Assets/Visuals/empty_state_ai.png"
-                                    Stretch="UniformToFill" />
-                            </Border>
+                                Source="ms-appx:///Assets/Visuals/Fluent3D/robot_3d.png"
+                                Stretch="Uniform" />
                             <TextBlock
                                 HorizontalAlignment="Center"
                                 FontSize="24"

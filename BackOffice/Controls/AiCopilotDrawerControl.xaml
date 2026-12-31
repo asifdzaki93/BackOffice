@@ -194,7 +194,13 @@
                         Margin="0,14,0,8"
                         Spacing="14"
                         Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                        <StackPanel Spacing="6">
+                        <StackPanel Spacing="8">
+                            <Image
+                                Width="56"
+                                Height="56"
+                                HorizontalAlignment="Left"
+                                Source="ms-appx:///Assets/Visuals/Fluent3D/robot_3d.png"
+                                Stretch="Uniform" />
                             <TextBlock
                                 FontSize="17"
                                 FontWeight="SemiBold"

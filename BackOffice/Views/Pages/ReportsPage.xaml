@@ -626,17 +626,12 @@
                             VerticalAlignment="Center"
                             Spacing="10"
                             Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <Border
-                                Width="96"
-                                Height="96"
+                            <Image
+                                Width="64"
+                                Height="64"
                                 HorizontalAlignment="Center"
-                                BorderBrush="{ThemeResource CardBorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="20">
-                                <Image
-                                    Source="ms-appx:///Assets/Visuals/empty_state_data.png"
-                                    Stretch="UniformToFill" />
-                            </Border>
+                                Source="ms-appx:///Assets/Visuals/Fluent3D/bar_chart_3d.png"
+                                Stretch="Uniform" />
                             <TextBlock
                                 HorizontalAlignment="Center"
                                 FontSize="14"

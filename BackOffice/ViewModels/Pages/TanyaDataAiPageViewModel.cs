@@ -57,10 +57,10 @@ public partial class TanyaDataAiPageViewModel : ObservableRecipient, INavigation
 
     public IReadOnlyList<string> TemplatePrompts { get; } =
     [
+        "Evaluasi kondisi omzet, margin, kas & stok toko: apa prioritas bisnis minggu ini?",
         "Cek barang yang stoknya minus atau harga modalnya masih kosong",
-        "Cek selisih stok opname terbaru dan barang apa yang perlu dibeli",
         "Barang apa saja yang paling laris dan stoknya hampir habis?",
-        "Cek tagihan pemasok dan perubahan harga beli terbaru"
+        "Modal belanja terbatas — prioritaskan restock atau bereskan piutang dulu?"
     ];
 
     [ObservableProperty]
@@ -368,7 +368,7 @@ public partial class TanyaDataAiPageViewModel : ObservableRecipient, INavigation
                 Role = m.IsUser ? "user" : "assistant",
                 Content = m.IsUser
                     ? m.Text
-                    : (m.Card?.VerifiedFacts is { Length: > 0 } vf ? vf : m.Text)
+                    : BackOffice.ViewModels.Controls.AiCopilotDrawerViewModel.BuildAssistantHistorySummary(m)
             })
             .ToList();
 

@@ -123,11 +123,12 @@
                     </controls:ResponsiveTableHost.HeaderContent>
                     <controls:ResponsiveTableHost.BodyContent>
                     <Grid>
-                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.55" Spacing="8" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
-                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" FontSize="40" Glyph="&#xE7A7;" />
-                            <TextBlock HorizontalAlignment="Center" FontSize="14" FontWeight="SemiBold" Text="Belum ada barang untuk diretur" />
-                            <TextBlock HorizontalAlignment="Center" FontSize="12" Text="Klik 'Pilih Struk...' untuk memuat nota penjualan yang masih memiliki item dapat diretur." />
-                        </StackPanel>
+                        <controls:EmptyStateView
+                            ImageSize="64"
+                            ImageSource="ms-appx:///Assets/Visuals/Fluent3D/receipt_3d.png"
+                            Subtitle="Klik 'Pilih Struk...' untuk memuat nota penjualan yang masih memiliki item dapat diretur."
+                            Title="Belum ada barang untuk diretur"
+                            Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
 
                         <ListView ItemContainerTransitions="{x:Null}" ItemsSource="{x:Bind ViewModel.Lines, Mode=OneWay}" SelectionMode="None" Visibility="{x:Bind ViewModel.HasLines, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                             <ListView.ItemsPanel>
